@@ -354,6 +354,7 @@ func (s *session) over(x, y int) bool {
 
 // notice shows the notice of the interface's words key in the middle of the screen, over the dock.
 func (s *session) notice(key string) {
+	fmt.Println("notice:", key)
 	s.list, s.kind = ui.DrawNotice(key, "", s.rd.fonts, s.scr.W), "notice"
 	s.list.SetY((s.scr.H - s.list.Rect().Dy()) / 2) // in the middle of the screen, as every dialog
 	s.refresh(s.list.Rect(), device.WfREAGL)
