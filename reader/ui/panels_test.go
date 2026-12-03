@@ -436,3 +436,29 @@ var iconButtons = map[string]bool{"list-sort": true, "contents-close": true, "ch
 	"read-aloud": true}
 
 func abs(n int) int { return max(n, -n) }
+
+// A box with rounded corners (a dialog, a menu hung from the bar) drawn over the page leaves the page showing outside
+// its corners, not white squares there; its border and inside are drawn.
+func TestBoxCornersShowThePage(t *testing.T) {
+	var fonts *blitz.Fonts
+	if d := os.Getenv("FONTS"); d != "" {
+		fonts = blitz.LoadFonts(d)
+	}
+	const w, h = 1236, 1648
+	for name, m := range map[string]*Panel{"notice": DrawNotice("close", "", fonts, w),
+		"library-book-remove": DrawBookRemove("A title", false, 1, fonts, w), "library-menu": DrawMenu(160, "device", fonts, w)} {
+		page := image.NewGray(image.Rect(0, 0, w, h))
+		m.Over(page) // all ink: what was under the panel
+		r := m.Rect()
+		bottom := image.Pt(r.Min.X, r.Max.Y-1)
+		if page.GrayAt(bottom.X, bottom.Y).Y != 0 {
+			t.Errorf("%s: its bottom-left corner painted over the page", name)
+		}
+		if name != "library-menu" && page.GrayAt(r.Min.X, r.Min.Y).Y != 0 { // the menu hangs: square at the top
+			t.Errorf("%s: its top-left corner painted over the page", name)
+		}
+		if page.GrayAt(r.Min.X+r.Dx()/2, r.Max.Y-12).Y != 255 { // inside, by its bottom border
+			t.Errorf("%s: its inside not drawn", name)
+		}
+	}
+}

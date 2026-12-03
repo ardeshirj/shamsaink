@@ -14,6 +14,9 @@ type Panel struct {
 	buttons map[string]image.Rectangle
 	x0, y0  int
 	under   int // for a stack of panels (the library's head): where the one under the first starts
+	// for a panel cut to its own box (drawPanelIn): per row, the pixels at its start and end outside the box's rounded
+	// corners, which Over leaves as they are on the screen (nil: the whole rectangle is drawn)
+	corners [][2]int
 }
 
 // SetY puts the panel y px from the top of the screen (drawn, it is at 0); the panel, for a caller that returns it.
@@ -43,11 +46,38 @@ func (m *Panel) Centre(box image.Rectangle, w int) {
 	m.x0 = min(max((box.Min.X+box.Max.X-pw)/2, panelMarginPx), max(w-panelMarginPx-pw, 0))
 }
 
-// Over draws the panel over the page in img.
+// Over draws the panel over the page in img; outside a box's rounded corners, the page stays.
 func (m *Panel) Over(img *image.Gray) {
+	w := m.img.Rect.Dx()
 	for y := range m.img.Rect.Dy() {
-		copy(img.Pix[(m.y0+y)*img.Stride+m.x0:], m.img.Pix[y*m.img.Stride:(y+1)*m.img.Stride])
+		a, b := 0, w
+		if y < len(m.corners) {
+			a, b = m.corners[y][0], w-m.corners[y][1]
+		}
+		copy(img.Pix[(m.y0+y)*img.Stride+m.x0+a:], m.img.Pix[y*m.img.Stride+a:y*m.img.Stride+b])
 	}
+}
+
+// cornersOf finds, in a box drawn with a border, the paper outside it: on every row, the white pixels before and after
+// its border (its rounded corners, and a pixel's column beside it where the engine rounds its box out). A box whose
+// middle row starts or ends on more paper than that has no border there, and is drawn whole.
+func cornersOf(img *image.Gray) [][2]int {
+	w, h := img.Rect.Dx(), img.Rect.Dy()
+	run := func(y, from, step int) int {
+		n := 0
+		for x := from; x >= 0 && x < w && img.Pix[y*img.Stride+x] == 255; x += step {
+			n++
+		}
+		return min(n, w/2)
+	}
+	if run(h/2, 0, 1) > 4 || run(h/2, w-1, -1) > 4 {
+		return nil
+	}
+	c := make([][2]int, h)
+	for y := range h {
+		c[y] = [2]int{run(y, 0, 1), run(y, w-1, -1)}
+	}
+	return c
 }
 
 func atBottom(m *Panel, h int) *Panel {
@@ -104,6 +134,7 @@ func drawPanelIn(html string, ids []string, box string, fonts *blitz.Fonts, w, h
 			m.buttons[id] = br.Sub(r.Min)
 		}
 		m.x0 = r.Min.X // its y0 is the caller's: the page's top margin is not part of it
+		m.corners = cornersOf(m.img)
 		return m
 	}
 	h = min(h, bottom+pad+4)
