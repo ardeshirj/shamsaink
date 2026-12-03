@@ -188,7 +188,10 @@ keyboard first ("Now").
   - Its size: Bumble's image is 26 MB compressed (Alpine, Python 3.12, cryptography, Bumble), ~3× the Kindle package's
     ~12.7 MB; Python's memory not measured. In order: (a) an optional "Kindle sound" add-on, offered the first time
     Listen is tapped, downloaded and signature-checked over Wi-Fi like updates (so after "Over Wi-Fi" and the Kindle's
-    Wi-Fi), the package staying ~12.7 MB; (b) the image trimmed to what Bumble imports, measured; (c) only if read-along
+    Wi-Fi), the package staying ~12.7 MB. To consider (the maintainer, 2026-12-03): a separate release artifact
+    instead or first, a Kindle package with sound beside the plain one (about 40 MB against ~12.7), installed over
+    USB like the plain one: readers who want read-along take it, the rest keep the small one, and it needs no Wi-Fi,
+    so it could come before the Kindle's; (b) the image trimmed to what Bumble imports, measured; (c) only if read-along
     on the Kindle proves popular, the part needed rewritten in Go inside the reader (A2DP over AVDTP and L2CAP; no Go
     library for classic Bluetooth audio known). Licences to the packages' third-party list (`reader/scripts/licenses.sh`) when shipped: Bumble
     Apache-2.0, Python PSF, `libsbc` LGPL-2.1 as a separate library
