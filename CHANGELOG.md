@@ -4,6 +4,23 @@ ShamsaInk's versions, newest first. A version is a git tag `vX.Y.Z`; pushing one
 packages and puts them on GitHub's Releases page. A version's section here is its release's notes. How versions are numbered and released
 is at the end, under "Versions and releases".
 
+## Next version (not released yet)
+The engine on Blitz's latest release, v0.3.0-beta.6: italics drawn as italics, and paragraphs the old one cut short
+shown whole.
+- **Italics slant forward:** the italic of a book whose font has no italic face of its own (every book in the reader's
+  fonts) leaned backwards, so it looked like another typeface; it now slants as printed italic does.
+- **Paragraphs shown whole:** a paragraph whose CSS opens it with a box of its own (Standard Ebooks' colophon, a rule
+  above each paragraph) lost its text after that box; it now reads as in a browser. Text set straight beside paragraphs
+  (the Internet Archive's "estimated N% accurate" line above a scanned page) is now part of the page: it can be chosen and
+  highlighted, and the page breaks count it.
+- **A word broken across two lines** is chosen line by line, each part with its own box; before, it was one word whose
+  box sat on its first line.
+- A highlight made before this version in such a paragraph, or on such a word, may no longer match its words; it is
+  set aside, not lost (`highlights/*.unplaced.json`).
+- **Mixed directions unchanged:** a line's trailing space after text of the other direction still goes to the line's
+  end (Unicode's rule L1), by our Parley patch, kept until a Blitz release brings Parley 0.14, which has the rule itself.
+- The interface's boxes may sit a pixel apart from before; nothing else in it changes.
+
 ## 0.9.0-beta (2026-11-24)
 The library's covers in colour on the Kobo Libra Colour.
 - **Covers in colour:** on the Kobo Libra Colour the library shows each book's cover in its own colours; a panel or a
