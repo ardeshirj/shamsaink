@@ -741,6 +741,16 @@ pub struct Word {
     pub rect: [i32; 4],
 }
 
+/// The boxes under a node, in order: its layout children (which hold the anonymous blocks Blitz makes around a block
+/// container's inline content, and a ::before or ::after that is a box: since Blitz's 2963b65, a paragraph with a block
+/// ::before keeps its text in an anonymous block), or its children in the document when it has none.
+fn boxes(node: &blitz_dom::Node) -> Vec<blitz_dom::NodeId> {
+    match &*node.layout_children.borrow() {
+        Some(c) => c.to_vec(),
+        None => node.children.to_vec(),
+    }
+}
+
 /// The lines of the text layouts at or under node `id` (its own, when it is an inline root, a paragraph; those of the
 /// paragraphs in it, when it holds blocks), each as (x, y, width, height) in document pixels. Empty for an inline element
 /// inside a paragraph (a span): it has no layout of its own.
@@ -760,7 +770,7 @@ fn line_rects(doc: &BaseDocument, id: blitz_dom::NodeId, out: &mut Vec<(f64, f64
         }
         return;
     }
-    for &c in node.children.iter() {
+    for c in boxes(node) {
         line_rects(doc, c, out);
     }
 }
@@ -781,7 +791,7 @@ fn first_line(doc: &BaseDocument, id: blitz_dom::NodeId) -> Option<f64> {
         }
         return None;
     }
-    node.children.iter().find_map(|&c| first_line(doc, c))
+    boxes(node).into_iter().find_map(|c| first_line(doc, c))
 }
 
 /// Calls f with each inline root that has a text layout, in document order, and its number in that order.
@@ -795,7 +805,7 @@ fn inline_roots(doc: &BaseDocument, f: &mut dyn FnMut(usize, &blitz_dom::Node, &
                 return;
             }
         }
-        for &c in node.children.iter() {
+        for c in boxes(node) {
             walk(doc, c, n, f);
         }
     }
@@ -847,7 +857,7 @@ fn collect(doc: &BaseDocument, id: blitz_dom::NodeId, out: &mut Vec<Block>) {
             return; // its inline content is in these lines
         }
     }
-    for &c in node.children.iter() {
+    for c in boxes(node) {
         collect(doc, c, out);
     }
 }
