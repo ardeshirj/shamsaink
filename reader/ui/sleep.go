@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"html/template"
 	"image"
+	"image/color"
 	"image/png"
 	"math"
 	"regexp"
@@ -13,6 +14,7 @@ import (
 
 	blitz "shamsainkengine"
 
+	"golang.org/x/image/draw"
 	"gopkg.in/yaml.v3"
 )
 
@@ -238,4 +240,68 @@ func drawSleepOnce(d sleepData, fonts *blitz.Fonts, w, h int) (img *image.Gray, 
 	img = image.NewGray(image.Rect(0, 0, w, h))
 	b.Draw(0, img)
 	return img, tall
+}
+
+// SleepCover is the sleep screen of a book's cover (Settings' Sleep screen on Cover; principles.yaml, "The cover sleeps
+// whole"), w by h: the cover whole, as large as fits and centred, on the page's colour (white; black in dark mode).
+// In colour (*image.RGBA), so the screen shows it as it is: never inverted by dark mode, in colour on a colour screen,
+// its grey on a grey one. A cover already fitted to the screen (as the reader keeps it) is copied, not scaled.
+func SleepCover(cover image.Image, w, h int, dark bool) *image.RGBA {
+	r, b := image.Rect(0, 0, w, h), cover.Bounds()
+	img := image.NewRGBA(r)
+	bg := color.RGBA{255, 255, 255, 255}
+	if dark {
+		bg = color.RGBA{0, 0, 0, 255}
+	}
+	draw.Draw(img, r, image.NewUniform(bg), image.Point{}, draw.Src)
+	cw, ch := w, b.Dy()*w/b.Dx() // as wide as the screen, or as tall when that is the smaller
+	if ch > h {
+		cw, ch = b.Dx()*h/b.Dy(), h
+	}
+	if (b.Dx() == w || b.Dy() == h) && b.Dx() <= w && b.Dy() <= h { // fitted already
+		cw, ch = b.Dx(), b.Dy()
+	}
+	at := image.Rect((w-cw)/2, (h-ch)/2, (w-cw)/2+cw, (h-ch)/2+ch)
+	if cw == b.Dx() && ch == b.Dy() {
+		draw.Draw(img, at, cover, b.Min, draw.Src)
+	} else {
+		draw.ApproxBiLinear.Scale(img, at, cover, b, draw.Src, nil)
+	}
+	return img
+}
+
+// SleepBook is a book as its cover of words shows it at sleep (DrawSleepWords): its title, author and direction ("rtl",
+// "ltr"), as the library has them.
+type SleepBook struct{ Title, Author, Dir string }
+
+// DrawSleepWords is the sleep screen of a book with no cover picture, or its cover set to Words (2026-12-03;
+// principles.yaml, "The cover sleeps whole"): the library's cover of words (tiles.go) as a cover the shape of a book (2
+// by 3), as large as fits and centred, where a cover picture would be (SleepCover), w by h, grey, so it follows dark
+// mode as a page does. Its type and lines are the library tile's, scaled with the cover's width (coverFont, on a tile
+// 354 px wide). The screen as the cover (no outer edge, the frame near the screen's) was drawn and not chosen.
+func DrawSleepWords(b SleepBook, fonts *blitz.Fonts, w, h int) *image.Gray {
+	cw, ch := w, w*3/2
+	if ch > h {
+		cw, ch = h*2/3, h
+	}
+	k := float64(cw) / 354 // the tile's sizes scaled
+	px := func(v float64) int { return max(1, int(v*k+0.5)) }
+	d := struct {
+		SleepBook
+		W, H, X, Y, CW, CH                  int
+		Font, Who, Edge, Radius, Rule, Thin int
+		Inset, FrameRadius                  int
+		Size                                string
+	}{b, w, h, (w - cw) / 2, (h - ch) / 2, cw, ch,
+		coverFont(cw), whoFont(cw), px(2), px(8), px(3), px(1.5), px(12), px(3), titleSize(b.Title)}
+	if d.Dir == "" {
+		d.Dir = "ltr"
+	}
+	html, _ := render("sleep-words.html", d)
+	bk := blitz.New([]string{"sleep.html"}, readFor(html), blitz.Options{Width: w, Height: h, FontSize: float32(d.Font)}, fonts)
+	defer bk.Close()
+	bk.Layout(0)
+	img := image.NewGray(image.Rect(0, 0, w, h))
+	bk.Draw(0, img)
+	return img
 }

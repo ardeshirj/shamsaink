@@ -17,8 +17,8 @@ import (
 // The sleep screen, the same on every device: chosen from the YAML files in sleep/, drawn by the reader or a picture a
 // file names (docs/SLEEP-SCREEN-FORMAT.md). Shown by the device's own doze (kobo.go, kindle.go).
 
-// sleepScreen is one screen from DIR/sleep, chosen at random among the screens of its YAML files (.yml, .yaml; one
-// screen or a set): drawn by text at the screen's own size, grey (*image.Gray: inverted in dark mode, as the page is),
+// sleepScreen is the book's cover when text.Cover gives one (Settings' Sleep screen on Cover), else one screen from
+// DIR/sleep, chosen at random among the screens of its YAML files (.yml, .yaml; one screen or a set): drawn by text at the screen's own size, grey (*image.Gray: inverted in dark mode, as the page is),
 // or a picture the screen names (layout picture, its path relative to the YAML file's folder: sleepPicture). Only YAML files count: a
 // picture alone in the folder is not shown (2026-11-06, the maintainer: the YAML says what to show). With none, or a
 // screen that fails to load, fallback (the opening screen). Each screen counts once, so a set of 30 comes up 30 times
@@ -28,6 +28,11 @@ func sleepScreen(dir string, fallback *image.Gray, text SleepText) image.Image {
 		path string
 		yml  []byte
 		i    int // the screen in it
+	}
+	if text.Cover != nil {
+		if c := text.Cover(); c != nil {
+			return c
+		}
 	}
 	if text.Count == nil || text.Draw == nil {
 		return fallback

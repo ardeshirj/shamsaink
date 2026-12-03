@@ -189,6 +189,16 @@ shown; every page's twelve slots are in the same places, so a tap is placed with
   stopped when a book opens, carried on next time), each one's hash sent to the library's loop, which draws the page
   again once all its covers are in (one refresh, not one a tile). Measured on the Kindle: 70–840 ms a cover, 11 covers
   in 4.4 s; a kept one is read in 10–25 ms. Written whole (a hidden name, then renamed); removing a book removes it.
+- **The sleep screen's cover** (2026-12-02, Settings' Sleep screen on Cover; `reader/sleepcover.go`,
+  `library.MakeSleepCover`, `ui.SleepCover`; principles.yaml, "The cover sleeps whole"). The open book's cover, in the
+  library the last book read's, whole and centred on the page's colour (white, black in dark mode). Scaling a picture
+  to the screen took 2.6 s on the Kindle (2026-11-06), so the cover is made to fit the screen once, in the background
+  when the book opens (or when Cover is chosen, for the last book read), and kept as `cache/sleep-HASH.rgb` in the
+  small covers' format; one is kept, the last book's. Going to sleep reads it and puts it on the page's colour. It is
+  sent as colour (`Screen.ShowRGBA`), so neither our dark mode nor the Kindle's own inverts it, and a grey screen
+  shows its grey. No cover picture, the book's cover set to Words, or none made yet: its cover of words, as the library's
+  tile (`ui.DrawSleepWords`, 2026-12-03): the tile's type and frame scaled to a book-shaped cover as large as fits,
+  drawn at sleep (it is text: no file to make first), grey, so dark mode inverts it as a page.
 - **Picture or words is the reader's choice, per book** (`settings.json`'s `cover`, by the book's ID, as its page
   direction): a picture that is no proper cover (a banner, a square, a tiny one) is switched to words from the book's
   dialog. No rule hides some pictures: a reader would not see why one book shows its picture and another not.

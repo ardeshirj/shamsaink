@@ -3,8 +3,9 @@ layer: screen
 templates: [sleep.html]
 buttons: none
 status: built
-purpose: "The sleep screen, while the device sleeps: one screen at random from the YAML files in ShamsaInk's sleep/ folder (docs/SLEEP-SCREEN-FORMAT.md): a couplet or a title drawn by the reader at the screen's own size, or a picture a file names (image:); grey ones follow dark mode. Only YAML files count: a picture alone in the folder is not shown. With none, or one that fails to load, the opening screen. The page comes back on waking, with a white flash first."
+purpose: "The sleep screen, while the device sleeps. With Settings' Sleep screen on Cover (2026-12-02; The cover sleeps whole), the open book's cover, in the library the last book read's: whole and centred on white, black in dark mode, the cover never inverted, in colour on a colour screen; made to the screen's size once when the book opens (or Cover is chosen), kept in cache/sleep-HASH.rgb, so sleeping only reads it. A book with no cover picture, its cover set to Words, or one whose picture is not made yet: its cover of words, as the library's tile (title, a rule, the author, in its own direction, in a frame) the shape of a book, grey, so it follows dark mode as a page (2026-12-03). On Custom (the default): one screen at random from the YAML files in ShamsaInk's sleep/ folder (docs/SLEEP-SCREEN-FORMAT.md): a couplet or a title drawn by the reader at the screen's own size, or a picture a file names (image:); grey ones follow dark mode. Only YAML files count: a picture alone in the folder is not shown. With none, or one that fails to load, the opening screen. The page comes back on waking, with a white flash first."
 enter: [{gesture: power-button, from: reading}, {gesture: idle, from: reading}, {gesture: power-button, from: library}, {gesture: idle, from: library}]
 controls: []
 dismiss: automatic
+
 words: []

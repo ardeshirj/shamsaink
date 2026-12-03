@@ -24,6 +24,7 @@ import (
 
 	blitz "shamsainkengine"
 	"shamsainkreader/device"
+	"shamsainkreader/library"
 	"shamsainkreader/ui"
 	"shamsainkreader/update"
 )
@@ -56,6 +57,8 @@ type reader struct {
 	events      <-chan device.Event // the touch screen, buttons and sleep, taken once (inputs) for the whole run
 	letGo       func()              // lets go of them as the reader ends (the Kindle: its listener for sleep ended too)
 	cat         *catalogues         // the library's catalogues and their downloads (catalogues.go), made at their first use
+	chosen      library.Book        // the book last opened from the library (sleepBook: its words on the sleep screen)
+	making      coverMaking         // the sleep screen's cover picture being made (makeSleepCover), waited for at sleep
 }
 
 // inputs is the touch screen, the buttons and sleep as one channel, taken the first time they are asked for and kept

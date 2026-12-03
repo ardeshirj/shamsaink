@@ -16,6 +16,7 @@ import (
 	"testing"
 	"time"
 
+	xdraw "golang.org/x/image/draw"
 	blitz "shamsainkengine"
 
 	"shamsainkreader/design"
@@ -150,6 +151,75 @@ func coverBooks(f *blitz.Fonts) []Book {
 	return bs
 }
 
+// sleepCoverArt is a book's cover of our own in colour (a book's cover is never committed: CLAUDE.md), 1200 by 1800
+// (2 by 3, as most covers): drawn grey from html (a dot at its foot: a page ends at its last line), then its greys mapped to colours (black navy, mid grey a sun's
+// orange, white cream). Its title runs nearly from edge to edge.
+func sleepCoverArt(f *blitz.Fonts) *image.RGBA {
+	const w, h = 1200, 1800
+	page := `<html><head><style>html, body { margin: 0; background: black; } .c { width: 1200px; height: 1800px; color: white;
+display: flex; flex-direction: column; align-items: center; text-align: center; font-family: "DejaVu Serif", serif; position: relative; }
+.end { position: absolute; bottom: 0; left: 0; font-size: 20px; line-height: 1; color: black; }
+.sun { width: 520px; height: 520px; border-radius: 50%; background: #808080; margin-top: 260px; }
+.sea { width: 100%; height: 90px; background: #404040; margin-top: -130px; }
+.t { font-size: 150px; letter-spacing: 14px; line-height: 1.1; margin-top: 200px; }
+.a { font-size: 64px; letter-spacing: 8px; margin-top: 120px; }</style></head><body><div class="c"><div class="sun"></div>
+<div class="sea"></div><div class="t">THE QUIET<br>HARBOUR</div><div class="a">AN AUTHOR</div><span class="end">.</span></div></body></html>`
+	b := blitz.New([]string{"cover.html"}, readFor(page), blitz.Options{Width: w, Height: h, FontSize: 44}, f)
+	defer b.Close()
+	b.Layout(0)
+	g := image.NewGray(image.Rect(0, 0, w, h))
+	b.Draw(0, g)
+	stops := [3][3]float64{{24, 42, 78}, {222, 112, 52}, {246, 236, 214}} // navy, orange, cream
+	img := image.NewRGBA(g.Rect)
+	for i, v := range g.Pix {
+		a, b, t := stops[0], stops[1], float64(v)/128
+		if v >= 128 {
+			a, b, t = stops[1], stops[2], float64(v-128)/127
+		}
+		for c := range 3 {
+			img.Pix[4*i+c] = uint8(a[c] + (b[c]-a[c])*t + 0.5)
+		}
+		img.Pix[4*i+3] = 255
+	}
+	return img
+}
+
+// sleepCover is the sleep screen of a book's cover (ui.SleepCover) with sleepCoverArt fitted to the screen first, as
+// the reader keeps it: in colour on a device with a colour screen, else its greys (the screen shows an *image.RGBA's
+// grey), never inverted by dark mode.
+func sleepCover(dark bool) func(f *blitz.Fonts, w, h int) rendered {
+	return func(f *blitz.Fonts, w, h int) rendered {
+		src := sleepCoverArt(f)
+		b := src.Bounds()
+		cw, ch := w, b.Dy()*w/b.Dx()
+		if ch > h {
+			cw, ch = b.Dx()*h/b.Dy(), h
+		}
+		fitted := image.NewRGBA(image.Rect(0, 0, cw, ch))
+		xdraw.CatmullRom.Scale(fitted, fitted.Rect, src, b, draw.Src, nil)
+		img := SleepCover(fitted, w, h, dark)
+		grey := image.NewGray(img.Rect)
+		draw.Draw(grey, grey.Rect, img, image.Point{}, draw.Src)
+		out := rendered{img: grey, boxes: map[string]image.Rectangle{}, placement: "screen"}
+		if renderHas("colour") {
+			out.rgba = img
+		}
+		return out
+	}
+}
+
+// sleepWords is the sleep screen of a book's cover of words (DrawSleepWords), as the screen shows it in dark mode when
+// dark (grey: inverted, as a page).
+func sleepWords(b SleepBook, dark bool) func(f *blitz.Fonts, w, h int) rendered {
+	return func(f *blitz.Fonts, w, h int) rendered {
+		img := DrawSleepWords(b, f, w, h)
+		if dark {
+			img = darkened(img)
+		}
+		return rendered{img: img, boxes: map[string]image.Rectangle{}, placement: "screen"}
+	}
+}
+
 // darkened is img as the screen shows it in dark mode: every grey inverted (a List's pictures were painted inverted
 // for it, List.SetDark).
 func darkened(img *image.Gray) *image.Gray {
@@ -228,7 +298,17 @@ var designRenders = map[string][]renderCase{
 			Poet: "سعدی", Gloss: "آدمیان مانند اعضای یک پیکرند، چون همه از یک گوهر آفریده شده‌اند."}, f, w, h)})
 	}}, {"title", en, func(f *blitz.Fonts, w, h int) rendered {
 		return opened(&Opening{Gray: DrawSleep(Sleep{Layout: "title", Text: "Buried Alive", Credit: "Arnold Bennett"}, f, w, h)})
-	}}},
+	}},
+		// the book's cover as the sleep screen (Settings' Sleep screen on Cover), whole on the page's colour; in colour
+		// on a colour screen, never inverted by dark mode
+		{"cover", en, sleepCover(false)},
+		{"cover-dark", en, sleepCover(true)},
+		// a book with no cover picture, or its cover set to Words: the library's cover of words, the shape of a book;
+		// grey, so dark mode inverts it as a page
+		{"words", en, sleepWords(SleepBook{"The Quiet Harbour", "An Author", "ltr"}, false)},
+		{"words-fa", en, sleepWords(SleepBook{"سفر به ماه", "نویسنده‌ای از ایران", "rtl"}, false)},
+		{"words-long", en, sleepWords(SleepBook{"A Short History of the Lighthouses of the Northern Coast", "A Patient Author", "ltr"}, false)},
+		{"words-dark", en, sleepWords(SleepBook{"The Quiet Harbour", "An Author", "ltr"}, true)}},
 	"loading": {{"grey", en, func(f *blitz.Fonts, w, h int) rendered { return opened(Loading(tmp(), f, w, h, false)) }},
 		{"colour", en, func(f *blitz.Fonts, w, h int) rendered { return opened(Loading(tmp(), f, w, h, true)) }}},
 	"leaving": {{"grey", en, func(f *blitz.Fonts, w, h int) rendered { return opened(Leaving(tmp(), f, w, h, false)) }},
@@ -357,6 +437,10 @@ var designRenders = map[string][]renderCase{
 	}},
 		{"english", en, func(f *blitz.Fonts, w, h int) rendered {
 			return pr(DrawLibrarySettings(LibrarySettings{SleepMin: 60, HasButtons: renderHas("buttons"), ReverseButtons: true, Version: "v0.0.1"}, barHeight(f, w), f, w))
+		}},
+		// the sleep screen on Cover (the others: Custom)
+		{"sleep-cover", en, func(f *blitz.Fonts, w, h int) rendered {
+			return pr(DrawLibrarySettings(LibrarySettings{Follow: true, SleepMin: 10, HasButtons: renderHas("buttons"), Version: "v0.0.1", SleepCover: true}, barHeight(f, w), f, w))
 		}}},
 	"library-developer": {{"on", en, func(f *blitz.Fonts, w, h int) rendered { // an address from the documentation range
 		return pr(DrawDeveloper(Developer{WiFiOn: true, WiFi: "on: 192.0.2.10", SSH: "SSH on: 192.0.2.10, port 2222"}, barHeight(f, w), f, w))

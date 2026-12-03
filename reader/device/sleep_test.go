@@ -47,6 +47,32 @@ func TestSleepScreenSets(t *testing.T) {
 	}
 }
 
+// The book's cover goes first when it is the sleep screen (Settings' Sleep screen on Cover, 2026-12-02) and one is
+// kept; none kept (Cover gives nil), the sleep folder's screens, as on Custom.
+func TestSleepCoverFirst(t *testing.T) {
+	dir := t.TempDir()
+	os.MkdirAll(filepath.Join(dir, "sleep"), 0o755)
+	os.WriteFile(filepath.Join(dir, "sleep", "one.yml"), []byte("d\n"), 0o644)
+	custom := image.NewGray(image.Rect(0, 0, 1, 1))
+	cover := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	text := SleepText{
+		Count: func([]byte) (int, []error) { return 1, nil },
+		Draw:  func([]byte, int) (*image.Gray, error) { return custom, nil },
+	}
+	fallback := image.NewGray(image.Rect(0, 0, 1, 1))
+	if got := sleepScreen(dir, fallback, text); got != custom {
+		t.Errorf("no Cover: %T, want the folder's screen", got)
+	}
+	text.Cover = func() image.Image { return cover }
+	if got := sleepScreen(dir, fallback, text); got != cover {
+		t.Errorf("a cover kept: %T, want the cover", got)
+	}
+	text.Cover = func() image.Image { return nil }
+	if got := sleepScreen(dir, fallback, text); got != custom {
+		t.Errorf("no cover kept: %T, want the folder's screen", got)
+	}
+}
+
 // A picture is shown when a YAML screen names it (layout picture), never alone in the folder. In colour it is drawn in
 // colour (RGBA), so dark mode leaves it as it is (Screen.ShowRGBA) and a colour screen shows its colours; a transparent
 // picture lies on white. A grey picture is drawn grey, so it follows dark mode like the page.

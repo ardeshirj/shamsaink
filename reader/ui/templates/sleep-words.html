@@ -1,0 +1,25 @@
+{{/* The sleep screen of a book with no cover picture, or its cover set to Words (sleep.go, DrawSleepWords; 2026-12-03):
+the library's cover of words (library-tiles.html) at the screen's size, its type in the same proportions (title bold by
+its length, a short rule, the author), in the book's own direction, in a thin frame: a cover the shape of a book (2 by
+3), as large as fits and centred, where a cover picture would be. Grey, so it follows dark mode as a page does. A dot at the foot: a page ends at
+its last line of text, so the frame below the words would be cut. */ -}}
+{{template "head" "ltr"}}<style>
+html, body { margin: 0; }
+.pg { position: relative; width: {{.W}}px; height: {{.H}}px; }
+.cover { position: absolute; left: {{.X}}px; top: {{.Y}}px; width: {{.CW}}px; height: {{.CH}}px; box-sizing: border-box;
+  border: {{.Edge}}px solid var(--ink); border-radius: {{.Radius}}px;
+  padding: 1.45em 1em 1.6em; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; font-size: {{.Font}}px; }
+.t { font-weight: bold; line-height: 1.25; }
+.cover[dir="rtl"] .t { line-height: 1.4; }
+.cover.s .t { font-size: 1.2em; }
+.cover.m .t { font-size: 1em; }
+.cover.l .t { font-size: 0.82em; }
+.rule { width: 2em; border-top: {{.Rule}}px solid var(--ink); margin: 0.7em 0; }
+.a { font-size: {{.Who}}px; line-height: 1.3; color: #333; }
+.frame { position: absolute; top: {{.Inset}}px; left: {{.Inset}}px; right: {{.Inset}}px; bottom: {{.Inset}}px;
+  border: {{.Thin}}px solid var(--ink); border-radius: {{.FrameRadius}}px; }
+.end { position: absolute; bottom: 0; left: 0; margin: 0; font-size: 4px; line-height: 1; color: white; }
+</style></head><body><div class="pg"><div class="cover {{.Size}}" dir="{{.Dir}}"{{textlang .Title}}><span class="frame"></span>
+<span class="t">{{.Title}}</span>{{if .Author}}<span class="rule"></span><span class="a"{{textlang .Author}}>{{.Author}}</span>{{end}}</div>
+<span class="end">.</span></div></body></html>

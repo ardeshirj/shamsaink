@@ -9,6 +9,7 @@ import (
 
 	blitz "shamsainkengine"
 	"shamsainkreader/device"
+	"shamsainkreader/library"
 	"shamsainkreader/ui"
 )
 
@@ -138,6 +139,7 @@ func (rd *reader) open(path string, t time.Time) (*session, error) {
 		filepath.Base(path), s.r.doc, s.r.at, ms(t), s.r.restored, s.r.rtl, s.o.FontSize, s.o.LineHeight, s.o.Margin, ui.Interface())
 	s.ahead, s.rest = true, !s.r.restored
 	s.readCues()
+	rd.makeSleepCover(path, s.sleepBook())
 	return s, nil
 }
 
@@ -332,15 +334,27 @@ func (s *session) sleep() {
 		s.silence()
 	}
 	// the opening screen is the Kobo's sleep screen when sleep/ has no picture
-	s.dev.Doze(s.rd.dir, s.rd.opening().Gray, s.rd.sleepText())
+	s.dev.Doze(s.rd.dir, s.rd.opening().Gray, s.rd.sleepText(s.sleepBook()))
 	s.drain()
 	s.barChanged() // the screen put back as it was: the bar's time, if it shows, from before the sleep
 }
 
+// sleepBook is the sleep screen's book while this one is open (sleepOf): the library's entry for it when it was opened
+// from there, else its own title and language (a book opened by path), its cover picture looked for when it is made.
+func (s *session) sleepBook() *sleepBook {
+	b := s.rd.chosen
+	if b.Hash != s.r.hash {
+		b = library.Book{ID: s.r.key, Hash: s.r.hash, Title: s.r.pub.Manifest.Metadata.Title(), Lang: s.langCode, Cover: "unknown"}
+	}
+	return sleepOf(s.set, b)
+}
+
 // sleepText draws the sleep screens of a YAML file (one or a set: ui.ParseSleeps; a couplet or a title:
-// ui.DrawSleep) at the screen's size, and names the picture of a picture screen.
-func (rd *reader) sleepText() device.SleepText {
+// ui.DrawSleep) at the screen's size, and names the picture of a picture screen; with cover (sleepOf: on Cover) that
+// book's cover is the sleep screen instead (sleepcover.go).
+func (rd *reader) sleepText(cover *sleepBook) device.SleepText {
 	return device.SleepText{
+		Cover: func() image.Image { return rd.sleepCover(cover) },
 		Count: func(yml []byte) (int, []error) {
 			screens, errs := ui.ParseSleeps(yml)
 			return len(screens), errs

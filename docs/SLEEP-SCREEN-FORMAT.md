@@ -1,5 +1,9 @@
 # The sleep screen file
 
+With Settings' Sleep screen on **Cover** (2026-12-02), the device sleeps behind the open book's cover, in the library
+the last book read's (`docs/DESIGN.md`, "The sleep screen's cover"); a book with no cover picture, or its cover set to
+Words, shows its cover of words, as the library does. On **Custom** (the default):
+
 The sleep screen is one screen from the YAML files (`.yml`, `.yaml`) in ShamsaInk's `sleep/` folder
 (`/mnt/onboard/.adds/shamsaink/sleep/` on the Kobo, `/mnt/us/shamsaink/sleep/` on the Kindle), chosen at random. **Only
 YAML files count** (2026-11-06): the file says what to show, a screen drawn by the reader from
@@ -55,5 +59,6 @@ credit: ...
   the page, white on black, the logo and signature too. Pictures are shown as they are in dark mode, never as a negative,
   and in colour on a colour screen (`Screen.ShowRGBA`).
 - **Dropped 2026-11-23: `quote`.** It was `title` with a dash before the author. A file that still says `layout: quote` is drawn as a title.
-- **Planned, not built:** `cover: true` (the open book's cover). Built 2026-11-06: `image`.
+- **Planned, not built:** `cover: true` (the open book's cover as one screen among the others, mixed in; a possible later
+  extra: Settings' Sleep screen on Cover, built 2026-12-02, shows it every time). Built 2026-11-06: `image`.
 - **Tests:** `go test -tags blitz ./ui -run "Sleep|Couplet"`; `SLEEP=dir SLEEP_YML=dir` writes the pictures of a folder of files (a set: one picture per screen, numbered); the pick among screens and the pictures: `go test ./device -run "SleepScreenSets|SleepPicture"`.

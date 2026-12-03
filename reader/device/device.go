@@ -195,11 +195,14 @@ func (d *Device) HasButtons() bool { return d.Kind == Kobo && buttonsDev() != ""
 
 // SleepText is how the reader draws the sleep screens written as YAML files (one screen or a set in a file): Count says
 // how many screens a file holds and the errors of those that do not load, Draw draws its screen i, and Picture names
-// the picture screen i shows (a file beside the YAML file), "" for a screen Draw draws.
+// the picture screen i shows (a file beside the YAML file), "" for a screen Draw draws. Cover, when set, is the book's
+// cover as the sleep screen (Settings' Sleep screen on Cover): shown in place of those when it gives one (nil: none
+// kept, the screens of the YAML files).
 type SleepText struct {
 	Count   func(yml []byte) (int, []error)
 	Draw    func(yml []byte, i int) (*image.Gray, error)
 	Picture func(yml []byte, i int) string
+	Cover   func() image.Image
 }
 
 // Doze is the answer to a Sleep event. On the Kobo it shows the sleep screen (a screen of a YAML file from dir/sleep,

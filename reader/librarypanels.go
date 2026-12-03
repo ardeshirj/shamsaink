@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"image"
+	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -189,6 +190,15 @@ func (s *libraryScreen) tapOpen(e device.Event, id string) (path string, done, o
 		rd.dev.SetReverseButtons(set.ReverseButtons)
 		s.panel = ui.DrawLibrarySettings(settingsView(set, rd.dev), s.v.TopBarHeight(), rd.fonts, scr.W)
 		s.showOver(s.down(image.Rectangle{}), device.WfREAGL) // the panel's rows only
+	case s.kind == "settings" && (id == "sleep-custom" || id == "sleep-cover"):
+		set.SleepCover = id == "sleep-cover"
+		set.save(rd.dir)
+		fmt.Println("sleep screen:", map[bool]string{true: "cover", false: "custom"}[set.SleepCover])
+		if last := lastRead(s.all); last != nil { // the last book read's cover, made now (a book opened makes its own)
+			rd.makeSleepCover(filepath.Join(rd.dir, last.Path), sleepOf(set, last.Book))
+		}
+		s.panel = ui.DrawLibrarySettings(settingsView(set, rd.dev), s.v.TopBarHeight(), rd.fonts, scr.W)
+		s.showOver(s.down(image.Rectangle{}), device.WfREAGL) // the panel's row only
 	case s.kind == "settings" && (id == "sleep-dec" || id == "sleep-inc"):
 		set.SleepMin = nextSleep(set.SleepMin, id == "sleep-inc")
 		set.save(rd.dir)

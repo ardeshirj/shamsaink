@@ -274,11 +274,12 @@ type LibrarySettings struct {
 	HasButtons     bool
 	ReverseButtons bool
 	Version        string // the reader's build: Updates' second line, small and grey (no Updates row when empty)
+	SleepCover     bool   // the sleep screen: the book's cover (Cover), else the sleep screens (Custom)
 }
 
 // DrawLibrarySettings draws the Settings panel, directly under the bar (under px from the top), in place of the menu it
 // was opened from: no title, rows with the setting's name at the start and its switch or stepper at the far end:
-// "Sleep after" (sleep-dec and sleep-inc), then the switches: "Follow book language" (lang-follow), on a device with
+// "Sleep after" (sleep-dec and sleep-inc), "Sleep screen" (sleep-custom, sleep-cover), then the switches: "Follow book language" (lang-follow), on a device with
 // page buttons "Reverse page buttons" (buttons-reverse); under them Updates, the version as its second line, and Check
 // (update-check) at the row's end.
 func DrawLibrarySettings(st LibrarySettings, under int, fonts *blitz.Fonts, w int) *Panel {
@@ -287,7 +288,7 @@ func DrawLibrarySettings(st LibrarySettings, under int, fonts *blitz.Fonts, w in
 		LibrarySettings
 		Sleep string
 	}{st, sleep})
-	return drawPanel(html, ids, fonts, w, 600).SetY(under) // at most: cut to its last row
+	return drawPanel(html, ids, fonts, w, 900).SetY(under) // at most (600 overflowed with the Sleep screen row): cut to its last row
 }
 
 // Developer is what the Developer panel shows (dev mode only): Wi-Fi's switch (WiFiOn: on or connecting) and its line

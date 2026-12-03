@@ -5,6 +5,7 @@ import (
 	"image"
 	"image/color"
 	"image/png"
+	"io"
 	"os"
 	"path/filepath"
 	"testing"
@@ -66,5 +67,82 @@ func TestCoverKeptInColour(t *testing.T) {
 	os.WriteFile(CoverFile(dir, "cut"), []byte{20, 0, 0, 0, 30, 0, 0, 0, 1, 2, 3}, 0o644)
 	if _, err := ReadCover(CoverFile(dir, "cut")); err == nil {
 		t.Error("a cut file read as a cover")
+	}
+}
+
+// coverEPUB writes an EPUB at file whose cover picture (EPUB 3's cover-image) is pic.
+func coverEPUB(t *testing.T, file string, pic image.Image) {
+	t.Helper()
+	os.MkdirAll(filepath.Dir(file), 0o755)
+	f, err := os.Create(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	z := zip.NewWriter(f)
+	add := func(name string) io.Writer { w, _ := z.Create(name); return w }
+	io.WriteString(add("mimetype"), "application/epub+zip")
+	io.WriteString(add("META-INF/container.xml"), `<?xml version="1.0"?><container xmlns="urn:oasis:names:tc:opendocument:xmlns:container" version="1.0"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>`)
+	io.WriteString(add("OEBPS/content.opf"), `<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>C</dc:title></metadata><manifest><item id="c" href="cover.png" media-type="image/png" properties="cover-image"/></manifest></package>`)
+	png.Encode(add("OEBPS/cover.png"), pic)
+	z.Close()
+	f.Close()
+}
+
+// The sleep screen's cover (2026-12-02): the book's cover whole, as large as fits the screen (smaller covers made
+// larger, larger ones smaller), its colours kept; made once (kept: not made again); one kept, the last book's; a book
+// with no cover picture is an error, nothing kept.
+func TestSleepCover(t *testing.T) {
+	dir := t.TempDir()
+	pic := image.NewRGBA(image.Rect(0, 0, 200, 300)) // red above, blue below; 2 by 3
+	for y := range 300 {
+		for x := range 200 {
+			c := color.RGBA{220, 20, 20, 255}
+			if y >= 150 {
+				c = color.RGBA{20, 20, 220, 255}
+			}
+			pic.Set(x, y, c)
+		}
+	}
+	small := filepath.Join(dir, "books", "small.epub")
+	coverEPUB(t, small, pic)
+	made, err := MakeSleepCover(dir, small, "a", 600, 800) // a 3 by 4 screen: as tall as it, narrower
+	if err != nil || !made {
+		t.Fatalf("made %v, %v", made, err)
+	}
+	c, err := ReadCover(SleepCoverFile(dir, "a"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.W != 533 || c.H != 800 {
+		t.Errorf("kept %d by %d, want 533 by 800 (whole, as tall as the screen)", c.W, c.H)
+	}
+	if p := c.RGB[(100*c.W+266)*3:]; p[0] < 200 || p[2] > 40 {
+		t.Errorf("top %v, want red", p[:3])
+	}
+	if p := c.RGB[(700*c.W+266)*3:]; p[2] < 200 || p[0] > 40 {
+		t.Errorf("bottom %v, want blue", p[:3])
+	}
+	if made, err := MakeSleepCover(dir, small, "a", 600, 800); made || err != nil {
+		t.Errorf("kept already: made again (%v, %v)", made, err)
+	}
+	big := filepath.Join(dir, "books", "big.epub")
+	bigPic := image.NewRGBA(image.Rect(0, 0, 1600, 1600)) // square, larger than the screen: as wide as it
+	coverEPUB(t, big, bigPic)
+	if _, err := MakeSleepCover(dir, big, "b", 600, 800); err != nil {
+		t.Fatal(err)
+	}
+	if c, _ := ReadCover(SleepCoverFile(dir, "b")); c.W != 600 || c.H != 600 {
+		t.Errorf("kept %d by %d, want 600 by 600", c.W, c.H)
+	}
+	if _, err := os.Stat(SleepCoverFile(dir, "a")); err == nil {
+		t.Error("the other book's sleep cover is still kept")
+	}
+	none := filepath.Join(dir, "books", "none.epub")
+	makeEPUB(t, none, "<dc:title>N</dc:title>")
+	if _, err := MakeSleepCover(dir, none, "n", 600, 800); err == nil {
+		t.Error("a book with no cover picture: no error")
+	}
+	if _, err := os.Stat(SleepCoverFile(dir, "n")); err == nil {
+		t.Error("a sleep cover kept for a book with no cover picture")
 	}
 }

@@ -183,7 +183,11 @@ func (s *libraryScreen) input(e device.Event) (path string, done bool) {
 	head := v.HeadAt(e.X, e.Y)
 	switch {
 	case e.Sleep:
-		rd.dev.Doze(rd.dir, s.splash.Gray, rd.sleepText())
+		var cover *sleepBook
+		if last := lastRead(s.all); last != nil {
+			cover = sleepOf(s.set, last.Book)
+		}
+		rd.dev.Doze(rd.dir, s.splash.Gray, rd.sleepText(cover))
 		for len(s.events) > 0 { // the touches made while asleep
 			<-s.events
 		}
@@ -273,6 +277,8 @@ func (s *libraryScreen) input(e device.Event) (path string, done bool) {
 		if i := v.EntryAt(e.X, e.Y); i >= 0 {
 			it := s.items[i]
 			fmt.Printf("library: %s chosen\n", it.Path)
+			// its words for the sleep screen (sleepBook)
+			rd.chosen = it.Book
 			if it.Finished() { // a finished book starts again: at its start, then Reading (the maintainer, 2026-11-22)
 				if err := library.MarkNew(rd.dir, it.ID); err != nil {
 					fmt.Fprintln(os.Stderr, "shamsaink: start again:", err)

@@ -13,6 +13,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"golang.org/x/image/draw"
 )
 
 // A book's cover, made small (2026-11-23): its picture (Book.Cover, found by the scan) decoded once, at about a tile's
@@ -82,46 +84,119 @@ func MakeCover(dir string, b Book, w, h int) error {
 	if b.Cover == "" {
 		return fmt.Errorf("%s: no cover", b.Path)
 	}
-	z, err := zip.OpenReader(filepath.Join(dir, b.Path))
+	pic, err := decodeCover(filepath.Join(dir, b.Path), b.Cover)
 	if err != nil {
 		return err
 	}
-	defer z.Close()
-	var pic image.Image
-	for _, f := range z.File {
-		if f.Name == b.Cover {
-			rc, err := f.Open()
-			if err != nil {
-				return err
-			}
-			pic, _, err = image.Decode(io.LimitReader(rc, 32<<20))
-			rc.Close()
-			if err != nil {
-				return fmt.Errorf("%s: %s: %v", b.Path, b.Cover, err)
-			}
-			break
-		}
-	}
-	if pic == nil {
-		return fmt.Errorf("%s: %s not in the EPUB", b.Path, b.Cover)
-	}
-	small := shrink(pic, w, h)
-	if err := os.MkdirAll(filepath.Join(dir, "covers"), 0o755); err != nil {
-		return err
-	}
-	tmp := filepath.Join(dir, "covers", "."+b.Hash+".rgb")
-	out := make([]byte, coverHead, coverHead+len(small.RGB))
-	binary.LittleEndian.PutUint32(out, uint32(small.W))
-	binary.LittleEndian.PutUint32(out[4:], uint32(small.H))
-	if err := os.WriteFile(tmp, append(out, small.RGB...), 0o644); err != nil {
-		os.Remove(tmp)
-		return err
-	}
-	if err := os.Rename(tmp, CoverFile(dir, b.Hash)); err != nil {
+	if err := writeCover(CoverFile(dir, b.Hash), shrink(pic, w, h)); err != nil {
 		return err
 	}
 	os.Remove(oldCoverFile(dir, b.Hash))
 	return nil
+}
+
+// decodeCover decodes the picture at cover (its path inside the EPUB) of the EPUB file.
+func decodeCover(file, cover string) (image.Image, error) {
+	z, err := zip.OpenReader(file)
+	if err != nil {
+		return nil, err
+	}
+	defer z.Close()
+	for _, f := range z.File {
+		if f.Name == cover {
+			rc, err := f.Open()
+			if err != nil {
+				return nil, err
+			}
+			pic, _, err := image.Decode(io.LimitReader(rc, 32<<20))
+			rc.Close()
+			if err != nil {
+				return nil, fmt.Errorf("%s: %s: %v", filepath.Base(file), cover, err)
+			}
+			return pic, nil
+		}
+	}
+	return nil, fmt.Errorf("%s: %s not in the EPUB", filepath.Base(file), cover)
+}
+
+// writeCover keeps c at file, whole (a hidden name, then renamed), so a half-made one is never read.
+func writeCover(file string, c Cover) error {
+	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+		return err
+	}
+	tmp := filepath.Join(filepath.Dir(file), "."+filepath.Base(file))
+	out := make([]byte, coverHead, coverHead+len(c.RGB))
+	binary.LittleEndian.PutUint32(out, uint32(c.W))
+	binary.LittleEndian.PutUint32(out[4:], uint32(c.H))
+	if err := os.WriteFile(tmp, append(out, c.RGB...), 0o644); err != nil {
+		os.Remove(tmp)
+		return err
+	}
+	return os.Rename(tmp, file)
+}
+
+// The sleep screen's cover (2026-12-02, Settings' Sleep screen on Cover; principles.yaml, "The cover sleeps whole"):
+// the book's cover picture scaled once to fit the whole screen, kept as DIR/cache/sleep-HASH.rgb (Cover's file), made in
+// the background when the book opens, so going to sleep only reads it (scaling a screen's picture at sleep took 2.6 s
+// on the Kindle, 2026-11-06). One is kept, the last book opened's: the open book's, and in the library the last read.
+
+// SleepCoverFile is where the sleep screen's cover of the book with hash is kept.
+func SleepCoverFile(dir, hash string) string {
+	return filepath.Join(dir, "cache", "sleep-"+hash+".rgb")
+}
+
+// MakeSleepCover makes the sleep screen's cover of the EPUB file (its hash) for a w by h screen, unless it is kept
+// already: its cover picture (as the library finds it: epubMeta) whole, as large as fits; the other books' are removed.
+// made is false when it was kept already. An error when the book has no cover picture or it does not load.
+func MakeSleepCover(dir, file, hash string, w, h int) (made bool, err error) {
+	out := SleepCoverFile(dir, hash)
+	if c, err := ReadCover(out); err == nil && (c.W == w || c.H == h) && c.W <= w && c.H <= h {
+		return false, nil
+	}
+	m, _ := epubMeta(file)
+	if m.Cover == "" {
+		return false, fmt.Errorf("%s: no cover picture", filepath.Base(file))
+	}
+	pic, err := decodeCover(file, m.Cover)
+	if err != nil {
+		return false, err
+	}
+	if err := writeCover(out, fit(pic, w, h)); err != nil {
+		return false, err
+	}
+	old, _ := filepath.Glob(filepath.Join(dir, "cache", "sleep-*.rgb"))
+	for _, f := range old {
+		if f != out {
+			os.Remove(f)
+		}
+	}
+	return true, nil
+}
+
+// RGBA is the cover as a picture.
+func (c Cover) RGBA() *image.RGBA {
+	img := image.NewRGBA(image.Rect(0, 0, c.W, c.H))
+	for i, j := 0, 0; i < len(c.RGB); i, j = i+3, j+4 {
+		img.Pix[j], img.Pix[j+1], img.Pix[j+2], img.Pix[j+3] = c.RGB[i], c.RGB[i+1], c.RGB[i+2], 255
+	}
+	return img
+}
+
+// fit is pic, its shape kept, as large as fits in w by h: made smaller by shrink's means, or larger by a bilinear scale.
+func fit(pic image.Image, w, h int) Cover {
+	b := pic.Bounds()
+	s := min(float64(w)/float64(b.Dx()), float64(h)/float64(b.Dy()))
+	ow, oh := min(max(int(float64(b.Dx())*s+0.5), 1), w), min(max(int(float64(b.Dy())*s+0.5), 1), h)
+	if s <= 1 {
+		return resample(pic, ow, oh)
+	}
+	big := image.NewRGBA(image.Rect(0, 0, ow, oh))
+	draw.ApproxBiLinear.Scale(big, big.Rect, pic, b, draw.Src, nil)
+	out := Cover{W: ow, H: oh, RGB: make([]byte, ow*oh*3)}
+	for i, j := 0, 0; j < len(big.Pix); i, j = i+3, j+4 {
+		out.RGB[i], out.RGB[i+1], out.RGB[i+2] = big.Pix[j], big.Pix[j+1], big.Pix[j+2]
+	}
+	return out
 }
 
 // shrink is pic, its shape kept, at the least size filling w by h (never larger than it is), each pixel the mean of
@@ -131,7 +206,12 @@ func shrink(pic image.Image, w, h int) Cover {
 	b := pic.Bounds()
 	s := max(float64(w)/float64(b.Dx()), float64(h)/float64(b.Dy()))
 	s = min(s, 1)
-	ow, oh := max(int(float64(b.Dx())*s+0.5), 1), max(int(float64(b.Dy())*s+0.5), 1)
+	return resample(pic, max(int(float64(b.Dx())*s+0.5), 1), max(int(float64(b.Dy())*s+0.5), 1))
+}
+
+// resample is pic at ow by oh (no larger than it is), each pixel the mean of every other source pixel under it each way.
+func resample(pic image.Image, ow, oh int) Cover {
+	b := pic.Bounds()
 	rgb := func(x, y int) (uint32, uint32, uint32) {
 		r, g, b, _ := pic.At(x, y).RGBA()
 		return r >> 8, g >> 8, b >> 8

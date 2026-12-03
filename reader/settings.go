@@ -37,6 +37,9 @@ type settings struct {
 	// outside its books, so light (2026-11-21). Under the key "dark", as before: a file from before, with "dark": true,
 	// keeps its dark; one without it follows the device.
 	DarkChoice *bool `json:"dark,omitempty"`
+	// The sleep screen (Settings' Sleep screen): the book's cover (Cover: the open book's, in the library the last read;
+	// sleepcover.go), else the sleep folder's screens (Custom, the default).
+	SleepCover bool `json:"sleep_cover,omitempty"`
 	// The page buttons swapped (the lower goes back): off by default, the lower button forward.
 	ReverseButtons bool `json:"reverse_buttons,omitempty"`
 	// Clean the screen (a full refresh with its flash) every this many page turns, one count for light mode (none at first)
@@ -186,5 +189,5 @@ func (s *settings) stepClean(id string) bool {
 
 // settingsView is what the settings panel shows for set on dev.
 func settingsView(set *settings, dev *device.Device) ui.LibrarySettings {
-	return ui.LibrarySettings{Follow: !set.EnglishOnly, SleepMin: set.SleepMin, HasButtons: dev.HasButtons(), ReverseButtons: set.ReverseButtons, Version: version}
+	return ui.LibrarySettings{Follow: !set.EnglishOnly, SleepMin: set.SleepMin, SleepCover: set.SleepCover, HasButtons: dev.HasButtons(), ReverseButtons: set.ReverseButtons, Version: version}
 }
