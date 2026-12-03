@@ -4,9 +4,12 @@ ShamsaInk's versions, newest first. A version is a git tag `vX.Y.Z`; pushing one
 packages and puts them on GitHub's Releases page. A version's section here is its release's notes. How versions are numbered and released
 is at the end, under "Versions and releases".
 
-## Next version (not released yet)
+## 0.10.0-beta (2026-12-03)
 The engine on Blitz's latest release, v0.3.0-beta.6: italics drawn as italics, and paragraphs the old one cut short
-shown whole.
+shown whole. A catalogue's books as the library's tiles.
+- **A catalogue's books as the library's tiles:** four a row and two rows a page, each the size and shape of the
+  library's, a cover of the book's own words with its button under it; switching between Library and Catalogues shows
+  one grid.
 - **Italics slant forward:** the italic of a book whose font has no italic face of its own (every book in the reader's
   fonts) leaned backwards, so it looked like another typeface; it now slants as printed italic does.
 - **Paragraphs shown whole:** a paragraph whose CSS opens it with a box of its own (Standard Ebooks' colophon, a rule
