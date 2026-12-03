@@ -1,0 +1,58 @@
+# The book's cover as the sleep screen (Settings' Sleep screen on Cover, 2026-12-02; principles.yaml, "The cover
+# sleeps whole"), on a real sleep: our own Farsi book has no cover picture, so its cover of words is drawn (2026-12-03),
+# in the book and in the library (the last book read); back on Custom, the sleep folder's screens again, no cover. What
+# is on the screen while asleep cannot be snapped (SSH goes with Wi-Fi): the renders show it (sleep words, cover); the
+# log says which screen was chosen. The cover picture's path (made when the book opens, read at sleep) needs a book with
+# a cover picture of our own: not among the test books yet.
+# Each wake is the clock's alarm (WAKE_AFTER, as sleep-more.txt); the Kobo must be unplugged, with Wi-Fi on.
+#     make e2e SCENARIO=e2e/scenarios/sleep-cover.txt
+on: kobo                           # the simulator does not suspend
+book fa-basics                     # the last book read (the default fixture opens it at its bridge)
+env WAKE_AFTER=15
+open
+tap page-top                       # the bar and the dock
+expect menu drawn
+tap topbar topbar-start            # back to the library
+expect library: .* shown in
+tap 1180 84                        # the library's ≡ (library-reading-en's box)
+tap 1076 207                       # its Settings (menu-library-en's box)
+tap 1156 460                       # Sleep screen: Cover (library-settings-sleep-cover-en's box)
+expect sleep screen: cover
+tap 632 1500                       # off the panel, under the rows: it closes
+# in the library: the last book read's cover of words
+press power
+expect-in 90 sleep cover: its words drawn in
+expect-in 90 asleep: sleep screen shown
+expect woken by the test's alarm
+expect-in 15 awake: page back
+expect-in 30 Wi-Fi back in
+# in the book: its own
+tap 225 620                        # the book, the first tile (library-reading-en's e0)
+expect document \d+ page \d+ shown in
+press power
+expect-in 90 sleep cover: its words drawn in
+expect-in 90 asleep: sleep screen shown
+expect woken by the test's alarm
+expect-in 15 awake: page back
+expect-in 30 Wi-Fi back in
+# back on Custom: no cover
+tap page-top
+expect menu drawn
+tap topbar topbar-start
+expect library: .* shown in
+tap 1180 84
+tap 1076 207
+tap 1010 460                       # Sleep screen: Custom
+expect sleep screen: custom
+tap 632 1500
+press power
+expect-none sleep cover: 75        # a sleep and its wake (15 s, then Wi-Fi back) with no cover chosen: read once awake
+expect sleep screen chosen and drawn in
+expect asleep: sleep screen shown
+expect woken by the test's alarm
+expect-in 15 awake: page back
+expect-in 30 Wi-Fi back in
+tap 225 620                        # the book again: close leaves the reader from a book
+expect document \d+ page \d+ shown in
+close
+expect-online 60
