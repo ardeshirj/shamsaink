@@ -1,7 +1,7 @@
 {
  "placement": "relative",
  "boxes": {
-  "update-install": [175, 162, 463, 234],
-  "update-later": [35, 162, 156, 234]
+  "update-install": [174, 162, 461, 234],
+  "update-later": [35, 162, 155, 234]
  }
 }

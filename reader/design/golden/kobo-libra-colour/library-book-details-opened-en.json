@@ -2,7 +2,7 @@
  "placement": "relative",
  "boxes": {
   "book-finish": [243, 635, 514, 708],
-  "book-new": [554, 635, 754, 708],
+  "book-new": [553, 635, 753, 708],
   "book-remove": [35, 750, 398, 823]
  }
 }

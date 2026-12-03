@@ -1,7 +1,7 @@
 {
  "placement": "screen",
  "boxes": {
-  "catalogue-choose": [241, 222, 688, 294],
+  "catalogue-choose": [240, 222, 688, 294],
   "catalogue-clear-all": [490, 730, 774, 810],
   "catalogue-filter": [1032, 214, 1120, 302],
   "catalogue-sections": [1136, 214, 1224, 302],
