@@ -17,11 +17,11 @@ tap topbar topbar-start            # back to the library
 expect library: .* shown in
 tap 1180 84                        # the library's ≡ (library-reading-en's box)
 tap 1076 207                       # its Settings (menu-library-en's box)
-tap 1169 354                       # Follow book language: off, English only (library-settings-follow-en's box)
+tap 1169 624                       # Follow book language: off, English only (library-settings-follow-en's box)
 expect interface language: English only
-tap 1169 354                       # on again: the undo the walk presses
+tap 1169 624                       # on again: the undo the walk presses
 expect interface language: follows the book
-tap 1169 354                       # off again, for the book
+tap 1169 624                       # off again, for the book
 expect interface language: English only
 tap 632 1500                       # off the panel, under the rows: it closes
 tap 225 620                        # the same book, the first tile (library-reading-en's e0)
