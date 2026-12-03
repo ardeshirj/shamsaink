@@ -1,7 +1,8 @@
 #!/bin/sh
 # Fetches Blitz into engine/blitz/ (not in git): a clone of DioxusLabs/blitz at the commit we build against, with our
 # patches in patches/ applied (line culling, pictures decoded when drawn, list markers on the right of right-to-left
-# items). And Parley, Blitz's text layout, into engine/parley/ (not in git): its crates.io release, checked against
+# items, and blitz-italic-skew: Blitz's own d02c094 of 2026-11-17, synthetic italics skewed the right way, taken back to
+# our commit; drop it when Blitz is upgraded past it). And Parley, Blitz's text layout, into engine/parley/ (not in git): its crates.io release, checked against
 # Cargo.lock, with patches/parley-*.patch applied (Cargo.toml's [patch.crates-io] points there). Run it once before
 # building:
 #   engine/fetch-blitz.sh
@@ -10,7 +11,7 @@
 set -e
 cd "$(dirname "$0")"
 COMMIT=21edc92d90d8f8bedadd3f9ecb14b1ad950952eb
-PATCHES="patches/blitz-cull-lines.patch patches/blitz-lazy-images.patch patches/blitz-rtl-markers.patch"
+PATCHES="patches/blitz-cull-lines.patch patches/blitz-lazy-images.patch patches/blitz-rtl-markers.patch patches/blitz-italic-skew.patch"
 # Parley 0.12.0, Blitz's, with linebender/parley#907 (a line's trailing space after text of the other direction moved
 # to the line's end, UAX #9 rule L1; open upstream) taken as it is, its source part only
 PARLEY=0.12.0

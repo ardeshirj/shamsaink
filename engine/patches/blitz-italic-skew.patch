@@ -1,0 +1,13 @@
+diff --git a/packages/blitz-paint/src/text.rs b/packages/blitz-paint/src/text.rs
+index 7746eec0..8444b4b7 100644
+--- a/packages/blitz-paint/src/text.rs
++++ b/packages/blitz-paint/src/text.rs
+@@ -606,7 +606,7 @@ pub(crate) fn stroke_text<'a>(
+                 let synthesis = run.synthesis();
+                 let glyph_xform = synthesis
+                     .skew()
+-                    .map(|angle| Affine::skew(angle.to_radians().tan() as f64, 0.0));
++                    .map(|angle| Affine::skew(-angle.to_radians().tan() as f64, 0.0));
+ 
+                 let css_font_size = font_size as f64 / scale;
+ 
