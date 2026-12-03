@@ -204,9 +204,9 @@ keyboard first ("Now").
   - Blitz: line culling; pictures sized from their headers and decoded when drawn; a right-to-left list's bullets on
     its right (`blitz-rtl-markers.patch`, 2026-11-13)
   - Parley: linebender/parley#907 (a line's trailing space at its end, Unicode's rule L1), carried as
-    `engine/patches/parley-trailing-whitespace.patch` since 2026-11-13; the maintainer commented on it with our pages.
-    Check on it now and then: once a Parley release with it (or another fix) is Blitz's, the patch and `Cargo.toml`'s
-    `[patch.crates-io]` go, and `mixed`'s pages are held unchanged
+    `engine/patches/parley-trailing-whitespace.patch` since 2026-11-13; upstream since Parley 0.14 (#1000, in place of
+    #907). We follow Blitz's releases (v0.3.0-beta.6 since 2026-12-03, on Parley 0.13): once a Blitz release uses
+    Parley 0.14, the patch, its fetch and `Cargo.toml`'s `[patch.crates-io]` go, and `mixed`'s pages are held unchanged
   - The stray Wi-Fi loaders, to KOReader and Plato (`devices/kobo/README.md`)
   - Right-to-left languages for a book with no stated direction, to Readium (an issue on readium-css first, its
     "missing page-progression-direction" rule, then the toolkits): only `ar`, `fa`, `he` now, so Urdu, Pashto, Sindhi,

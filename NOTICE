@@ -13,9 +13,9 @@ It uses:
   License 2.0 or the Unicode License), for laying out and drawing pages. Blitz is built with three changes of ours, in
   engine/patches/: lines outside the page skipped when painting (blitz-cull-lines.patch), pictures decoded when
   drawn, at the size drawn (blitz-lazy-images.patch), and a right-to-left list's bullets on its right
-  (blitz-rtl-markers.patch). Parley 0.12.0 is built with one change, in engine/patches/: a
+  (blitz-rtl-markers.patch). Parley 0.13.0 is built with one change, in engine/patches/: a
   line's trailing space moved to the line's end, Unicode's bidi rule L1 (parley-trailing-whitespace.patch, taken from
-  https://github.com/linebender/parley/pull/907, not yet merged there).
+  https://github.com/linebender/parley/pull/907; Parley has the rule itself since 0.14).
 - Stylo, Firefox's CSS engine, inside Blitz, and Symphonia, for decoding narration's audio, under the Mozilla Public
   License 2.0, unchanged: their source is on crates.io and at https://github.com/servo/stylo and
   https://github.com/pdeljanov/Symphonia.
