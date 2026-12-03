@@ -11,7 +11,7 @@ env WAKE_AFTER=15
 open
 tap page-top
 expect menu drawn
-tap dock read-aloud
+tap dock:narrated read-aloud
 expect read aloud from word
 wait 5
 press power                        # the narration stopped, then to sleep
@@ -22,7 +22,7 @@ expect-in 15 awake: page back
 expect-in 30 Wi-Fi back in
 tap page-top                       # read aloud again after the wake: the player opened anew
 expect menu drawn
-tap dock read-aloud
+tap dock:narrated read-aloud
 expect read aloud from word
 wait 5
 tap page-top

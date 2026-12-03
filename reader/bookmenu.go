@@ -279,9 +279,9 @@ func (s *session) inMenu(g device.Gesture) {
 	case id == "back":
 		s.jump(s.backDoc, s.backAt)
 	case id == "read-aloud" && !s.dev.CanPlay(): // no player of ours on this device yet: a notice, the dock under it
-		s.list, s.kind = ui.DrawNotice("listen-not-here", "", s.rd.fonts, s.scr.W), "notice"
-		s.list.SetY((s.scr.H - s.list.Rect().Dy()) / 2) // in the middle of the screen, as every dialog
-		s.refresh(s.list.Rect(), device.WfREAGL)
+		s.notice("listen-not-here")
+	case id == "no-narration": // Listen, faint, in a book with no narration: a tap says why rather than doing nothing
+		s.notice("listen-no-narration")
 	case id == "read-aloud":
 		s.closeMenu()
 		s.readAloud(nil)
@@ -350,4 +350,11 @@ func (s *session) over(x, y int) bool {
 		}
 	}
 	return false
+}
+
+// notice shows the notice of the interface's words key in the middle of the screen, over the dock.
+func (s *session) notice(key string) {
+	s.list, s.kind = ui.DrawNotice(key, "", s.rd.fonts, s.scr.W), "notice"
+	s.list.SetY((s.scr.H - s.list.Rect().Dy()) / 2) // in the middle of the screen, as every dialog
+	s.refresh(s.list.Rect(), device.WfREAGL)
 }

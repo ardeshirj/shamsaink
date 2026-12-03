@@ -13,7 +13,7 @@ env MARK_LOG=1
 open
 tap page-top
 expect menu drawn
-tap dock read-aloud
+tap dock:narrated read-aloud
 expect read aloud from word 0
 expect mark w1: document 3 page 5, 1 boxes
 expect-in 30 mark s2: document 3 page 5, 2 boxes      # the second sentence, over two lines

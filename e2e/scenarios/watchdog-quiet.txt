@@ -10,7 +10,7 @@ open
 expect-none watchdog: 30
 tap page-top
 expect menu drawn
-tap dock read-aloud
+tap dock:narrated read-aloud
 expect read aloud from word
 expect-none watchdog: 40
 tap page-top

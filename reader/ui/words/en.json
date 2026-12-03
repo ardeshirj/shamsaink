@@ -165,6 +165,7 @@
   "highlight": "Highlight",
   "listen-here": "Listen from here",
   "listen-not-here": "Listening is not possible on this device.",
+  "listen-no-narration": "This book has no narration.",
   "close": "Close",
   "wifi-dev": "Wi-Fi",
   "wifi-off-check": "Wi-Fi is off. Turn it on to check the connection?",
