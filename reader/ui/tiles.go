@@ -94,7 +94,6 @@ func paintPicture(img *image.Gray, r image.Rectangle, pic picture, inverted, col
 // The library's grid, and the longest a title and an author may be on a cover, in letters: the engine cuts no text.
 const (
 	tileCols, tileRows  = 4, 3 // the library's grid (2026-11-24: twelve a page, half the page turns of 3 by 2)
-	catalogueCols       = 3    // a catalogue's: wider covers of words, a button under each
 	tileTitle, tileWho  = 48, 28
 	tileMargin, tileGap = 40, 36 // the page's margin; between tiles
 	tileSlack           = 12     // the line after the last row (4 px of text), which keeps its edges (the engine's page ends at a line)
@@ -158,9 +157,8 @@ func whoFont(w int) int { return max(26, coverFont(w)*8/10) }
 const tileAct = 80
 
 // newTiles lays out tiles under head, cols a row and rows rows a page, pic giving tile i's cover picture when it has
-// one. The library's are book-shaped, 2 by 3, so a picture shows whole; with a button under each (Act: a
-// catalogue's, three rows, 2026-11-23) a tile is a cover of words alone, its column's width and the rows' height less
-// the button's room: no picture to keep the shape for, so more books a page.
+// one. Every tile is book-shaped, 2 by 3, so a picture shows whole; a catalogue's (Act) with its button under it,
+// the library's size (2026-12-02; before, its covers of words were wider and shorter, three by three).
 func newTiles(ts []tile, pic func(i int) picture, cols, rows int, head *Panel, fonts *blitz.Fonts, w, h int) *List {
 	per := cols * rows
 	v := &List{head: head, fonts: fonts, w: w, h: h, docs: map[int]*blitz.Book{}}
@@ -177,8 +175,7 @@ func newTiles(ts []tile, pic func(i int) picture, cols, rows int, head *Panel, f
 	coverW := min(cover*2/3, col)  // a book's shape, 2 by 3: a cover's picture shown whole
 	cover = min(cover, coverW*3/2) // on a wide screen the width decides: the shape kept
 	align := "center"              // the library's rows in the middle of the page
-	if act > 0 {                   // words alone: the column's width; a catalogue's page from its top, as its list was
-		coverW = col
+	if act > 0 {                   // a catalogue's page from its top, as its list was
 		align = "start"
 	}
 	room := lh - 2*tileMargin - tileSlack // the grid's height: CSS puts its rows in the middle of it (align-content)

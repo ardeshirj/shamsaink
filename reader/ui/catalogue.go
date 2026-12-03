@@ -113,13 +113,15 @@ func NewCatalogue(c CatalogueView, head *Panel, fonts *blitz.Fonts, w, h int) *L
 	return l
 }
 
-// catalogueRows: a catalogue's tiles, three rows a page (2026-11-23: no picture to keep a book's shape for; nine books a
-// page, a third fewer turns).
-const catalogueRows = 3
+// A catalogue's tiles: four a row, two rows a page, book-shaped as the library's and its size (2026-12-02; three by
+// three before, wider). Covers of words alone for now: the feeds' pictures were tried (2026-12-02, a page's in about
+// 3–4 s on the Kobo) and left until OPDS's use settles.
+const catalogueCols, catalogueRows = 4, 2
 
-// NewCatalogueTiles lays out a catalogue's books as tiles (2026-11-23, in place of rows): a cover of each book's own
-// words, its button under it (eN-act: download, how much has come, Read), nine a page; with no books, the line in
-// their place (NewCatalogue). A pager when it has more than a page, or more pages to read (› reads the next).
+// NewCatalogueTiles lays out a catalogue's books as tiles (2026-11-23, in place of rows), each book-shaped as the
+// library's: a cover of its own words; its button under it (eN-act:
+// download, how much has come, Read), eight a page; with no books, the line in their place (NewCatalogue). A pager when
+// it has more than a page, or more pages to read (› reads the next).
 func NewCatalogueTiles(c CatalogueView, head *Panel, fonts *blitz.Fonts, w, h int) *List {
 	if len(c.Books) == 0 {
 		return NewCatalogue(c, head, fonts, w, h)
@@ -134,6 +136,9 @@ func NewCatalogueTiles(c CatalogueView, head *Panel, fonts *blitz.Fonts, w, h in
 			t.Act, t.Share = "share", num(b.Share)+"%"
 		}
 		ts[i] = t
+	}
+	for i := range ts {
+		ts[i].Size = titleSize(ts[i].Title) // the library's type for its covers of words
 	}
 	l := newTiles(ts, nil, catalogueCols, catalogueRows, head, fonts, w, h)
 	if c.More { // more to read: › on the last page reads it (libraryview.go), the count says so

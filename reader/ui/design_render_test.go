@@ -377,7 +377,7 @@ var designRenders = map[string][]renderCase{
 		}}, catalogueHead(f, w, false), f, w, h)
 		defer c.Close()
 		return rendered{img: screenOf(w, h, c.Draw), boxes: c.Boxes(), placement: "screen"}
-	}}, {"pages", en, func(f *blitz.Fonts, w, h int) rendered { // more books than a page (nine): the pager
+	}}, {"pages", en, func(f *blitz.Fonts, w, h int) rendered { // more books than a page (eight): the pager
 		var books []CatalogueBook
 		for i := range 12 {
 			books = append(books, CatalogueBook{Title: fmt.Sprintf("A catalogue's book %d", i+1), Author: "Someone", Share: -1})
@@ -391,7 +391,7 @@ var designRenders = map[string][]renderCase{
 		return rendered{img: screenOf(w, h, c.Draw), boxes: c.Boxes(), placement: "screen"}
 	}}, {"landing-heading", en, func(f *blitz.Fonts, w, h int) rendered { // a front page of sections only, entered on its newest's books, the section's name under the head
 		return landingCatalogue(CatalogueHeadView{Name: "Ebooksgratuits", Browse: true, Section: "Dernières parutions"}, false, f, w, h)
-	}}, {"tiles", en, func(f *blitz.Fonts, w, h int) rendered { // its books as tiles, three by three, a cover of words and a button under each (Ebooksgratuits landed)
+	}}, {"tiles", en, func(f *blitz.Fonts, w, h int) rendered { // its books as tiles, four by two, book-shaped covers of words and a button under each (Ebooksgratuits landed)
 		v := CatalogueView{Name: "Ebooksgratuits", More: true, Books: []CatalogueBook{
 			{Title: "Le Phare du Nord", Author: "Un Auteur", Share: -1},
 			{Title: "Lettres de la côte", Author: "Une Autrice", Share: 42},

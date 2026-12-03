@@ -387,10 +387,11 @@ left as the device has it.
     in bold under the head; the list icon left unfilled on it (filled once another place is chosen). None found, or a
     level of sections only: Choose what to browse, with Browse. Landed again on Clear all and on the catalogue chosen
     again; a choice in Browse or Filter meanwhile stops it. The books as tiles (2026-11-23, in place of rows: a mixed shelf
-    pushed a Farsi title against the button column), the library's grid (`ui/tiles.go`, `newTiles`) three by three, from
-    the page's top: a cover of each book's own words in its own direction (no pictures: the catalogues' feeds give
-    almost none, Standard Ebooks' `media:thumbnail` alone; not wanted, 2026-11-23), no book's shape to keep, so nine a
-    page; under each its button, the cover's width: download, its per cent, then **Read**, which opens the book (one
+    pushed a Farsi title against the button column), the library's grid (`ui/tiles.go`, `newTiles`) four by two, from
+    the page's top, each tile book-shaped and the library's size (2026-12-02; three by three before, wider and
+    shorter, nine a page): a cover of each book's own words in its own direction. No pictures for now: tried
+    2026-12-02 (the feed's thumbnail, else its full picture, fetched for the page shown and kept small), they came
+    3–4 s after the page on the Kobo, about 0.5 s a cover; left until OPDS's use settles. Under each its button, the cover's width: download, its per cent, then **Read**, which opens the book (one
     downloaded before shows Read at once, by `downloads.json`; `List.ActAt`). A tap on the cover, or a finger held on
     it, opens its dialog (2026-11-23, as a store's book: a long press only a shortcut, never the only way)
     (`catalogue-book.html`): what the feed gives (language by our own names, `langName`: Go's tables would add 2.4 MB;
