@@ -36,6 +36,9 @@
     }
   },
   "permissions": {
+    "allow": [
+      "Bash(cd *)"
+    ],
     "ask": [
       "Bash(git push*)"
     ]
