@@ -1,8 +1,7 @@
 #!/bin/sh
 # Fetches Blitz into engine/blitz/ (not in git): a clone of DioxusLabs/blitz at the commit we build against, with our
 # patches in patches/ applied (line culling, pictures decoded when drawn, list markers on the right of right-to-left
-# items, and blitz-italic-skew: Blitz's own d02c094 of 2026-11-17, synthetic italics skewed the right way, taken back to
-# our commit; drop it when Blitz is upgraded past it). And Parley, Blitz's text layout, into engine/parley/ (not in git): its crates.io release, checked against
+# items). Blitz's latest release, v0.3.0-beta.6, not its main: we move with its releases. And Parley, Blitz's text layout, into engine/parley/ (not in git): its crates.io release, checked against
 # Cargo.lock, with patches/parley-*.patch applied (Cargo.toml's [patch.crates-io] points there). Run it once before
 # building:
 #   engine/fetch-blitz.sh
@@ -10,12 +9,14 @@
 # and is left alone.
 set -e
 cd "$(dirname "$0")"
-COMMIT=21edc92d90d8f8bedadd3f9ecb14b1ad950952eb
-PATCHES="patches/blitz-cull-lines.patch patches/blitz-lazy-images.patch patches/blitz-rtl-markers.patch patches/blitz-italic-skew.patch"
-# Parley 0.12.0, Blitz's, with linebender/parley#907 (a line's trailing space after text of the other direction moved
-# to the line's end, UAX #9 rule L1; open upstream) taken as it is, its source part only
-PARLEY=0.12.0
-PARLEY_SHA256=61bd0c0c1737f0b3d3726dc06b225083af213b61913e4fbae1670613a106c6ce
+COMMIT=1c447cb07a60249eeed942f080e6985224ed61ac
+PATCHES="patches/blitz-cull-lines.patch patches/blitz-lazy-images.patch patches/blitz-rtl-markers.patch"
+# Parley 0.13.0, Blitz v0.3.0-beta.6's, with linebender/parley#907 (a line's trailing space after text of the other
+# direction moved to the line's end, UAX #9 rule L1), its source part only, rebased onto 0.13 (out-of-flow boxes are
+# their own item kind there). Upstream has the rule since Parley 0.14 (#1000, in place of #907): drop this patch, its
+# fetch and [patch.crates-io] once a Blitz release uses Parley 0.14.
+PARLEY=0.13.0
+PARLEY_SHA256=f00d9e3b12cd601fbd38535b7a8dbc1f761bcc842c4be4803f7ac2d89bb78e01
 PARLEY_PATCHES="patches/parley-trailing-whitespace.patch"
 
 if [ -e blitz ]; then

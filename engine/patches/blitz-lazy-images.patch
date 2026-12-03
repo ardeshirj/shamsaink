@@ -1,8 +1,8 @@
 diff --git a/packages/blitz-dom/src/net.rs b/packages/blitz-dom/src/net.rs
-index 786b5bd..5e7cc7d 100644
+index fb4ea2118..057e15299 100644
 --- a/packages/blitz-dom/src/net.rs
 +++ b/packages/blitz-dom/src/net.rs
-@@ -569,21 +569,15 @@ impl NetHandler for ResourceHandler<ImageHandler> {
+@@ -615,21 +615,15 @@ impl NetHandler for ResourceHandler<ImageHandler> {
  
  impl ImageHandler {
      fn parse(&self, bytes: Bytes) -> Result<Resource, String> {

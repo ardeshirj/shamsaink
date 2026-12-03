@@ -15,9 +15,9 @@ blitz-dom = { path = "blitz/packages/blitz-dom", default-features = false, featu
 blitz-html = { path = "blitz/packages/blitz-html", default-features = false }
 blitz-paint = { path = "blitz/packages/blitz-paint", default-features = false }
 blitz-traits = { path = "blitz/packages/blitz-traits" }
-parley = { version = "0.12", default-features = false, features = ["std"] }
-anyrender = "0.14"
-anyrender_vello_cpu = "0.18"
+parley = { version = "0.13", default-features = false, features = ["std"] }
+anyrender = "0.15"
+anyrender_vello_cpu = "0.19"
 peniko = "0.6"
 bytes = "1"
 url = "2"

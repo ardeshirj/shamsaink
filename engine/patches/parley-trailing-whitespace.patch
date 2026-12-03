@@ -1,8 +1,8 @@
 diff --git a/src/layout/data.rs b/src/layout/data.rs
-index e6ab383..7c73361 100644
+index aa4d800..1808bf7 100644
 --- a/src/layout/data.rs
 +++ b/src/layout/data.rs
-@@ -495,11 +495,6 @@ impl ContentWidthsMeasurer {
+@@ -521,11 +521,6 @@ impl ContentWidthsMeasurer {
                  LayoutItemKind::TextRun => {
                      let slice = layout_data.shaped_text.run_slice(item.index as u32);
                      let run_spacing = layout_data.runs[item.index].spacing;
@@ -14,7 +14,7 @@ index e6ab383..7c73361 100644
                      let is_rtl = item.bidi_level.is_rtl();
  
                      if run_spacing.is_zero() {
-@@ -507,7 +502,6 @@ impl ContentWidthsMeasurer {
+@@ -533,7 +528,6 @@ impl ContentWidthsMeasurer {
                              &layout_data.styles,
                              slice,
                              run_spacing,
@@ -22,7 +22,7 @@ index e6ab383..7c73361 100644
                              is_rtl,
                          );
                      } else {
-@@ -515,7 +509,6 @@ impl ContentWidthsMeasurer {
+@@ -541,7 +535,6 @@ impl ContentWidthsMeasurer {
                              &layout_data.styles,
                              slice,
                              run_spacing,
@@ -30,7 +30,7 @@ index e6ab383..7c73361 100644
                              is_rtl,
                          );
                      }
-@@ -578,7 +571,6 @@ impl ContentWidthsMeasurer {
+@@ -586,7 +579,6 @@ impl ContentWidthsMeasurer {
          styles: &[Style<B>],
          slice: ShapedSlice<'_>,
          spacing: Spacing,
@@ -38,7 +38,7 @@ index e6ab383..7c73361 100644
          is_rtl: bool,
      ) {
          let clusters = slice.shaped_clusters();
-@@ -636,9 +628,10 @@ impl ContentWidthsMeasurer {
+@@ -646,9 +638,10 @@ impl ContentWidthsMeasurer {
              self.running_max_width += advance;
  
              // A cluster hangs if all of its characters hang. Its first character is checked via the
@@ -53,10 +53,10 @@ index e6ab383..7c73361 100644
                      || slice
                          .characters_in(cluster.chars_range())
 diff --git a/src/layout/line_break.rs b/src/layout/line_break.rs
-index 3c3798c..b43efd4 100644
+index 97c9f97..734fd68 100644
 --- a/src/layout/line_break.rs
 +++ b/src/layout/line_break.rs
-@@ -1773,6 +1773,9 @@ fn commit_line<B: Brush>(
+@@ -1766,6 +1766,9 @@ fn commit_line<B: Brush>(
              }
          }
      }
@@ -66,8 +66,8 @@ index 3c3798c..b43efd4 100644
      // let end_run_idx = lines.line_items.last().map(|item| item.index).unwrap_or(0);
      let end_item_idx = lines.line_items.len();
  
-@@ -1895,9 +1898,9 @@ fn hanging_whitespace<B: Brush>(
-             }
+@@ -1882,9 +1885,9 @@ fn hanging_whitespace<B: Brush>(
+             LayoutItemKind::OutOfFlowBox => {}
              LayoutItemKind::TextRun => {
                  // Trailing whitespace can only hang if it ends up at the line's end edge after bidi
 -                // reordering. We don't currently apply UAX #9 L1 (resetting trailing whitespace to
@@ -79,7 +79,7 @@ index 3c3798c..b43efd4 100644
                  if line_item.bidi_level != layout.data.base_level {
                      break;
                  }
-@@ -1968,6 +1971,88 @@ fn hanging_whitespace<B: Brush>(
+@@ -1955,6 +1958,83 @@ fn hanging_whitespace<B: Brush>(
      )
  }
  
@@ -102,14 +102,9 @@ index 3c3798c..b43efd4 100644
 +    for idx in (start..line_items.len()).rev() {
 +        let line_item = &line_items[idx];
 +        match line_item.kind {
-+            LayoutItemKind::InlineBox => {
-+                let item = &layout.data.inline_boxes[line_item.index].inline_box;
-+
-+                // Inline boxes aren't whitespace, but out-of-flow boxes take up no space.
-+                if item.kind == InlineBoxKind::InFlow {
-+                    return;
-+                }
-+            }
++            // Out-of-flow boxes take up no space. (In-flow boxes are U+FFFC in a text run, not
++            // whitespace.)
++            LayoutItemKind::OutOfFlowBox => {}
 +            LayoutItemKind::TextRun => {
 +                let slice = layout
 +                    .data
@@ -169,7 +164,7 @@ index 3c3798c..b43efd4 100644
  fn reorder_line_items(runs: &mut [LineItemData]) {
      let run_count = runs.len();
 diff --git a/src/layout/run.rs b/src/layout/run.rs
-index 852bc48..32a7192 100644
+index bd6e258..64cc8ff 100644
 --- a/src/layout/run.rs
 +++ b/src/layout/run.rs
 @@ -154,8 +154,13 @@ impl<'a, B: Brush> Run<'a, B> {

@@ -4,9 +4,12 @@
 //! recorded for vello_cpu, which then runs only on pages that have something else on them. Pictures still in their
 //! files are decoded on the way, at the size drawn (`pictures`).
 
-use anyrender::{Filter, Glyph, ImageRenderer as _, NormalizedCoord, Paint, PaintRef, PaintScene, recording::Scene};
+use anyrender::{
+    AntiAliasing, BoxShadowKind, Filter, Glyph, ImageRenderer as _, MaskMode, NonUniformRoundedRect, NormalizedCoord, Paint,
+    PaintRef, PaintScene, recording::Scene,
+};
 use anyrender_vello_cpu::VelloCpuImageRenderer;
-use peniko::kurbo::{Affine, Rect, Shape, Stroke, Vec2};
+use peniko::kurbo::{Affine, Shape, Stroke, Vec2};
 use peniko::{BlendMode, Color, Fill, FontData, ImageBrush, StyleRef};
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -147,7 +150,7 @@ fn make(p: &Pending) -> Option<Arc<Mask>> {
         let glyph = Glyph { id: p.key.glyph, x: ox as f32 + p.key.subpixel as f32 / SUBPIXEL, y: oy as f32 };
         r.render_to_vec(
             |scene| {
-                scene.draw_glyphs(&p.font, p.size, p.key.hint, &p.coords, p.embolden, Fill::NonZero, Color::BLACK, 1.0, Affine::IDENTITY, None, std::iter::once(glyph));
+                scene.draw_glyphs(&p.font, p.size, p.key.hint, &p.coords, p.embolden, Fill::NonZero, Color::BLACK, 1.0, Affine::IDENTITY, None, std::iter::once(glyph), AntiAliasing::Enabled);
             },
             buf,
         );
@@ -295,16 +298,20 @@ impl PaintScene for Split<'_> {
         self.rest.push_clip_layer(fill, transform, clip);
     }
 
+    fn push_mask_layer(&mut self, fill: Fill, mode: MaskMode, transform: Affine, clip: &impl Shape) {
+        self.rest.push_mask_layer(fill, mode, transform, clip);
+    }
+
     fn pop_layer(&mut self) {
         self.rest.pop_layer();
     }
 
-    fn stroke<'a>(&mut self, style: &Stroke, transform: Affine, brush: impl Into<PaintRef<'a>>, brush_transform: Option<Affine>, shape: &impl Shape) {
+    fn stroke<'a>(&mut self, style: &Stroke, transform: Affine, brush: impl Into<PaintRef<'a>>, brush_transform: Option<Affine>, shape: &impl Shape, aa: AntiAliasing) {
         self.rest_draws = true;
-        self.rest.stroke(style, transform, brush, brush_transform, shape);
+        self.rest.stroke(style, transform, brush, brush_transform, shape, aa);
     }
 
-    fn fill<'a>(&mut self, style: Fill, transform: Affine, brush: impl Into<PaintRef<'a>>, brush_transform: Option<Affine>, shape: &impl Shape) {
+    fn fill<'a>(&mut self, style: Fill, transform: Affine, brush: impl Into<PaintRef<'a>>, brush_transform: Option<Affine>, shape: &impl Shape, aa: AntiAliasing) {
         let brush = brush.into();
         // Blitz fills the root's background even when it has none, in transparent: nothing to draw
         if let Paint::Solid(c) = brush
@@ -319,10 +326,10 @@ impl PaintScene for Split<'_> {
             let to_brush = brush_transform.unwrap_or(Affine::IDENTITY);
             let Some((pic, scale)) = self.pictures.get(img.image, transform * to_brush) else { return };
             let brush = ImageBrush { image: &pic, sampler: img.sampler };
-            self.rest.fill(style, transform, Paint::Image(brush), Some(to_brush * scale), shape);
+            self.rest.fill(style, transform, Paint::Image(brush), Some(to_brush * scale), shape, aa);
             return;
         }
-        self.rest.fill(style, transform, brush, brush_transform, shape);
+        self.rest.fill(style, transform, brush, brush_transform, shape, aa);
     }
 
     fn draw_glyphs<'a, 's: 'a>(
@@ -338,6 +345,7 @@ impl PaintScene for Split<'_> {
         transform: Affine,
         glyph_transform: Option<Affine>,
         glyphs: impl Iterator<Item = Glyph> + Clone,
+        aa: AntiAliasing,
     ) {
         let (style, brush) = (style.into(), brush.into());
         let [a, b, c, d, tx, ty] = transform.as_coeffs();
@@ -345,13 +353,14 @@ impl PaintScene for Split<'_> {
             && glyph_transform.is_none_or(|g| g == Affine::IDENTITY)
             && (a, b, c, d) == (1.0, 0.0, 0.0, 1.0)
             && font_size <= MAX_SIZE
+            && aa == AntiAliasing::Enabled
             && !self.text_to_rest;
         let colour = match brush {
             Paint::Solid(colour) if plain => colour,
             _ => {
                 self.rest_draws = true;
                 let (s, f): (StyleRef<'a>, _) = (style, brush);
-                return self.rest.draw_glyphs(font, font_size, hint, normalized_coords, embolden, s, f, brush_alpha, transform, glyph_transform, glyphs);
+                return self.rest.draw_glyphs(font, font_size, hint, normalized_coords, embolden, s, f, brush_alpha, transform, glyph_transform, glyphs, aa);
             }
         };
         let rgba = colour.to_rgba8();
@@ -391,8 +400,17 @@ impl PaintScene for Split<'_> {
         }
     }
 
-    fn draw_box_shadow(&mut self, transform: Affine, rect: Rect, brush: Color, radius: f64, std_dev: f64) {
+    fn draw_box_shadow(
+        &mut self,
+        transform: Affine,
+        box_shape: &NonUniformRoundedRect,
+        offset: Vec2,
+        spread: f64,
+        std_dev: f64,
+        color: Color,
+        kind: BoxShadowKind,
+    ) {
         self.rest_draws = true;
-        self.rest.draw_box_shadow(transform, rect, brush, radius, std_dev);
+        self.rest.draw_box_shadow(transform, box_shape, offset, spread, std_dev, color, kind);
     }
 }

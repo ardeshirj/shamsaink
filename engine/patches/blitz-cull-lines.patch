@@ -1,8 +1,8 @@
 diff --git a/packages/blitz-paint/src/render.rs b/packages/blitz-paint/src/render.rs
-index 60d6c27..a150709 100644
+index 26ae3035b..0682c4d64 100644
 --- a/packages/blitz-paint/src/render.rs
 +++ b/packages/blitz-paint/src/render.rs
-@@ -575,7 +575,7 @@ impl<'dom, 'a> BlitzDomPainter<'dom, 'a> {
+@@ -738,7 +738,7 @@ impl<'dom, 'a> BlitzDomPainter<'dom, 'a> {
                                  cx.draw_sub_document(scene);
                                  cx.draw_input(scene);
                                  cx.draw_text_input_text(scene, content_position);
@@ -11,7 +11,7 @@ index 60d6c27..a150709 100644
                                  cx.draw_marker(scene, content_position);
                                  cx.draw_children(scene, cx.transform, child_clip_rect);
                              },
-@@ -854,7 +854,7 @@ impl ElementCx<'_, '_> {
+@@ -1022,7 +1022,7 @@ impl ElementCx<'_, '_> {
          }
      }
  
@@ -20,7 +20,7 @@ index 60d6c27..a150709 100644
          if self.node.flags.is_inline_root() {
              let text_layout = self.element
                  .inline_layout_data
-@@ -893,9 +893,24 @@ impl ElementCx<'_, '_> {
+@@ -1063,9 +1063,24 @@ impl ElementCx<'_, '_> {
  
              // Render text
              let mut draw_text_context = self.context.draw_text_context.borrow_mut();
@@ -45,4 +45,4 @@ index 60d6c27..a150709 100644
 +                text_layout.layout.lines().filter(visible),
                  self.context.dom,
                  transform,
-                 self.scale,
+                 TextPaintOptions {

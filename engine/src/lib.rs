@@ -413,7 +413,7 @@ impl Book {
                 self.renderer.render_to_vec(
                     |scene| {
                         let page = peniko::kurbo::Rect::new(0.0, 0.0, w as f64, h as f64);
-                        scene.fill(peniko::Fill::NonZero, Default::default(), peniko::Color::WHITE, None, &page);
+                        scene.fill(peniko::Fill::NonZero, Default::default(), peniko::Color::WHITE, None, &page, Default::default());
                         scene.append_scene(rest, Default::default());
                     },
                     &mut self.rgba,

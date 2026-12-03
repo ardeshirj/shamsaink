@@ -140,7 +140,7 @@ fn main() {
         let rgba = render_to_buffer::<VelloCpuImageRenderer, _>(
             |scene| {
                 let s = Instant::now();
-                scene.fill(Fill::NonZero, Default::default(), Color::WHITE, Default::default(), &Rect::new(0.0, 0.0, w as f64, h as f64));
+                scene.fill(Fill::NonZero, Default::default(), Color::WHITE, Default::default(), &Rect::new(0.0, 0.0, w as f64, h as f64), Default::default());
                 paint_scene(scene, d, 1.0, w, h, 0, 0);
                 scene_ms = ms(s);
             },
