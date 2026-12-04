@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	blitz "shamsainkengine"
+	"shamsainkreader/ui"
 )
 
 // Two lines of words, the second right to left (its words' boxes from the right), two blocks.
@@ -21,14 +22,16 @@ var testWords = []blitz.Word{
 	{Block: 1, Start: 7, End: 10, Box: image.Rect(700, 120, 880, 180)},
 }
 
-// A selection backwards across both blocks is one highlight from the first word to the last, one band a line.
+// A selection dragged backwards across both blocks, from the last word to the second, is one highlight from the second
+// word to the last, one band a line; the end dragged past the one that stays, the two change places.
 func TestSelection(t *testing.T) {
-	s := &selection{words: testWords, from: 3, to: 1}
-	a, b := s.span()
-	if a != testWords[1] || b != testWords[3] {
-		t.Fatalf("span %v %v", a, b)
+	ws, we := pos(testWords[3])
+	s := &selection{doc: 2, from: ws, to: we, hl: -1, words: testWords, dragged: true, aStart: ws, aEnd: we}
+	s.reach(testWords[1])
+	if s.from != [2]int{0, 5} || s.to != [2]int{1, 10} {
+		t.Fatalf("from %v to %v", s.from, s.to)
 	}
-	hl := highlight{Doc: 2, From: [2]int{a.Block, a.Start}, To: [2]int{b.Block, b.End}}
+	hl := highlight{Doc: 2, From: s.from, To: s.to}
 	var in []int
 	for i, w := range testWords {
 		if hl.covers(2, w) != s.in(w) {
@@ -44,9 +47,51 @@ func TestSelection(t *testing.T) {
 	if hl.covers(1, testWords[2]) {
 		t.Error("covers another document")
 	}
-	bs := bands(testWords, func(w blitz.Word) bool { return hl.covers(2, w) })
+	bs := ui.Bands(testWords, func(w blitz.Word) bool { return hl.covers(2, w) })
 	if len(bs) != 2 || bs[0] != image.Rect(180, 60, 300, 120) || bs[1] != image.Rect(700, 120, 1000, 180) {
 		t.Errorf("bands %v", bs)
+	}
+	// back past where it started: the word held first is now the last
+	s.reach(testWords[0])
+	if s.from != [2]int{0, 0} || s.to != [2]int{1, 10} {
+		t.Errorf("past the start: from %v to %v", s.from, s.to)
+	}
+	if f, ok := s.first(); !ok || f != testWords[0] {
+		t.Errorf("first %v %v", f, ok)
+	}
+}
+
+// A highlight's end dragged: the start stays, its word's end found on the page; the start dragged past the end, the
+// end's word is the one that stays. Brackets mark only the ends on the page shown, none while dragged.
+func TestSelectionEnds(t *testing.T) {
+	s := &selection{doc: 2, from: [2]int{0, 5}, to: [2]int{1, 6}, hl: 0, words: testWords}
+	s.hold(true)
+	if s.aStart != [2]int{0, 5} || s.aEnd != [2]int{0, 9} {
+		t.Errorf("end dragged: stays %v-%v", s.aStart, s.aEnd)
+	}
+	s.hold(false)
+	if s.aStart != [2]int{1, 0} || s.aEnd != [2]int{1, 6} {
+		t.Errorf("start dragged: stays %v-%v", s.aStart, s.aEnd)
+	}
+	s.reach(testWords[3]) // the start dragged past the end
+	if s.from != [2]int{1, 0} || s.to != [2]int{1, 10} {
+		t.Errorf("start past the end: from %v to %v", s.from, s.to)
+	}
+	s.draw(false)
+	if s.start.Empty() || s.end.Empty() || len(s.marks) != 6 || len(s.bars) != 0 {
+		t.Errorf("still: start %v end %v, %d marks, %d bars", s.start, s.end, len(s.marks), len(s.bars))
+	}
+	// begun on the page before: no start bracket here
+	s.from = [2]int{0, 0}
+	s.words = testWords[2:]
+	s.draw(false)
+	if !s.start.Empty() || s.end.Empty() || len(s.marks) != 3 {
+		t.Errorf("begun before: start %v end %v, %d marks", s.start, s.end, len(s.marks))
+	}
+	s.dragged = true
+	s.draw(false)
+	if len(s.marks) != 0 || len(s.bars) == 0 {
+		t.Errorf("dragged: %d marks, %d bars", len(s.marks), len(s.bars))
 	}
 }
 

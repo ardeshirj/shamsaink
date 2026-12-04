@@ -3,8 +3,8 @@ layer: overlay
 templates: [highlight-menu.html]
 buttons: word-held
 status: built
-purpose: "By the words chosen (a finger held on a word, dragged and lifted) or a highlight held: Highlight or Remove highlight, and Listen from here in a narrated book. Hangs under the words, over them when there is no room."
-enter: [{gesture: hold-word, from: reading}]
+purpose: "By the words chosen (a finger held on a word, dragged and lifted) or a highlight tapped or held: Highlight or Remove highlight, and Listen from here in a narrated book. The words selected have a bracket at each end, dragged to move it (rested past the page's text, the page turns and the selection runs on); a highlight's band is kept, words chosen are underlined. Hangs under the words and the brackets' reach, over them when there is no room."
+enter: [{gesture: hold-word, from: reading}, {gesture: tap-highlight, from: reading}]
 controls:
   - {id: hl-make, component: menu-item, action: act, does: highlights the words chosen, when: "words are chosen", emits: "highlight \\d+ made", walk: "never: a highlight is removed by holding it again (scenarios/basics.txt)"}
   - {id: hl-remove, component: menu-item, action: act, does: removes the highlight held, when: "a highlight is held", emits: "highlight \\d+ removed", walk: "never: needs a highlight held (scenarios/basics.txt)"}

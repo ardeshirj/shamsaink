@@ -163,6 +163,29 @@ flowchart LR
   2026-11-22: it read oddly (an icon after its words, the back arrow on the right), for nothing gained in English.
   Their renders: the dock's and contents' case `rtl-book`, in English.
 
+### Highlights: selected, changed by their brackets (2026-12-03)
+
+A selection (`reader/bookhighlights.go`) is words chosen (a finger held on a word, then dragged) or a highlight tapped.
+Its ends are places in its document's text, as a highlight's (`from`: its first word's start, `to`: its last word's
+end), not words of a page, so it outlives a page turn; the page's words are read again on each page it is shown on, and
+a bracket (`ui.Bracket`) is drawn at each end that is on that page. While no end is dragged the reader tells the touch
+screen where the brackets are (`device.Grab`, set after every event): a finger that lands within 45 px of one is held at
+once instead of after the 1 s hold, so a bracket is dragged straight away. Dragging keeps the other end where it is
+(dragged past it, the two change places) and underlines the words with A2, the highlight's own grey band left out of the
+layers meanwhile (A2 shows black and white only); lifted, a highlight changed is kept as it now is (taken out and added
+again: overlaps taken in, its time made kept), and the brackets and the menu come back with the whole screen drawn
+again with a flash (GC16, the "Clean every" count started again): the underline moved word by word with A2 leaves
+ghosts. Words chosen by a first hold and drag come back with REAGL, as before. Choosing words starts at a press: while
+a book's page is shown with nothing over it the reader turns on `device.QuickHold`, and a finger still for 0.6 s on a
+word is `Pressed` (the word underlined with A2); moved from there it is dragged, as a hold is; held still to 1 s it is
+held; lifted still before that the touch screen sends the tap it would have sent anyway, and the reader takes the
+underline off before answering it (`unpress`), so a long tap still turns the page. Elsewhere (the library, the panels)
+holds stay at 1 s. A finger dragging an
+end that rests past the page's text, above or below it, starts a 0.6 s timer the event loop waits on with the others
+(`edgeTurn`): the page turns and the end goes to that page's first or last word; still there, it turns again. A selection
+stays in its document: at its first or last page nothing turns. The design's rule: "A highlight is changed where it is"
+(`reader/design/spec/principles.yaml`); the journey: `e2e/scenarios/highlight-adjust.txt`.
+
 ### The library as tiles (2026-11-23)
 The library shows its books as tiles, four a row and three rows a page (3 by 2 until 2026-11-24), in place of a row each (`reader/ui/tiles.go`,
 `library-tiles.html`; the rule "A book is its own cover", `principles.yaml`). Each tile is the shape of a book (2 by

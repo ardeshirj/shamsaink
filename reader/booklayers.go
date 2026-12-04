@@ -12,7 +12,8 @@ import (
 // rd.over each time part of the screen is shown, only that part put together. So a highlight made or removed never draws
 // the page again, and a narrated word puts together its own box only.
 
-// What goes over the page shown, worked out once for it: its highlights' bands.
+// What goes over the page shown, worked out once for it: its highlights' bands (a highlight whose end is being dragged
+// left out: its words are underlined meanwhile).
 type pageLayers struct {
 	p       *drawn // the page buffer it is for, at doc and at (nil: to work out again)
 	doc, at int
@@ -28,7 +29,14 @@ func (s *session) layers() *pageLayers {
 	*l = pageLayers{p: p, doc: p.doc, at: p.at}
 	if r.marks.in(p.doc) {
 		first, _ := r.book.Layout(p.doc)
-		l.bands = bands(r.book.Words(first+p.at), func(w blitz.Word) bool { return r.marks.at(p.doc, w) >= 0 })
+		skip := -1
+		if s.sel != nil && s.sel.dragged {
+			skip = s.sel.hl
+		}
+		l.bands = ui.Bands(r.book.Words(first+p.at), func(w blitz.Word) bool {
+			h := r.marks.at(p.doc, w)
+			return h >= 0 && h != skip
+		})
 	}
 	return l
 }
@@ -44,9 +52,10 @@ func (s *session) compose(r image.Rectangle) *image.Gray {
 		i := y * over.Stride
 		copy(over.Pix[i+r.Min.X:i+r.Max.X], page.Pix[i+r.Min.X:i+r.Max.X])
 	}
-	darken(over, clip(s.layers().bands, r))
+	ui.Darken(over, clip(s.layers().bands, r))
 	if s.sel != nil {
 		fill(over, clip(s.sel.bars, r))
+		fill(over, clip(s.sel.marks, r))
 	}
 	if s.nar != nil {
 		fill(over, clip(s.nar.bars, r))

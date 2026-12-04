@@ -50,7 +50,9 @@ func TestScenarioMistakes(t *testing.T) {
 		{"tap-menu hl-mkae", `no control "hl-mkae" in the highlight's menu`},
 		{"snap a\nsnap a", "a second snap named a"},
 		{"freeze", "runs on the Kobo only"},
-		{"hold 1 2 to 3", "hold X Y [to X2 Y2]"},
+		{"hold 1 2 to 3", "hold X Y [to X2 Y2] [rest MS]"},
+		{"hold 1 2 to 3 4 rest", "hold X Y [to X2 Y2] [rest MS]"},
+		{"drag-bracket middle by 1 2", "drag-bracket start|end by DX DY [rest MS]"},
 	} {
 		s := parse(t, "on: sim kobo\n"+c.text)
 		if err := s.check(d); err == nil || !strings.Contains(err.Error(), c.says) {

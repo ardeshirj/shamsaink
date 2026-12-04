@@ -171,7 +171,7 @@ func (s *script) check(d *dev) error {
 		case "tap":
 			switch {
 			case args == 1 && a[1] == "page-top":
-			case args == 2 && isInt(a[1]) && isInt(a[2]):
+			case args == 2 && isInt(a[1]) && isInt(a[2]), args == 4 && isInt(a[1]) && isInt(a[2]) && a[3] == "for" && isInt(a[4]):
 			case args == 2, args == 3 && a[1] == "library" && strings.HasPrefix(a[2], "e") && isInt(a[2][1:]):
 				if err := d.hasControl(a[1], a[2]); err != nil {
 					fail(l, "%v", err)
@@ -194,8 +194,19 @@ func (s *script) check(d *dev) error {
 				fail(l, "%v", err)
 			}
 		case "hold":
-			if !(args == 2 && isInt(a[1]) && isInt(a[2]) || args == 5 && isInt(a[1]) && isInt(a[2]) && a[3] == "to" && isInt(a[4]) && isInt(a[5])) {
-				fail(l, "hold X Y [to X2 Y2]")
+			n := args
+			if n >= 4 && a[n-1] == "rest" { // "rest MS" at the end
+				if !isInt(a[n]) {
+					n = -1
+				}
+				n -= 2
+			}
+			if !(n >= 2 && isInt(a[1]) && isInt(a[2]) && (n == 2 || n == 5 && a[3] == "to" && isInt(a[4]) && isInt(a[5]))) {
+				fail(l, "hold X Y [to X2 Y2] [rest MS]")
+			}
+		case "drag-bracket":
+			if !(args == 4 || args == 6 && a[5] == "rest" && isInt(a[6])) || a[1] != "start" && a[1] != "end" || a[2] != "by" || !isInt(a[3]) || !isInt(a[4]) {
+				fail(l, "drag-bracket start|end by DX DY [rest MS]")
 			}
 		case "expect":
 			if args < 1 {

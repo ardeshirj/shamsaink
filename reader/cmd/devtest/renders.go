@@ -5,7 +5,7 @@ import (
 	"strings"
 )
 
-// bestRenderIn is the kept render of a screen in a language ("en" or "fa") that has
+// bestRenderIn is the kept render of a screen in a language ("en" or "fa"), a hung one first, that has
 // the most buttons, with its boxes: the variant with every entry.
 func (d *dev) bestRenderIn(screen, lang string) (string, *boxes) {
 	if sc, cs, ok := strings.Cut(screen, ":"); ok { // SCREEN:CASE: that render alone (a panel whose controls move with its content)
@@ -26,7 +26,10 @@ func (d *dev) bestRenderIn(screen, lang string) (string, *boxes) {
 		if err != nil {
 			continue
 		}
-		if best == nil || len(r.Boxes) > len(best.Boxes) {
+		// a render hung by something (the panel alone, placed where the reader says) before one placed on the screen
+		// over a page of its own (highlight-menu's selected and chosen: the menu in context, at that page's words)
+		hung, bestHung := r.Placement != "screen", best != nil && best.Placement != "screen"
+		if best == nil || hung && !bestHung || hung == bestHung && len(r.Boxes) > len(best.Boxes) {
 			best, name = r, base
 		}
 	}

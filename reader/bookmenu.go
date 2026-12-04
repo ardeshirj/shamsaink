@@ -128,7 +128,7 @@ func barState(d *device.Device, phones device.Phones) string {
 
 // closeMenu takes the bar, the dock or the sheet, and any panel off the page.
 func (s *session) closeMenu() {
-	s.mn, s.nav, s.sheet, s.list = nil, nil, nil, nil
+	s.mn, s.sel, s.nav, s.sheet, s.list = nil, nil, nil, nil, nil
 	s.showPage(device.WfREAGL, false)
 }
 
@@ -140,7 +140,7 @@ func (s *session) jump(doc, at int) {
 		return
 	}
 	s.backDoc, s.backAt, s.backPage = d, a, n
-	s.mn, s.nav, s.sheet = nil, nil, nil
+	s.mn, s.sel, s.nav, s.sheet = nil, nil, nil, nil
 	s.show()
 	fmt.Printf("went to document %d page %d (from document %d page %d)\n", s.r.doc, s.r.at, d, a)
 }
@@ -298,11 +298,11 @@ func (s *session) inMenu(g device.Gesture) {
 		s.refresh(rect.Union(s.sheet.Rect()), device.WfREAGL)
 	case id == "hl-make" && s.sel != nil:
 		s.mark()
-	case id == "hl-remove" && s.unmark >= 0:
-		i := s.unmark
+	case id == "hl-remove" && s.sel != nil && s.sel.hl >= 0:
+		i := s.sel.hl
 		r.marks.list = append(r.marks.list[:i], r.marks.list[i+1:]...)
 		r.marks.save()
-		s.mn, s.unmark = nil, -1
+		s.mn, s.sel = nil, nil
 		s.relayer()
 		s.showPage(device.WfREAGL, false)
 		fmt.Printf("highlight %d removed\n", i+1)

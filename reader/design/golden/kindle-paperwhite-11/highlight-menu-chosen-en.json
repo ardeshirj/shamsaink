@@ -1,0 +1,7 @@
+{
+ "placement": "screen",
+ "boxes": {
+  "hl-listen": [400, 559, 836, 651],
+  "hl-make": [400, 469, 836, 559]
+ }
+}

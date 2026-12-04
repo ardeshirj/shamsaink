@@ -1,0 +1,47 @@
+# A long tap that is not a hold (pressed, then lifted: the page turns), a highlight tapped, its ends dragged by their brackets, and run on to the next page (2026-12-03): our own Farsi book
+# (e2e/books/fa-basics, its settings e2e/fixtures/fa-basics: text 50 px, line height 1.75, margin 60), the chapter rtl-fa.txt
+# goes to. Only the words' places are the book's; the brackets are dragged from where the reader says they are.
+on: sim kobo kindle
+refs: images fa
+book fa-basics
+open books/test/fa-basics.epub
+tap page-top
+expect menu drawn in .*, in fa\)
+tap dock contents
+expect contents: 4 entries
+tap contents e2                    # the third entry: the bridge
+expect went to document 3 page 0
+tap 300 570 for 800                # a long tap on a word, under the hold's second: pressed, then a tap after all
+expect pressed at 300,570: word
+expect pressed, then lifted: a tap
+expect document 3 page 1: drawn
+turn back
+expect document 3 page 0: drawn
+hold 1180 570 to 700 570           # the second line, from its start to its middle
+expect highlight menu: words chosen
+expect brackets: the start at \d+,\d+, the end at \d+,\d+
+tap-menu hl-make
+expect highlight \d+ made: 1 lines
+tap 900 570                        # tapped on the highlight: selected
+expect tapped at 900,570: highlight
+expect highlight menu: a highlight
+expect brackets:
+snap selected
+drag-bracket end by 314 90         # its end's bracket, dragged down a line
+expect bracket held: the end of highlight 1
+expect highlight 1 changed
+expect selection: the screen cleaned after the drag   # a flash: A2's underline leaves ghosts
+expect highlight menu: a highlight
+expect brackets:
+snap longer
+drag-bracket end by 0 1100 rest 1000 # below the text, at the screen's edge, rested: the next page, the highlight run on
+expect bracket held: the end of highlight 1
+expect selection: turned to document 3 page 1
+expect highlight 1 changed
+expect selection: the screen cleaned after the drag
+expect highlight menu: a highlight
+expect brackets: the start at another page, the end at \d+,\d+
+snap next-page
+tap-menu hl-remove
+expect highlight \d+ removed
+close

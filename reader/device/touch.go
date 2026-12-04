@@ -3,9 +3,11 @@ package device
 import (
 	"encoding/binary"
 	"fmt"
+	"image"
 	"io"
 	"os"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 	"unsafe"
@@ -24,12 +26,16 @@ const (
 	absMTTrackingID = 0x39
 	swipeMin        = 80                      // px a finger moves for a swipe, not a tap
 	holdTime        = 1000 * time.Millisecond // a finger held this long is a hold (500 ms made holds by accident, 800 still some while turning pages)
-	longTap         = 500                     // ms: a tap this long is logged, to see how near holds come by accident
-	holdStill       = 30                      // px it may move meanwhile and still be held
+	pressTime       = 600 * time.Millisecond  // a finger still this long is pressed, where the reader asks for it (QuickHold): a drag may start from it
+
+	longTap   = 500 // ms: a tap this long is logged, to see how near holds come by accident
+	holdStill = 30  // px it may move meanwhile and still be held
 )
 
 // A gesture: a tap at (x, y), or a swipe by (dx, dy); or a finger held still (hold), then moved while held (drag,
-// x and y where it is) and lifted (drop, where it was lifted).
+// x and y where it is) and lifted (drop, where it was lifted). Where the reader asks for it (QuickHold), a finger still
+// for pressTime is pressed first: moved from there it is dragged (and dropped when lifted); lifted still before
+// holdTime it is a tap after all; still on, held.
 type Gesture struct {
 	X, Y, DX, DY int
 	Swipe        bool
@@ -43,7 +49,36 @@ const (
 	Held
 	Dragged
 	Dropped
+	Pressed
 )
+
+// grabs are where a finger is held as soon as it is down, not after holdTime: a selection's brackets, which a finger
+// drags at once (Grab).
+var grabs atomic.Pointer[[]image.Rectangle]
+
+// Grab sets the places on the screen a finger is held in as soon as it is down (none: nil); the reader sets them while
+// a selection's brackets are shown.
+func Grab(rs []image.Rectangle) { grabs.Store(&rs) }
+
+// quick says whether a finger is pressed after pressTime (QuickHold).
+var quick atomic.Bool
+
+// QuickHold sets whether a finger still for pressTime is pressed (a drag may start from it, and a tap still follows if
+// it is lifted before holdTime without moving): on while a book's page is shown with nothing over it, where a press
+// starts choosing words 0.4 s sooner (the maintainer, 2026-12-03); off elsewhere (the library's holds stay at holdTime).
+func QuickHold(on bool) { quick.Store(on) }
+
+// grabbed says whether (x, y) is in one of the grabs.
+func grabbed(x, y int) bool {
+	if p := grabs.Load(); p != nil {
+		for _, r := range *p {
+			if image.Pt(x, y).In(r) {
+				return true
+			}
+		}
+	}
+	return false
+}
 
 // touches grabs the touch screen and sends a gesture to out each time the first finger down is lifted (other fingers
 // are ignored), or is held still (within holdStill) for holdTime and then moved and lifted, until the file is closed
@@ -100,11 +135,19 @@ func readTouches(f *os.File, turn func(x, y int) (int, int), out chan<- Event, t
 	var down, started bool
 	var id int32 // the finger's tracking id: the Kobo repeats it in every report while the finger is down
 	var x0, y0 int
-	var lx, ly int       // where the finger was at the last complete report: the lift's own report may jump (the Kobo's goes back to where the finger came down)
-	var t0 time.Duration // the kernel's time of the finger's first report: how long it was down, read on lifting
-	var mu sync.Mutex    // the timer's goroutine sends the hold
-	var holding bool
-	var timer *time.Timer
+	var lx, ly int            // where the finger was at the last complete report: the lift's own report may jump (the Kobo's goes back to where the finger came down)
+	var t0 time.Duration      // the kernel's time of the finger's first report: how long it was down, read on lifting
+	var mu sync.Mutex         // the timer's goroutine sends the hold
+	var holding, pressed bool // pressed: a Pressed sent (QuickHold), not yet a hold or a drag
+	var timer, press *time.Timer
+	stop := func() { // the timers of the finger down
+		if timer != nil {
+			timer.Stop()
+		}
+		if press != nil {
+			press.Stop()
+		}
+	}
 	for {
 		if _, err := io.ReadFull(f, ev[:]); err != nil {
 			return
@@ -130,21 +173,17 @@ func readTouches(f *os.File, turn func(x, y int) (int, int), out chan<- Event, t
 			if val >= 0 {
 				if !down || val != id {
 					mu.Lock()
-					if timer != nil {
-						timer.Stop()
-					}
-					holding = false
+					stop()
+					holding, pressed = false, false
 					mu.Unlock()
 					down, started, id = true, false, val
 				}
 			} else if down {
 				mu.Lock()
 				down = false
-				if timer != nil {
-					timer.Stop()
-				}
+				stop()
 				h := holding
-				holding = false
+				holding, pressed = false, false
 				mu.Unlock()
 				// how long the finger was down (the kernel's times, not when we read them), for holds and the taps near
 				// one: to tell holds made by accident (a grip, a slow press) from those meant
@@ -167,6 +206,22 @@ func readTouches(f *os.File, turn func(x, y int) (int, int), out chan<- Event, t
 			switch {
 			case down && !started:
 				started, x0, y0, t0 = true, x, y, at
+				if grabbed(x0, y0) { // a bracket: held now, to be dragged
+					holding = true
+					out <- Event{Gesture: Gesture{X: x0, Y: y0, Hold: Held}}
+					break
+				}
+				// still until pressTime, pressed (where the reader asks for it)
+				if quick.Load() {
+					press = time.AfterFunc(pressTime, func() {
+						mu.Lock()
+						defer mu.Unlock()
+						if down && !holding {
+							pressed = true
+							out <- Event{Gesture: Gesture{X: x0, Y: y0, Hold: Pressed}}
+						}
+					})
+				}
 				// held still until then: a hold (a finger that moved first is a swipe, and stops it)
 				timer = time.AfterFunc(holdTime, func() {
 					mu.Lock()
@@ -182,7 +237,11 @@ func readTouches(f *os.File, turn func(x, y int) (int, int), out chan<- Event, t
 				default:
 				}
 			case down && (x-x0)*(x-x0)+(y-y0)*(y-y0) > holdStill*holdStill:
-				timer.Stop() // moved: a tap or a swipe, not a hold
+				stop()
+				if pressed { // moved once pressed: dragged from here, dropped when lifted
+					holding, pressed = true, false
+					out <- Event{Gesture: Gesture{X: x, Y: y, Hold: Dragged}}
+				} // else moved: a tap or a swipe, not a hold
 			}
 			mu.Unlock()
 		}

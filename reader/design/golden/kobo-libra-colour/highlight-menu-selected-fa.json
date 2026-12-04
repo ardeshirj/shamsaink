@@ -1,0 +1,7 @@
+{
+ "placement": "screen",
+ "boxes": {
+  "hl-listen": [448, 583, 816, 675],
+  "hl-remove": [448, 493, 816, 583]
+ }
+}

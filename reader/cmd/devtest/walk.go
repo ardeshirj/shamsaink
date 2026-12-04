@@ -493,7 +493,7 @@ func (w *walker) gesture(e edge) error {
 	case "tap-top-tenth":
 		return d.tapAt(d.prof.Screen.Width/2, 80)
 	case "hold-word":
-		if err := d.holdAt(w.hold[0], w.hold[1], w.hold[2], w.hold[3]); err != nil {
+		if err := d.holdAt(w.hold[0], w.hold[1], w.hold[2], w.hold[3], 0); err != nil {
 			return err
 		}
 		line, err := d.expect(`highlight menu: .* at \d+,\d+`, 8*time.Second)
@@ -512,7 +512,7 @@ func (w *walker) gesture(e edge) error {
 			return fmt.Errorf("no first row in the library's kept render")
 		}
 		x, y := (b[0]+b[2])/2, (b[1]+b[3])/2
-		if err := d.holdAt(x, y, x, y); err != nil {
+		if err := d.holdAt(x, y, x, y, 0); err != nil {
 			return err
 		}
 		return w.expectPlaced(e.to)

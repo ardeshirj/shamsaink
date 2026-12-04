@@ -384,6 +384,37 @@ func (d *dev) tapAt(x, y int) error {
 	return err
 }
 
+// longTapAt writes a finger down at the screen's (x, y), kept still for d, and lifted. Over SSH the lift is timed on the
+// device (both written from its RAM in one command): sent as two commands, the second came 200-400 ms late, so an
+// 800 ms tap was a 1.0-1.2 s hold on the Kobo and the Kindle.
+func (d *dev) longTapAt(x, y int, dur time.Duration) error {
+	d.record(fmt.Sprintf("touch tap %d %d", x, y)) // a tap in a video (cmd/simvideo)
+	down := append(event(evAbs, slot, 0), event(evAbs, trackingID, 7)...)
+	down = append(down, event(evAbs, posX, int32(d.turn(d.a.Touch.Turn.X, x, y)))...)
+	down = append(down, event(evAbs, posY, int32(d.turn(d.a.Touch.Turn.Y, x, y)))...)
+	down = append(down, event(evSyn, 0, 0)...)
+	up := append(event(evAbs, trackingID, -1), event(evSyn, 0, 0)...)
+	if d.a.Local == "" && d.a.Tmp != "" {
+		f := d.a.Tmp + "/devtest-touch-"
+		if _, err := d.sh("cat > "+f+"down", down); err != nil {
+			return err
+		}
+		if _, err := d.sh("cat > "+f+"up", up); err != nil {
+			return err
+		}
+		// usleep: the Kindle's sleep takes whole seconds only
+		_, err := d.sh(fmt.Sprintf("cat %sdown > %s; usleep %d; cat %sup > %s; rm -f %sdown %sup", f, d.a.Touch.Node,
+			dur.Microseconds(), f, d.a.Touch.Node, f, f), nil)
+		return err
+	}
+	if _, err := d.sh("cat > "+d.a.Touch.Node, down); err != nil {
+		return err
+	}
+	time.Sleep(dur)
+	_, err := d.sh("cat > "+d.a.Touch.Node, up)
+	return err
+}
+
 // press writes a page button's press and release into the buttons' input ("gpio-keys", event0 on the Kobo and the
 // simulated Kobo, beside the touch screen's node): the lower (194) for forward, the upper (193) for back.
 func (d *dev) press(forward bool) error {
@@ -438,8 +469,8 @@ func (d *dev) home() string {
 }
 
 // holdAt writes a finger down at the screen's (x, y), held still past the reader's hold time, moved to (x2, y2) in three
-// steps, and lifted.
-func (d *dev) holdAt(x, y, x2, y2 int) error {
+// steps, kept still there for rest more, and lifted.
+func (d *dev) holdAt(x, y, x2, y2 int, rest time.Duration) error {
 	at := func(px, py int) []byte {
 		b := append(event(evAbs, posX, int32(d.turn(d.a.Touch.Turn.X, px, py))), event(evAbs, posY, int32(d.turn(d.a.Touch.Turn.Y, px, py)))...)
 		return append(b, event(evSyn, 0, 0)...)
@@ -457,6 +488,7 @@ func (d *dev) holdAt(x, y, x2, y2 int) error {
 		}
 		time.Sleep(300 * time.Millisecond)
 	}
+	time.Sleep(rest)
 	return write(append(event(evAbs, trackingID, -1), event(evSyn, 0, 0)...))
 }
 

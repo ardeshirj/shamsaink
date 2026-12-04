@@ -55,9 +55,8 @@ type session struct {
 	nar       *narrator  // the narration, while it plays
 	snd       *sink      // the player, opened by the first reading aloud and kept until the book is left
 
-	sel    *selection // words chosen: while a finger is held, then while the highlight's menu is open
-	unmark int        // the highlight held, the menu's (-1: words chosen)
-	from   blitz.Word // the first word chosen, or the word held on a highlight: where Listen from here starts
+	sel  *selection // words chosen or a highlight tapped: while a finger drags, then while the highlight's menu is open
+	from blitz.Word // the first word chosen on the page, or the word a highlight was tapped on: where Listen from here starts
 
 	left bool // the book left
 
@@ -80,7 +79,7 @@ func (rd *reader) read(m map[string]string, t time.Time) error {
 // meanwhile, and the opening screen shown if that takes longer than ui.SplashAfter, or the library's own loading screen (its picture first, so the engine
 // never draws it and opens the book at once).
 func (rd *reader) open(path string, t time.Time) (*session, error) {
-	s := &session{rd: rd, dev: rd.dev, scr: rd.dev.Screen, set: loadSettings(rd.dir), t: t, backDoc: -1, unmark: -1}
+	s := &session{rd: rd, dev: rd.dev, scr: rd.dev.Screen, set: loadSettings(rd.dir), t: t, backDoc: -1}
 	s.o = s.set.options(s.scr.W, s.scr.H)
 	s.sp = sliderPanel{rd: rd, set: s.set, volume: func(v int) {
 		if s.snd != nil {
@@ -168,6 +167,8 @@ func (s *session) readCues() {
 
 // close closes the book (done already when it was left: twice does no harm).
 func (s *session) close() {
+	device.Grab(nil)
+	device.QuickHold(false)
 	s.word.Stop()
 	s.uncue()
 	if s.snd != nil {
@@ -179,6 +180,7 @@ func (s *session) close() {
 
 // run handles events until the book is left: the one waiting, else the work between them, else the next to come.
 func (s *session) run() {
+	s.grabs() // a press on the page chooses words from the start
 	for !s.left {
 		if e := s.pending; e != nil {
 			s.pending = nil
@@ -203,6 +205,8 @@ func (s *session) next(block bool) bool {
 			s.input(e)
 		case <-word:
 			s.speak()
+		case <-s.edgeC():
+			s.edgeTurn()
 		case <-s.dev.Beats():
 			s.dev.Beat()
 		}
@@ -213,6 +217,8 @@ func (s *session) next(block bool) bool {
 		s.input(e)
 	case <-word:
 		s.speak()
+	case <-s.edgeC():
+		s.edgeTurn()
 	case <-s.dev.Beats():
 		s.dev.Beat()
 	default:
@@ -247,6 +253,10 @@ func (s *session) idle() bool {
 
 // input handles an event from the device: sleep, else a touch, by what is shown.
 func (s *session) input(e device.Event) {
+	defer s.grabs() // the brackets shown, if any, for the touch screen
+	if e.Hold == device.NotHeld && e.Button == 0 && !e.Sleep && !e.Swipe && !e.Power && !e.Clock && !e.Sound {
+		s.unpress() // a tap that was pressed first: its words undone, then the tap answered
+	}
 	switch {
 	case e.Sleep:
 		s.sleep()
@@ -275,6 +285,7 @@ func (s *session) input(e device.Event) {
 		s.held(e.Gesture)
 	case s.mn != nil || s.nav != nil || s.sheet != nil:
 		s.inMenu(e.Gesture)
+	case !e.Swipe && s.tapped(e.Gesture): // a highlight tapped: selected
 	default:
 		s.turn(e.Gesture)
 	}

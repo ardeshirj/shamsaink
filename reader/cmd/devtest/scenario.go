@@ -37,8 +37,11 @@ import (
 //	press forward|back|power  a page button pressed and let go: the lower (forward) or the upper (back), as the reader
 //	                          has them unless reversed; or the power button (to sleep, or to wake)
 //	tap-menu CONTROL          an entry of the highlight's menu, found where the reader says it put it: tap-menu hl-make
-//	tap X Y                   a tap at the screen's pixels (for what is the book's: a word)
-//	swipe X Y X2 Y2, hold X Y [to X2 Y2]
+//	tap X Y [for MS]          a tap at the screen's pixels (for what is the book's: a word); for MS: the finger down that
+//	                          long, still (a long tap: under the hold's 1 s, over the press's 0.6 s on a book's page)
+//	swipe X Y X2 Y2, hold X Y [to X2 Y2] [rest MS]  (rest: still that long where it was moved to, before it is lifted)
+//	drag-bracket start|end by DX DY [rest MS]  a selection's bracket held where the reader last said it was (expect
+//	                          brackets:), moved by (DX, DY) within the screen, as hold's: the same step on every screen
 //	expect REGEX              waits (10 s at most) for a line of the reader's log after the last one expected
 //	expect-in SECONDS REGEX   the same, with that long to wait (a narration plays in real time)
 //	snap NAME                 the screen copied: e2e/out/SCENARIO/NAME.pgm, compared byte for byte with refs/NAME.pgm
@@ -93,6 +96,7 @@ type player struct {
 	images     string // refs: images LANG: the references as pictures too, committed in e2e/refs/LANG (refImage)
 	hlX, hlY   int    // where the highlight's menu was put, from the reader's log
 	hlSeen     bool
+	brackets   [2]*image.Point // where the selection's start and end brackets are, from the reader's log (nil: another page)
 	stop       func()
 	closedBook bool
 	chipBefore int           // the Wi-Fi/Bluetooth chip's errors in the kernel's log when the scenario began (expect-online)
@@ -102,6 +106,8 @@ type player struct {
 }
 
 var reMenuAt = regexp.MustCompile(`highlight menu: .* at (\d+),(\d+)`)
+
+var reBrackets = regexp.MustCompile(`brackets: the start at (another page|(\d+),(\d+)), the end at (another page|(\d+),(\d+))`)
 
 func scenario(name, path string, save bool) bool {
 	d, err := load(name)
@@ -314,6 +320,13 @@ func (p *player) step(a []string) (string, error) {
 				return "", fmt.Errorf("tap X Y")
 			}
 			_ = v
+			if len(a) == 5 && a[3] == "for" { // a long tap: down that long, still, then lifted
+				ms, err := strconv.Atoi(a[4])
+				if err != nil {
+					return "", err
+				}
+				return "", d.longTapAt(xy[0], xy[1], time.Duration(ms)*time.Millisecond)
+			}
 			return "", d.tapAt(xy[0], xy[1])
 		}
 		if err := need(2); err != nil {
@@ -381,6 +394,30 @@ func (p *player) step(a []string) (string, error) {
 			return "", fmt.Errorf("no control %q in the highlight's menu", a[1])
 		}
 		return "", d.tapAt(p.hlX+(bx[0]+bx[2])/2, p.hlY+(bx[1]+bx[3])/2)
+	case "drag-bracket":
+		// drag-bracket start|end by DX DY [rest MS]: from the bracket where the reader last said it was, moved by
+		// (DX, DY), kept within the screen, so the same step drags it on every screen size
+		if len(a) != 5 && len(a) != 7 || a[2] != "by" {
+			return "", fmt.Errorf("drag-bracket start|end by DX DY [rest MS]")
+		}
+		i := map[string]int{"start": 0, "end": 1}[a[1]]
+		at := p.brackets[i]
+		if at == nil {
+			return "", fmt.Errorf("the reader has not said where the %s's bracket is on this page (expect brackets: first)", a[1])
+		}
+		dxy, err := ints(3, 2)
+		if err != nil {
+			return "", err
+		}
+		rest := 0
+		if len(a) == 7 {
+			if rest, err = strconv.Atoi(a[6]); err != nil {
+				return "", err
+			}
+		}
+		x2 := min(max(at.X+dxy[0], 0), d.prof.Screen.Width-1)
+		y2 := min(max(at.Y+dxy[1], 0), d.prof.Screen.Height-1)
+		return fmt.Sprintf("from %d,%d to %d,%d", at.X, at.Y, x2, y2), d.holdAt(at.X, at.Y, x2, y2, time.Duration(rest)*time.Millisecond)
 	case "swipe":
 		return "", fmt.Errorf("swipe is not in this tool yet")
 	case "hold":
@@ -391,7 +428,13 @@ func (p *player) step(a []string) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		x2, y2 := xy[0], xy[1]
+		x2, y2, rest := xy[0], xy[1], 0
+		if n := len(a); n >= 5 && a[n-2] == "rest" {
+			if rest, err = strconv.Atoi(a[n-1]); err != nil {
+				return "", err
+			}
+			a = a[:n-2]
+		}
 		if len(a) == 6 && a[3] == "to" {
 			t, err := ints(4, 2)
 			if err != nil {
@@ -399,7 +442,7 @@ func (p *player) step(a []string) (string, error) {
 			}
 			x2, y2 = t[0], t[1]
 		}
-		return "", d.holdAt(xy[0], xy[1], x2, y2)
+		return "", d.holdAt(xy[0], xy[1], x2, y2, time.Duration(rest)*time.Millisecond)
 	case "expect":
 		if err := need(1); err != nil {
 			return "", err
@@ -412,6 +455,16 @@ func (p *player) step(a []string) (string, error) {
 			p.hlX, _ = strconv.Atoi(m[1])
 			p.hlY, _ = strconv.Atoi(m[2])
 			p.hlSeen = true
+		}
+		if m := reBrackets.FindStringSubmatch(line); m != nil {
+			for i, at := range [][]string{m[2:4], m[5:7]} {
+				p.brackets[i] = nil
+				if at[0] != "" {
+					x, _ := strconv.Atoi(at[0])
+					y, _ := strconv.Atoi(at[1])
+					p.brackets[i] = &image.Point{x, y}
+				}
+			}
 		}
 		return line, nil
 	case "fetch":

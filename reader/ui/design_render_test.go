@@ -619,7 +619,11 @@ var designRenders = map[string][]renderCase{
 	"update-progress": {{"downloading", enFa, func(f *blitz.Fonts, w, h int) rendered { return rel(DrawUpdateProgress("v0.4.0-beta", 40, f, w)) }},
 		{"restarting", enFa, func(f *blitz.Fonts, w, h int) rendered { return rel(DrawUpdateProgress("v0.4.0-beta", -1, f, w)) }}},
 	"highlight-menu": {{"new", enFa, func(f *blitz.Fonts, w, h int) rendered { return rel(DrawHighlightMenu(false, true, f, w)) }},
-		{"made", enFa, func(f *blitz.Fonts, w, h int) rendered { return rel(DrawHighlightMenu(true, false, f, w)) }}},
+		{"made", enFa, func(f *blitz.Fonts, w, h int) rendered { return rel(DrawHighlightMenu(true, false, f, w)) }},
+		// a highlight tapped: its bands, a bracket at each end to move it, its menu under it
+		{"selected", enFa, func(f *blitz.Fonts, w, h int) rendered { return pageSelection(f, w, h, true) }},
+		// words just chosen (a hold, dragged and lifted): underlined, a bracket at each end, the menu to highlight them
+		{"chosen", enFa, func(f *blitz.Fonts, w, h int) rendered { return pageSelection(f, w, h, false) }}},
 }
 
 func slicesIndex(a []string, s string) int {
@@ -922,4 +926,56 @@ func designAuthors() []FilterChoice {
 		cs = append(cs, FilterChoice{Label: n, Count: 3 + i*2})
 	}
 	return cs
+}
+
+// pageText is a page of a book of our own, in the interface's language, for the renders over a page.
+var pageText = map[string]string{
+	"en": `<html lang="en"><head><style>body { margin: 0; } p { margin: 0; text-indent: 1.5em; text-align: justify; }</style></head><body><p>The rain had fallen since morning and the lanes were empty. The old man sat by the window and
+listened to the gutters, counting the drops as they ran from the roof into the yard below. His tea had gone cold in its
+glass, but he was still waiting for the letter that was meant to come today, the one his daughter had promised in the
+spring.</p><p>At noon the postman came round the corner, his bag held over his head against the rain.</p></body></html>`,
+	"fa": `<html lang="fa" dir="rtl"><head><style>body { margin: 0; } p { margin: 0; text-indent: 1.5em; text-align: justify; }</style></head><body><p>باران از صبح می‌بارید و کوچه‌ها خالی بود. پیرمرد کنار پنجره نشسته بود و به صدای
+ناودان‌ها گوش می‌داد و قطره‌هایی را که از بام به حیاط می‌ریخت می‌شمرد. چایش در استکان سرد شده بود، اما هنوز منتظر نامه‌ای
+بود که قرار بود امروز برسد، همان نامه‌ای که دخترش در بهار قولش را داده بود.</p><p>ظهر نامه‌رسان از سر کوچه پیدا شد، کیفش را
+روی سرش گرفته بود تا باران خیسش نکند.</p></body></html>`,
+}
+
+// pageSelection is a page with words selected: a highlight tapped (made: its grey bands) or words just chosen (their
+// underline), a bracket at each end, and the highlight's menu hung under them (Remove highlight or Highlight, and Listen
+// from here), as the reader draws them (bookhighlights.go).
+func pageSelection(f *blitz.Fonts, w, h int, made bool) rendered {
+	lang := Language()
+	b := blitz.New([]string{"page.html"}, readFor(pageText[lang]), blitz.Options{Width: w, Height: h, Margin: 60, FontSize: 50}, f)
+	defer b.Close()
+	b.Layout(0)
+	img := image.NewGray(image.Rect(0, 0, w, h))
+	b.Draw(0, img)
+	words := b.Words(0)
+	// the words in the text's order: the highlight from a fifth of the way to three fifths
+	order := slices.Clone(words)
+	slices.SortFunc(order, func(a, b blitz.Word) int {
+		if a.Block != b.Block {
+			return a.Block - b.Block
+		}
+		return a.Start - b.Start
+	})
+	first, last := order[len(order)/5], order[len(order)*3/5]
+	in := func(x blitz.Word) bool {
+		after := func(a, b blitz.Word) bool { return a.Block > b.Block || a.Block == b.Block && a.Start >= b.Start }
+		return after(x, first) && after(last, x)
+	}
+	bands := Bands(words, in)
+	if made {
+		Darken(img, bands)
+	} else {
+		Fill(img, Underlines(bands))
+	}
+	marks, _, _ := Brackets(first.Box, last.Box, lang == "fa")
+	Fill(img, marks)
+	m := DrawHighlightMenu(made, true, f, w)
+	box := union(bands)
+	m.Hang(box, 0, h)
+	m.Centre(box, w)
+	m.Over(img)
+	return rendered{img: img, boxes: m.Boxes(), placement: "screen"}
 }
