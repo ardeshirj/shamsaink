@@ -4,7 +4,7 @@ ShamsaInk's versions, newest first. A version is a git tag `vX.Y.Z`; pushing one
 packages and puts them on GitHub's Releases page. A version's section here is its release's notes. How versions are numbered and released
 is at the end, under "Versions and releases".
 
-## Next version (not released yet)
+## 0.12.0-beta (2026-12-03)
 A catalogue's book downloaded from its dialog, with its narrated copy when there is one.
 - **Twelve books a page in a catalogue,** four by three as in the library: the button under each book is gone, and a
   tap on a book opens its dialog, where it is downloaded and then read. The dialog stays open while it downloads,
