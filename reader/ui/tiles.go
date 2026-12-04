@@ -14,7 +14,8 @@ import (
 // each the shape of a book (2 by 3): its cover picture shown whole when it has one (kept small when the book was added,
 // library/covers.go), else a cover of its own words (title and author; the year is in its dialog) in its own direction,
 // centred on plain paper, so a mixed shelf has no column to share. No marks on a tile: the share read, narrated, new
-// and finished are in the dialog a finger held on it opens (DrawBookDetails), and the filters.
+// and finished are in the dialog a finger held on it opens (DrawBookDetails), and the filters; but in the Reading
+// filter, the share read as a thin line beside each cover, filled from its foot (2026-12-03).
 
 type tile struct {
 	ID, Title, Author, Dir string
@@ -26,6 +27,9 @@ type tile struct {
 	// Blank: an empty slot filling a page's last row and rows, so a page of one book has the grid of a full page,
 	// its tiles from the top left and in the places tapped (the slots, from a full page)
 	Blank bool
+	// Bar: the share read (Pct, per cent) as a line in the gap after the cover, filled from its foot (Book.Bar)
+	Bar bool
+	Pct int
 }
 
 // A picture is a cover as painted on a tile: its grey, and its colours when they are kept (nil: grey alone).
@@ -112,6 +116,9 @@ func NewLibraryTiles(books []Book, folder string, head *Panel, fonts *blitz.Font
 			Dir: dirOf(b.RTL)}
 		t.Pic = b.Cover != nil || b.CoverFile != ""
 		t.Size = titleSize(t.Title)
+		if b.Bar {
+			t.Bar, t.Pct = true, min(max(b.Read, 0), 100)
+		}
 		ts[i] = t
 	}
 	// the kept covers read, by book: the page shown's only (a page's are read again when it is shown again, ~0.1 s; a

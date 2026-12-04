@@ -3,7 +3,8 @@ laid out whole (a page of its own, so no tile is cut across two). Each tile book
 centred in its column: its cover picture shown whole (painted by tiles.go into the box left for it), else a cover of
 the book's own words in its own direction (title bold, a short rule, the author; the year is in its dialog, 2026-11-24),
 centred, on plain paper with an ink border. No marks on a tile (2026-11-23): what it is and where the reader is with it are in the
-dialog a finger held on it opens (library-book-details.html). The grid runs left to right, as the frame; a page short of books is filled with blank slots, so its tiles start
+dialog a finger held on it opens (library-book-details.html); in the Reading filter alone, the share read as a line in the
+gap after the cover, as tall as the cover, filled from its foot over a grey hairline (2026-12-03). The grid runs left to right, as the frame; a page short of books is filled with blank slots, so its tiles start
 at the top left, where a full page's do. */ -}}
 {{template "head" "ltr"}}<style>
 /* the columns the covers' width, the room left between them (space-between): the first cover starts and the last ends
@@ -36,9 +37,15 @@ at the top left, where a full page's do. */ -}}
   font-family: Vazirmatn, "DejaVu Sans", sans-serif; }
 .tl .act.read { background: var(--ink); color: var(--paper); }
 .tl .act .i { font-size: 1.15em; }
+/* the share read (Reading): a 6 px line in the gap after the cover, filled from the foot, over a grey hairline as tall
+   as the cover; past the last column's cover it runs into the page's margin (the covers stay at the bar's edges) */
+.tl { position: relative; }
+.bar { position: absolute; top: 0; left: calc(100% + 10px); width: 6px; height: {{.Cover}}px; display: flex; flex-direction: column-reverse; }
+.bar::before { content: ""; position: absolute; top: 0; bottom: 0; left: 2px; width: 2px; background: #bbb; }
+.bar i { display: block; position: relative; width: 6px; background: var(--ink); border-radius: 3px; }
 .tl-end { margin: 0; color: white; font-size: 4px; line-height: 1; } /* a line of text after the last row: the engine's page ends at a line, so its edges are kept */
 </style></head><body><div class="tiles">
 {{- range .Tiles}}{{if .Blank}}<div class="tl"><div class="cover blank"></div></div>{{continue}}{{end}}<div class="tl" id="{{.ID}}"><div class="cover{{if .Pic}} pic{{end}}{{with .Size}} {{.}}{{end}}" dir="{{.Dir}}"{{textlang .Title}}{{if .Pic}} id="cov-{{.ID}}"{{end}}>
 {{- if not .Pic}}{{if .Size}}<span class="tl-frame"></span>{{end}}<span class="tl-t">{{.Title}}</span>{{if .Author}}<span class="tl-rule"></span><span class="tl-a">{{.Author}}</span>{{end}}{{end}}</div>
-{{- if .Act}}<span class="act{{if eq .Act "read"}} read{{end}}" id="{{.ID}}-act">{{if eq .Act "read"}}{{.Read}}{{else if eq .Act "share"}}<bdi dir="ltr">{{.Share}}</bdi>{{else}}{{icon "download-simple"}}{{end}}</span>{{end}}</div>
+{{- if .Bar}}<span class="bar"><i style="height: {{.Pct}}%"></i></span>{{end}}{{- if .Act}}<span class="act{{if eq .Act "read"}} read{{end}}" id="{{.ID}}-act">{{if eq .Act "read"}}{{.Read}}{{else if eq .Act "share"}}<bdi dir="ltr">{{.Share}}</bdi>{{else}}{{icon "download-simple"}}{{end}}</span>{{end}}</div>
 {{- end}}</div><p class="tl-end">.</p></body></html>

@@ -309,7 +309,7 @@ func (s *libraryScreen) build() {
 	rows := make([]ui.Book, len(s.items))
 	for i, b := range s.items {
 		rows[i] = ui.Book{Title: b.Title, Author: b.Author, Read: -1, New: !b.Opened && !b.Finished() && library.Filters[s.filter] != "new",
-			Finished: b.Finished(), Narrated: b.Narrated,
+			Finished: b.Finished(), Narrated: b.Narrated, Bar: library.Filters[s.filter] == "reading",
 			RTL: writtenRTL(library.Lang(b.Book))}
 		switch library.Filters[s.filter] {
 		case "new":

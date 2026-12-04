@@ -18,6 +18,7 @@ type Book struct {
 	New           bool        // never opened: "new" shown (not in the New filter, where every book is)
 	Narrated      bool        // it has narration (media overlays): a headphones mark after its title
 	Finished      bool        // read to the end: no bar
+	Bar           bool        // the share read as a line beside its tile's cover (the Reading filter's books, NewLibraryTiles)
 	RTL           bool        // its title reads right to left
 	When          string      // a date shown at the row's end in place of the share read: when added (New), finished (Finished); "" for none
 	Cover         *image.Gray // its cover picture made small, nil for none: drawn in place of its words

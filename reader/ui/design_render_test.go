@@ -243,6 +243,30 @@ func coverTiles(dark bool) func(f *blitz.Fonts, w, h int) rendered {
 	}
 }
 
+// progressTiles is the Reading filter's books, picture covers and covers of words in both directions, each with the
+// share read beside its cover (Book.Bar), from 8 to 97%.
+func progressTiles(dark bool) func(f *blitz.Fonts, w, h int) rendered {
+	return func(f *blitz.Fonts, w, h int) rendered {
+		bs := coverBooks(f)
+		books := []Book{bs[0], bs[3], bs[5],
+			{Title: "Tales of a Small Town", Author: "Another Author", Read: 45},
+			{Title: "سرگذشت دراز و پرپیچ‌وخم سفری", Author: "نویسنده‌ای شکیبا", Read: 20, RTL: true},
+			{Title: "Moby-Dick", Author: "Herman Melville", Read: 97}}
+		for i := range books {
+			books[i].Bar = true
+		}
+		head := LibraryHead(libraryTopBar(), LibraryView{Counts: [4]int{6, 2, 1, 9}}, f, w)
+		l := NewLibraryTiles(books, "", head, f, w, h)
+		defer l.Close()
+		l.SetDark(func() bool { return dark })
+		img := screenOf(w, h, l.Draw)
+		if dark {
+			img = darkened(img)
+		}
+		return rendered{img: img, boxes: l.Boxes(), placement: "screen"}
+	}
+}
+
 func libraryHead(f *blitz.Fonts, w int) *Panel {
 	return LibraryHead(libraryTopBar(), LibraryView{Counts: [4]int{4, 6, 1, 10}}, f, w)
 }
@@ -395,7 +419,11 @@ var designRenders = map[string][]renderCase{
 	"menu": {{"book", enFa, func(f *blitz.Fonts, w, h int) rendered { return pr(DrawMenu(barHeight(f, w), "reading", f, w)) }},
 		{"library", en, func(f *blitz.Fonts, w, h int) rendered { return pr(DrawMenu(barHeight(f, w), "device", f, w)) }}},
 	"library": {{"reading", en, func(f *blitz.Fonts, w, h int) rendered { // a mixed shelf: progress, finished, narrated, no author, no year, long titles
-		return tiles(designTiles(), libraryHead(f, w), 0, f, w, h)
+		bs := designTiles()
+		for i := range bs { // the Reading filter: the share read beside the covers of the books being read
+			bs[i].Bar = bs[i].Read > 0 && !bs[i].Finished
+		}
+		return tiles(bs, libraryHead(f, w), 0, f, w, h)
 	}}, {"empty", en, func(f *blitz.Fonts, w, h int) rendered { // no books at all
 		lib := NewLibrary(nil, ".adds/shamsaink/books", libraryHead(f, w), f, w, h)
 		defer lib.Close()
@@ -425,8 +453,10 @@ var designRenders = map[string][]renderCase{
 		head := LibraryHead(libraryTopBar(), LibraryView{Counts: [4]int{4, 2, 1, 6}, Filter: 3}, f, w)
 		return tiles(markBooks(), head, 0, f, w, h)
 	}},
-		{"covers", en, coverTiles(false)},     // planned: picture covers beside covers of words, the marks on a disc of paper
-		{"covers-dark", en, coverTiles(true)}, // planned: the same in dark mode, the pictures left as they are
+		{"covers", en, coverTiles(false)},          // planned: picture covers beside covers of words, the marks on a disc of paper
+		{"covers-dark", en, coverTiles(true)},      // planned: the same in dark mode, the pictures left as they are
+		{"progress", en, progressTiles(false)},     // the Reading filter: the share read as a line beside each cover, 8 to 97%
+		{"progress-dark", en, progressTiles(true)}, // the same in dark mode
 		{"empty-filter", en, func(f *blitz.Fonts, w, h int) rendered { // none in this filter, some in others
 			lib := NewLibrary(nil, "", libraryHead(f, w), f, w, h)
 			defer lib.Close()
