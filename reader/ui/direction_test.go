@@ -41,7 +41,6 @@ var interfaceWords = map[string]string{
 	"dropdown span.lgt {{.Label}}":                  "a dropdown's name, our words",
 	"iconbutton span.i {{.Glyph}}":                  "an icon's drawing",
 	"library-book-details.html dt {{index . 0}}":    "a fact's name, our words",
-	"library-tiles.html span.act {{.Read}}":         "Read, our word",
 	"library.html h2 {{.Title}}":                    "the empty library's heading, our words",
 	"library.html p {{.After}}":                     "the empty library's hint, our words",
 	"library.html p {{.Hint}}":                      "the empty library's hint, our words",

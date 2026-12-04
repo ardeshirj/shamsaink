@@ -1,11 +1,11 @@
-{{/* A catalogue's book, its details and its one action (catalogue.go, DrawCatalogueBook; planned, 2026-11-23), opened
-by a finger held on its tile, in the middle of the screen, as the library's (library-book-details.html): the title and
-the author in the book's own direction; a row a fact the feed gives, its name at the start and its value after, in
-its own direction (dir="auto"; Farsi subjects joined by «،»): Language, Published, Publisher, Subjects (one it does not
-give is left out); its summary when it has one, cut to a few lines, in its own direction (dir="auto": a feed may
-summarise a Farsi book in English, as FarsiEPUB's); then its tile's action, the same: Download, how much has come while
-it downloads, Read once it is here. A tap
-outside closes it. */ -}}
+{{/* A catalogue's book, its details and what can be done with it (catalogue.go, DrawCatalogueBook; 2026-11-23), opened
+by a tap on its tile or a finger held on it, in the middle of the screen, as the library's (library-book-details.html):
+the title and the author in the book's own direction; a row a fact the feed gives, its name at the start and its value
+after, in its own direction (dir="auto"; Farsi subjects joined by «،»): Language, Published, Publisher, Subjects,
+Narration (one it does not give is left out); its summary when it has one, cut to a few lines, in its own direction
+(dir="auto": a feed may summarise a Farsi book in English, as FarsiEPUB's); then its downloads, each with its size
+(2026-12-03): Download, or EPUB and EPUB + Audio when the feed gives a narrated copy; how much has come while it
+downloads; Read once it is here, with Add audio when the copy here is the plain one. A tap outside closes it. */ -}}
 {{template "head" ""}}<style>
 div.box { border: var(--line) solid var(--ink); border-radius: var(--radius); padding: 0.5em 0.8em 0.6em; }
 div.box h3 { margin: 0; font-size: 1em; }
@@ -20,4 +20,5 @@ div.box span.b.on { background: var(--ink); color: var(--paper); }
 <div class="box" id="catalogue-book-box"><h3 dir="{{.Dir}}"{{textlang .Title}}>{{.Title}}</h3><p class="a" dir="{{.Dir}}"{{textlang .Author}}>{{if .Author}}{{.Author}}{{else}}&nbsp;{{end}}</p>
 {{- with .Rows}}<dl>{{range .}}<dt>{{index . 0}}</dt><dd dir="auto"{{textlang (index . 1)}}>{{index . 1}}</dd>{{end}}</dl>{{end}}
 {{- with .Summary}}<p class="sum" dir="auto"{{textlang .}}>{{.}}</p>{{end}}
-<div class="row">{{if .Read}}<span class="b on" id="{{id "catalogue-book-read"}}">{{.Read}}</span>{{else if .Share}}<span class="b"><bdi dir="ltr">{{.Share}}</bdi></span>{{else}}{{template "button" (btni "catalogue-book-get" "download-simple" (t "catalogue-download"))}}{{end}}</div></div></body></html>
+{{- if .Narrated}}<div class="row">{{template "button" (btni "catalogue-book-get" "download-simple" .Plain)}}{{template "button" (btni "catalogue-book-get-narrated" "headphones" .Narrated)}}</div>
+{{- else}}<div class="row">{{if .Read}}<span class="b on" id="{{id "catalogue-book-read"}}">{{.Read}}</span>{{with .AddAudio}}{{template "button" (btni "catalogue-book-get-narrated" "headphones" .)}}{{end}}{{else if .Share}}<span class="b"><bdi dir="ltr">{{.Share}}</bdi></span>{{else}}{{template "button" (btni "catalogue-book-get" "download-simple" .Plain)}}{{end}}</div>{{end}}</div></body></html>

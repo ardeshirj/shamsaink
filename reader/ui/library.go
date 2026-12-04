@@ -368,7 +368,7 @@ func DrawBookDetails(d BookDetails, fonts *blitz.Fonts, w int) *Panel {
 		rows = append(rows, [2]string{word("copies"), num(d.Copies)})
 	}
 	rows = append(rows,
-		[2]string{word("size"), word("mb", decimal(fmt.Sprintf("%.1f", float64(d.Size)/(1<<20))))})
+		[2]string{word("size"), mbOf(d.Size)})
 	data := struct {
 		Title, Author, Dir string
 		Rows               [][2]string

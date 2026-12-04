@@ -14,8 +14,9 @@ import (
 //
 //	catalogue-serve BOOK...  an OPDS 1.2 catalogue named E2E Catalogue (as wide as FarsiEPUB's name, so the kept
 //	                         render's box is tapped) holding the test books named (e2e/books, built as the step book
-//	                         builds them), an entry each (urn:e2e:BOOK, its EPUB open access, its language its name's
-//	                         start), added to the device's catalogues.json (its downloads into books/e2e/, removed when
+//	                         builds them), an entry each (urn:e2e:BOOK, its EPUB open access with its length, its
+//	                         language its name's start; a Farsi one a narrated copy too, BOOK-narrated.epub, the same
+//	                         file with media:duration, as FarsiEPUB's feed marks one), added to the device's catalogues.json (its downloads into books/e2e/, removed when
 //	                         the scenario ends; the reader's catalogues.json and downloads.json put back with its other
 //	                         files) and made the last catalogue shown (library-view.json), so no other catalogue is read;
 //	                         on the simulated device its Wi-Fi on, as a device's is while devtest reaches it (sim/wifi).
@@ -36,10 +37,16 @@ func (p *player) catalogueServe(books []string) (string, error) {
 		}
 		files[b+".epub"] = data
 		lang := strings.SplitN(b, "-", 2)[0]
+		narrated := "" // a Farsi book's narrated copy too, as FarsiEPUB's feed gives one (the same file: its marks are tried, not its sound)
+		if lang == "fa" {
+			files[b+"-narrated.epub"] = data
+			narrated = fmt.Sprintf(`
+<link rel="http://opds-spec.org/acquisition/open-access" href="books/%s-narrated.epub" type="application/epub+zip" length="%d" media:duration="0:02:00.000" title="With narration"/>`, html.EscapeString(b), len(data))
+		}
 		e := fmt.Sprintf(`<entry><id>urn:e2e:%[1]s</id><title>%[1]s</title><author><name>ShamsaInk</name></author>
 <updated>2026-11-22T00:00:00Z</updated><dc:language>%[2]s</dc:language>
-<link rel="http://opds-spec.org/acquisition/open-access" href="books/%[1]s.epub" type="application/epub+zip"/></entry>
-`, html.EscapeString(b), lang)
+<link rel="http://opds-spec.org/acquisition/open-access" href="books/%[1]s.epub" type="application/epub+zip" length="%[3]d"/>%[4]s</entry>
+`, html.EscapeString(b), lang, len(data), narrated)
 		entries[""].WriteString(e)
 		if w, ok := entries[lang]; ok {
 			w.WriteString(e)
@@ -49,7 +56,7 @@ func (p *player) catalogueServe(books []string) (string, error) {
 	}
 	const head = `<?xml version="1.0" encoding="utf-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/terms/" xmlns:thr="http://purl.org/syndication/thread/1.0"
- xmlns:opds="http://opds-spec.org/2010/catalog" xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/">
+ xmlns:opds="http://opds-spec.org/2010/catalog" xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:media="http://www.idpf.org/epub/vocab/overlays/#">
 `
 	section := func(title, href, typ string, count int) string {
 		c := ""

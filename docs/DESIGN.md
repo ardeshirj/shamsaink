@@ -420,15 +420,26 @@ left as the device has it.
     in bold under the head; the list icon left unfilled on it (filled once another place is chosen). None found, or a
     level of sections only: Choose what to browse, with Browse. Landed again on Clear all and on the catalogue chosen
     again; a choice in Browse or Filter meanwhile stops it. The books as tiles (2026-11-23, in place of rows: a mixed shelf
-    pushed a Farsi title against the button column), the library's grid (`ui/tiles.go`, `newTiles`) four by two, from
-    the page's top, each tile book-shaped and the library's size (2026-12-02; three by three before, wider and
-    shorter, nine a page): a cover of each book's own words in its own direction. No pictures for now: tried
+    pushed a Farsi title against the button column), the library's grid (`ui/tiles.go`, `newTiles`) four by three, as
+    the library's, each tile book-shaped and the library's size (2026-12-03; four by two with a button under each from
+    2026-12-02, three by three before; under a section's name, whose line the page gives up, a little smaller): a cover of each book's own words in its own direction. No pictures for now: tried
     2026-12-02 (the feed's thumbnail, else its full picture, fetched for the page shown and kept small), they came
-    3–4 s after the page on the Kobo, about 0.5 s a cover; left until OPDS's use settles. Under each its button, the cover's width: download, its per cent, then **Read**, which opens the book (one
-    downloaded before shows Read at once, by `downloads.json`; `List.ActAt`). A tap on the cover, or a finger held on
-    it, opens its dialog (2026-11-23, as a store's book: a long press only a shortcut, never the only way)
-    (`catalogue-book.html`): what the feed gives (language by our own names, `langName`: Go's tables would add 2.4 MB;
-    year, publisher, subjects, the summary as plain text) and the same action. **More books** is the pager's ›: on the
+    3–4 s after the page on the Kobo, about 0.5 s a cover; left until OPDS's use settles. Nothing on a tile (2026-12-03: a
+    button under each until then): a tap on the cover, or a finger held on it, opens its dialog (2026-11-23, as a
+    store's book) (`catalogue-book.html`): what the feed gives (language by our own names, `langName`: Go's tables would
+    add 2.4 MB; year, publisher, subjects, the narration's length, the summary as plain text), then its downloads, each
+    with its size (rule "A download says what it costs"). The dialog stays open while it downloads, its per cent
+    redrawn a second apart at most, then **Read** (one downloaded before shows Read at once, by `downloads.json`).
+  - **A narrated copy** (2026-12-03): no standard marks one (OPDS 1.2 and 2, Readium's link properties: none; the
+    W3C's `synchronizedAudioText` describes a publication, not one of an entry's links), so FarsiEPUB's feed (0.19.1)
+    gives its narrated copy as a second open-access EPUB link with `media:duration` (EPUB's overlays vocabulary, the
+    same term and clock value as the EPUB's own `<meta property="media:duration">`), and every EPUB link Atom's
+    `length`; readers that do not know them see two EPUB links. `opds.EPUB` takes the plain copy, `opds.Narrated` the
+    one with `media:duration` (a narrated copy alone is the book's EPUB). The dialog offers EPUB and EPUB + Audio (the
+    site's words), each with its size. Both are one entry (`<id>`), one edition in two forms: the second downloaded
+    goes over the first, the same book with its place, and `downloads.json` records which copy is here (`narrated`).
+    With the plain copy here the dialog offers Read and Add audio; with the narrated one, Read alone, so a tap never
+    drops the audio. Sizes in megabytes of a million bytes, as the site says them, the library's dialog the same. **More books** is the pager's ›: on the
     last page it reads the level's next page and turns to it, the count saying "1 of 1+" while there is more. That the
     catalogue could not be reached (Try again) or has no books, in the middle.
   - **Levels:** a section opened keeps the levels above it in memory (its facets and total too), so going back is

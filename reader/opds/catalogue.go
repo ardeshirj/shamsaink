@@ -36,10 +36,14 @@ func EntryID(m *manifest.Manifest) string {
 }
 
 // Fetch downloads a catalogue's book into the reader's folder dir: into books/FOLDER/, over the file of the entry's
-// last download when it is still there (a new edition of the same book), and records it. It gives the file, relative
-// to dir. progress as Download's.
-func Fetch(ctx context.Context, client *http.Client, dir string, c Catalogue, book *manifest.Manifest, rec *Record, progress func(done, total int64)) (string, error) {
+// last download when it is still there (a new edition of the same book, or its other copy: the narrated one over the
+// plain, the same book), and records it, with which copy it is. narrated: its narrated copy (Narrated), else its EPUB.
+// It gives the file, relative to dir. progress as Download's.
+func Fetch(ctx context.Context, client *http.Client, dir string, c Catalogue, book *manifest.Manifest, narrated bool, rec *Record, progress func(done, total int64)) (string, error) {
 	link := EPUB(book)
+	if narrated {
+		link = Narrated(book)
+	}
 	if link == nil {
 		return "", ErrNoEPUB
 	}
@@ -60,7 +64,7 @@ func Fetch(ctx context.Context, client *http.Client, dir string, c Catalogue, bo
 	}
 	rel = filepath.ToSlash(rel)
 	if id != "" {
-		d := Saved{Catalogue: c.URL, Entry: id, Path: rel, At: time.Now().UTC()}
+		d := Saved{Catalogue: c.URL, Entry: id, Path: rel, At: time.Now().UTC(), Narrated: link.Duration > 0}
 		if book.Metadata.Modified != nil {
 			d.Updated = book.Metadata.Modified.UTC()
 		}

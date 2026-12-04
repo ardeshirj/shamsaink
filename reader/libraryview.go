@@ -261,10 +261,6 @@ func (s *libraryScreen) input(e device.Event) (path string, done bool) {
 		fmt.Println("library: catalogue read again")
 		s.catRead(false)
 		s.catRefresh() // Loading… in place of Try again
-	case s.shelf == "catalogues" && v.ActAt(e.X, e.Y) >= 0: // a book's button: Read opens it, else downloaded
-		if p := s.catBook(v.ActAt(e.X, e.Y)); p != "" {
-			return p, true
-		}
 	case s.shelf == "catalogues" && !s.catFilters && s.panel == nil && v.EntryAt(e.X, e.Y) >= 0: // its cover: its dialog (2026-11-23, as a store's book; held, the same)
 		s.catBookDialog(v.EntryAt(e.X, e.Y), "tapped")
 	case s.shelf == "catalogues" && !s.catFilters && v.PagerAt(e.X, e.Y) == "list-next" && v.Page() == v.Pages()-1 && s.cat.next != "":

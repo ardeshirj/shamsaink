@@ -484,17 +484,17 @@ var designRenders = map[string][]renderCase{
 	"catalogue": {{"books", en, func(f *blitz.Fonts, w, h int) rendered {
 		// invented books as tiles: one to download, one coming, one here, a title too long for its cover; more to read: a pager
 		c := NewCatalogueTiles(CatalogueView{Name: "FarsiEPUB", More: true, Books: []CatalogueBook{
-			{Title: "رود کم‌آب", Author: "مارا الیس", RTL: true, Share: -1},
-			{Title: "سفر به ماه", Author: "نویسنده‌ای شکیبا", RTL: true, Share: 42},
-			{Title: "Tales of a Small Town", Author: "Another Author", Here: true, Share: -1},
-			{Title: "The Remarkably Long and Winding Account of a Voyage Around Every Lighthouse of the Northern Coast", Author: "A Patient Author", Share: -1},
+			{Title: "رود کم‌آب", Author: "مارا الیس", RTL: true},
+			{Title: "سفر به ماه", Author: "نویسنده‌ای شکیبا", RTL: true},
+			{Title: "Tales of a Small Town", Author: "Another Author"},
+			{Title: "The Remarkably Long and Winding Account of a Voyage Around Every Lighthouse of the Northern Coast", Author: "A Patient Author"},
 		}}, catalogueHead(f, w, false), f, w, h)
 		defer c.Close()
 		return rendered{img: screenOf(w, h, c.Draw), boxes: c.Boxes(), placement: "screen"}
-	}}, {"pages", en, func(f *blitz.Fonts, w, h int) rendered { // more books than a page (eight): the pager
+	}}, {"pages", en, func(f *blitz.Fonts, w, h int) rendered { // more books than a page (twelve): the pager
 		var books []CatalogueBook
-		for i := range 12 {
-			books = append(books, CatalogueBook{Title: fmt.Sprintf("A catalogue's book %d", i+1), Author: "Someone", Share: -1})
+		for i := range 16 {
+			books = append(books, CatalogueBook{Title: fmt.Sprintf("A catalogue's book %d", i+1), Author: "Someone"})
 		}
 		c := NewCatalogueTiles(CatalogueView{Name: "FarsiEPUB", Books: books}, catalogueHead(f, w, false), f, w, h)
 		defer c.Close()
@@ -505,17 +505,17 @@ var designRenders = map[string][]renderCase{
 		return rendered{img: screenOf(w, h, c.Draw), boxes: c.Boxes(), placement: "screen"}
 	}}, {"landing-heading", en, func(f *blitz.Fonts, w, h int) rendered { // a front page of sections only, entered on its newest's books, the section's name under the head
 		return landingCatalogue(CatalogueHeadView{Name: "Ebooksgratuits", Browse: true, Section: "Dernières parutions"}, false, f, w, h)
-	}}, {"tiles", en, func(f *blitz.Fonts, w, h int) rendered { // its books as tiles, four by two, book-shaped covers of words and a button under each (Ebooksgratuits landed)
+	}}, {"tiles", en, func(f *blitz.Fonts, w, h int) rendered { // its books as tiles, four by three, book-shaped covers of words, nothing under them (Ebooksgratuits landed)
 		v := CatalogueView{Name: "Ebooksgratuits", More: true, Books: []CatalogueBook{
-			{Title: "Le Phare du Nord", Author: "Un Auteur", Share: -1},
-			{Title: "Lettres de la côte", Author: "Une Autrice", Share: 42},
-			{Title: "Une petite ville en hiver", Author: "Un Auteur Patient", Here: true, Share: -1},
-			{Title: "رود کم‌آب", Author: "مارا الیس", RTL: true, Share: -1},
-			{Title: "Notes sur la mer et les phares de la côte du Nord", Author: "Quelqu'un", Share: -1},
-			{Title: "Contes", Share: -1},
-			{Title: "Voyage autour de ma chambre", Author: "Un Voyageur", Share: -1},
-			{Title: "Poèmes", Author: "Une Poétesse", Here: true, Share: -1},
-			{Title: "سفر به ماه", Author: "نویسنده‌ای شکیبا", RTL: true, Share: -1},
+			{Title: "Le Phare du Nord", Author: "Un Auteur"},
+			{Title: "Lettres de la côte", Author: "Une Autrice"},
+			{Title: "Une petite ville en hiver", Author: "Un Auteur Patient"},
+			{Title: "رود کم‌آب", Author: "مارا الیس", RTL: true},
+			{Title: "Notes sur la mer et les phares de la côte du Nord", Author: "Quelqu'un"},
+			{Title: "Contes"},
+			{Title: "Voyage autour de ma chambre", Author: "Un Voyageur"},
+			{Title: "Poèmes", Author: "Une Poétesse"},
+			{Title: "سفر به ماه", Author: "نویسنده‌ای شکیبا", RTL: true},
 		}}
 		c := NewCatalogueTiles(v, CatalogueHead(libraryTopBar(), CatalogueHeadView{Name: "Ebooksgratuits", Browse: true, Section: "Dernières parutions"}, f, w), f, w, h)
 		defer c.Close()
@@ -523,7 +523,7 @@ var designRenders = map[string][]renderCase{
 	}}, {"landing-choose", en, func(f *blitz.Fonts, w, h int) rendered { // no section with books found on arriving: Browse
 		return landingCatalogue(CatalogueHeadView{Name: "A Library", Browse: true}, true, f, w, h)
 	}}, {"long-names", en, func(f *blitz.Fonts, w, h int) rendered { // a name cut: the head's line, its Loading… and funnel kept
-		c := NewCatalogueTiles(CatalogueView{Name: "The Very Large Public Library of Classics", Books: []CatalogueBook{{Title: "Collected Works, Volume One", Author: "A Patient Author", Share: -1}}},
+		c := NewCatalogueTiles(CatalogueView{Name: "The Very Large Public Library of Classics", Books: []CatalogueBook{{Title: "Collected Works, Volume One", Author: "A Patient Author"}}},
 			CatalogueHead(libraryTopBar(), CatalogueHeadView{Name: "The Very Large Public Library of Classics",
 				Browse: true, Funnel: true, Chosen: true, InForce: 1, Loading: true, Section: "Collected Works of the Northern Coast and Its Lighthouses"}, f, w), f, w, h)
 		defer c.Close()
@@ -605,6 +605,28 @@ var designRenders = map[string][]renderCase{
 		return rel(DrawCatalogueBook(CatalogueBookDetails{Title: "سفر به ماه", Author: "نویسنده‌ای شکیبا", RTL: true, Lang: "fa", Year: "1963",
 			Publisher: "FarsiEPUB", Share: -1,
 			Summary: "A Journey to the Moon. From the 2nd printing (first edition Tehran 1310/1931, چاپخانه نمونه) (Tehran, 1963), checked line by line against the scan."}, f, w))
+	}}, {"sizes", en, func(f *blitz.Fonts, w, h int) rendered { // one copy, its size on Download (2026-12-03)
+		return rel(DrawCatalogueBook(CatalogueBookDetails{Title: "Lettres de la côte", Author: "Une Autrice", Lang: "fr", Year: "1897",
+			Publisher: "Ebooksgratuits", Share: -1, Size: 412 << 10}, f, w))
+	}}, {"narrated", en, func(f *blitz.Fonts, w, h int) rendered { // a narrated copy too: Download, EPUB and EPUB + Audio, each its size
+		return rel(DrawCatalogueBook(CatalogueBookDetails{Title: "سفر به ماه", Author: "نویسنده‌ای شکیبا", RTL: true, Lang: "fa", Year: "1963",
+			Publisher: "FarsiEPUB", Share: -1, Size: 293575, Narration: "3 h 22 min", NarrationSize: 97942856,
+			Summary: "A Journey to the Moon. From the 2nd printing (Tehran, 1963), checked line by line against the scan."}, f, w))
+	}}, {"narrated-downloading", en, func(f *blitz.Fonts, w, h int) rendered { // either copy coming: how much
+		return rel(DrawCatalogueBook(CatalogueBookDetails{Title: "سفر به ماه", Author: "نویسنده‌ای شکیبا", RTL: true, Lang: "fa", Year: "1963",
+			Publisher: "FarsiEPUB", Share: 42, Size: 293575, Narration: "3 h 22 min", NarrationSize: 97942856}, f, w))
+	}}, {"plain-here", en, func(f *blitz.Fonts, w, h int) rendered { // the plain copy here: Read, and Add audio (the narrated copy over it, the place kept)
+		return rel(DrawCatalogueBook(CatalogueBookDetails{Title: "سفر به ماه", Author: "نویسنده‌ای شکیبا", RTL: true, Lang: "fa", Year: "1963",
+			Publisher: "FarsiEPUB", Here: true, Share: -1, Size: 293575, Narration: "3 h 22 min", NarrationSize: 97942856}, f, w))
+	}}, {"narrated-here", en, func(f *blitz.Fonts, w, h int) rendered { // the narrated copy here: Read alone
+		return rel(DrawCatalogueBook(CatalogueBookDetails{Title: "سفر به ماه", Author: "نویسنده‌ای شکیبا", RTL: true, Lang: "fa", Year: "1963",
+			Publisher: "FarsiEPUB", Here: true, NarratedHere: true, Share: -1, Size: 293575, Narration: "3 h 22 min", NarrationSize: 97942856}, f, w))
+	}}, {"test-narrated", en, func(f *blitz.Fonts, w, h int) rendered { // the test catalogue's Farsi book (devtest catalogue-serve), for e2e/scenarios/catalogue.txt's taps: EPUB, EPUB + Audio
+		return rel(DrawCatalogueBook(testCatalogueBook(false, false), f, w))
+	}}, {"test-plain-here", en, func(f *blitz.Fonts, w, h int) rendered { // the same, its plain copy here: Read, Add audio
+		return rel(DrawCatalogueBook(testCatalogueBook(true, false), f, w))
+	}}, {"test-narrated-here", en, func(f *blitz.Fonts, w, h int) rendered { // the same, its narrated copy here: Read
+		return rel(DrawCatalogueBook(testCatalogueBook(true, true), f, w))
 	}}, {"farsi-read", en, func(f *blitz.Fonts, w, h int) rendered { // planned: a right-to-left book, here already: Read; no publisher or summary
 		return rel(DrawCatalogueBook(CatalogueBookDetails{Title: "رود کم‌آب", Author: "مارا الیس", RTL: true, Lang: "fa", Year: "1921", Here: true, Share: -1}, f, w))
 	}}},
@@ -871,10 +893,10 @@ func compareGoldenRGBA(t *testing.T, path, name string, img *image.RGBA, update 
 // with the facets in force (noMatch).
 func funnelCatalogue(hv CatalogueHeadView, noMatch bool, f *blitz.Fonts, w, h int) rendered {
 	books := []CatalogueBook{
-		{Title: "The Lighthouse Keeper", Author: "An Author", Share: -1},
-		{Title: "Letters from the Coast", Author: "Another Author", Share: -1},
-		{Title: "A Small Town in Winter", Author: "A Patient Author", Here: true, Share: -1},
-		{Title: "Notes on the Northern Sea", Author: "Someone", Share: -1},
+		{Title: "The Lighthouse Keeper", Author: "An Author"},
+		{Title: "Letters from the Coast", Author: "Another Author"},
+		{Title: "A Small Town in Winter", Author: "A Patient Author"},
+		{Title: "Notes on the Northern Sea", Author: "Someone"},
 	}
 	v := CatalogueView{Name: hv.Name, Books: books, More: true}
 	if noMatch {
@@ -889,10 +911,10 @@ func funnelCatalogue(hv CatalogueHeadView, noMatch bool, f *blitz.Fonts, w, h in
 // none found and Browse in their place.
 func landingCatalogue(hv CatalogueHeadView, choose bool, f *blitz.Fonts, w, h int) rendered {
 	v := CatalogueView{Name: hv.Name, More: true, Books: []CatalogueBook{
-		{Title: "Le Phare du Nord", Author: "Un Auteur", Share: -1},
-		{Title: "Lettres de la côte", Author: "Une Autrice", Share: -1},
-		{Title: "Une petite ville en hiver", Author: "Un Auteur Patient", Here: true, Share: -1},
-		{Title: "Notes sur la mer", Author: "Quelqu'un", Share: -1},
+		{Title: "Le Phare du Nord", Author: "Un Auteur"},
+		{Title: "Lettres de la côte", Author: "Une Autrice"},
+		{Title: "Une petite ville en hiver", Author: "Un Auteur Patient"},
+		{Title: "Notes sur la mer", Author: "Quelqu'un"},
 	}}
 	if choose {
 		v = CatalogueView{Name: hv.Name, Choose: true}
@@ -914,6 +936,13 @@ func filtersScreen(v FiltersView, page int, f *blitz.Fonts, w, h int) rendered {
 		}
 	}
 	return rendered{img: screenOf(w, h, l.Draw), boxes: boxes, placement: "screen"}
+}
+
+// testCatalogueBook is the test catalogue's Farsi book (devtest catalogue-serve) as its dialog shows it: here (its
+// narrated copy, or the plain one) or not.
+func testCatalogueBook(here, narrated bool) CatalogueBookDetails {
+	return CatalogueBookDetails{Title: "fa-basics", Author: "ShamsaInk", RTL: true, Lang: "fa", Share: -1, Size: 20000,
+		Narration: "2 min", NarrationSize: 20000, Here: here, NarratedHere: narrated}
 }
 
 // An invented catalogue's sections and facets, as a feed would give them.

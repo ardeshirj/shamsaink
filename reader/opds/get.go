@@ -71,12 +71,31 @@ func GetPage(ctx context.Context, client *http.Client, addr string) (*Feed, *Pag
 // EPUB is the link to download a book by, nil when it has none ShamsaInk can take: an EPUB given freely (open access
 // first, then a plain acquisition link, then an Atom enclosure: a plain Atom feed's file, as Standard Ebooks' open feed
 // of new releases gives its books), not one to buy, borrow or sample, nor one behind another step (an indirect
-// acquisition: a licence, a page).
+// acquisition: a licence, a page). A narrated copy (Narrated) is not it while there is another; alone, it is.
 func EPUB(m *manifest.Manifest) *manifest.Link {
+	if l := epubLink(m, false); l != nil {
+		return l
+	}
+	return epubLink(m, true)
+}
+
+// Narrated is the link to the book's narrated copy, nil when the feed gives none: an EPUB link EPUB would take with
+// media:duration on it, the narration's length (FarsiEPUB's, 2026-12-03; no standard marks one, docs/DESIGN.md,
+// "Books from catalogues"). Only when the feed gives another copy too: alone, it is the book's EPUB.
+func Narrated(m *manifest.Manifest) *manifest.Link {
+	if epubLink(m, false) == nil {
+		return nil
+	}
+	return epubLink(m, true)
+}
+
+// epubLink is EPUB's choice among the plain copies' links, or the narrated ones' (narrated).
+func epubLink(m *manifest.Manifest, narrated bool) *manifest.Link {
 	var plain, enclosure *manifest.Link
 	for i := range m.Links {
 		l := &m.Links[i]
-		if l.MediaType == nil || l.MediaType.String() != "application/epub+zip" || l.Properties.Get("indirectAcquisition") != nil {
+		if l.MediaType == nil || l.MediaType.String() != "application/epub+zip" || l.Properties.Get("indirectAcquisition") != nil ||
+			(l.Duration > 0) != narrated {
 			continue
 		}
 		for _, r := range l.Rels {

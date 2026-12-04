@@ -103,11 +103,12 @@ func (s *libraryScreen) catClose() {
 	fmt.Printf("library: catalogue filters closed (%d rows)\n", len(cat.sections)+len(cat.books))
 }
 
-// catBook does a catalogue's book's action, its tile's or its dialog's: its file to open when it is here (Read), else
-// it is downloaded (nothing while it already downloads); "" when nothing is opened.
-func (s *libraryScreen) catBook(i int) string {
+// catBook does a catalogue's book's dialog's action: its file to open when it is here (Read), else it is downloaded,
+// its narrated copy when narrated (EPUB + Audio, or Add audio over the plain copy here); nothing while it already
+// downloads; "" when nothing is opened.
+func (s *libraryScreen) catBook(i int, narrated bool) string {
 	rd, cat := s.rd, s.cat
-	if p := rd.catalogueHere(cat, i); p != "" {
+	if p := rd.catalogueHere(cat, i); p != "" && !narrated {
 		fmt.Printf("library: %s read from the catalogue\n", p)
 		return filepath.Join(rd.dir, filepath.FromSlash(p))
 	}
@@ -115,10 +116,14 @@ func (s *libraryScreen) catBook(i int) string {
 		return ""
 	}
 	b := cat.books[i]
-	fmt.Printf("library: %s asked for\n", opds.EntryID(&b))
+	what := ""
+	if narrated {
+		what = " (narrated)"
+	}
+	fmt.Printf("library: %s asked for%s\n", opds.EntryID(&b), what)
 	s.catNet(func() {
-		rd.catalogueDownload(cat, b)
-		s.catRedraw()
+		rd.catalogueDownload(cat, b, narrated)
+		s.catBookRedraw("downloading")
 	})
 	return ""
 }
@@ -214,14 +219,10 @@ func (s *libraryScreen) catMessage(m catMsg) {
 		if m.err != nil {
 			s.catTurn = false
 		}
-	case "progress": // the row redrawn a second apart at most
-		if i := cat.row(m.entry); on && s.panel == nil && !s.catFilters && i >= 0 && time.Since(s.shareShown) > time.Second {
+	case "progress": // its dialog, open, redrawn a second apart at most (2026-12-03: nothing on its tile)
+		if i := cat.row(m.entry); on && s.kind == "catalogue" && s.held == i && i >= 0 && time.Since(s.shareShown) > time.Second {
 			s.shareShown = time.Now()
-			s.buildCat(true)
-			s.v.Draw(s.rd.over)
-			if r := s.v.EntryBox(i); !r.Empty() {
-				s.show(r, device.WfREAGL, false)
-			}
+			s.catBookRedraw("downloading")
 		}
 	case "done":
 		if m.err != nil {
@@ -230,8 +231,8 @@ func (s *libraryScreen) catMessage(m catMsg) {
 				s.buildCat(true)
 				s.showUpdate(ui.DrawNotice(downloadNotice(m.err), "warning-circle", s.rd.fonts, s.scr.W), "notice")
 			}
-		} else if on && s.panel == nil {
-			s.catRefresh()
+		} else if i := cat.row(m.entry); on && s.kind == "catalogue" && s.held == i && i >= 0 { // its dialog open: Read
+			s.catBookRedraw("here")
 		}
 	}
 }

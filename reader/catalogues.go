@@ -352,10 +352,11 @@ func (rd *reader) catalogueRead(c *catalogues, more bool) {
 	}()
 }
 
-// download fetches a book of the shown catalogue into the library in the background; its share sent as it comes (a
+// download fetches a book of the shown catalogue into the library in the background, its narrated copy when narrated
+// (opds.Narrated); its share sent as it comes (a
 // share dropped when the loop has not taken the last: only the newest matters). Once the last download ends with the
 // Catalogues side not shown, Wi-Fi turned on for them is turned off.
-func (rd *reader) catalogueDownload(c *catalogues, book manifest.Manifest) {
+func (rd *reader) catalogueDownload(c *catalogues, book manifest.Manifest, narrated bool) {
 	k, id := c.cur(), opds.EntryID(&book)
 	c.mu.Lock()
 	if _, ok := c.shares[id]; ok {
@@ -368,7 +369,7 @@ func (rd *reader) catalogueDownload(c *catalogues, book manifest.Manifest) {
 	go func() {
 		t := time.Now()
 		last := -1
-		path, err := opds.Fetch(context.Background(), update.Client, rd.dir, k, &book, rec, func(done, total int64) {
+		path, err := opds.Fetch(context.Background(), update.Client, rd.dir, k, &book, narrated, rec, func(done, total int64) {
 			if total <= 0 {
 				return
 			}
@@ -417,19 +418,11 @@ func (rd *reader) catalogueView(c *catalogues) ui.CatalogueView {
 	// sections are Browse's alone (2026-11-23, Books on the catalogue's screen): a level of sections and no books, none
 	// found on landing, says Choose what to browse, with Browse
 	v.Choose = !c.loading && !c.failed && len(c.books) == 0 && len(c.sections) > 0 && c.land == nil
-	c.mu.Lock()
-	defer c.mu.Unlock()
 	for i := range c.books {
 		m := &c.books[i]
-		b := ui.CatalogueBook{Title: m.Metadata.Title(), Share: -1, RTL: writtenRTL(bookLanguage(m.Metadata.Languages, m.Metadata.Title()))}
+		b := ui.CatalogueBook{Title: m.Metadata.Title(), RTL: writtenRTL(bookLanguage(m.Metadata.Languages, m.Metadata.Title()))}
 		if len(m.Metadata.Authors) > 0 {
 			b.Author = m.Metadata.Authors[0].Name()
-		}
-		id := opds.EntryID(m)
-		if s, ok := c.shares[id]; ok {
-			b.Share = s
-		} else if c.rec.Find(rd.dir, c.cur().URL, id) != "" {
-			b.Here = true
 		}
 		v.Books = append(v.Books, b)
 	}
@@ -437,7 +430,9 @@ func (rd *reader) catalogueView(c *catalogues) ui.CatalogueView {
 }
 
 // catalogueBook is book i's dialog (DrawCatalogueBook) as the feed gives it: its title, author, first language, year,
-// publisher, first subjects and summary (its HTML as plain text), and its action as its tile's.
+// publisher, first subjects and summary (its HTML as plain text), its copies' sizes and its narration's length (a
+// narrated copy, opds.Narrated), and what can be done: Read when it is here (and Add audio when the copy here is
+// the plain one), how much has come while it downloads, else its downloads.
 func (rd *reader) catalogueBook(c *catalogues, i int) ui.CatalogueBookDetails {
 	m := &c.books[i]
 	md := m.Metadata
@@ -460,6 +455,12 @@ func (rd *reader) catalogueBook(c *catalogues, i int) ui.CatalogueBookDetails {
 			d.Subjects = append(d.Subjects, n)
 		}
 	}
+	if l := opds.EPUB(m); l != nil {
+		d.Size = int64(l.Size)
+	}
+	if l := opds.Narrated(m); l != nil {
+		d.Narration, d.NarrationSize = hoursMinutes(l.Duration), int64(l.Size)
+	}
 	id := opds.EntryID(m)
 	c.mu.Lock()
 	if s, ok := c.shares[id]; ok {
@@ -467,7 +468,19 @@ func (rd *reader) catalogueBook(c *catalogues, i int) ui.CatalogueBookDetails {
 	}
 	c.mu.Unlock()
 	d.Here = d.Share < 0 && c.rec.Find(rd.dir, c.cur().URL, id) != ""
+	if saved, ok := c.rec.Get(c.cur().URL, id); ok && d.Here {
+		d.NarratedHere = saved.Narrated
+	}
 	return d
+}
+
+// hoursMinutes is a narration's length as the dialog says it: "3 h 22 min", "45 min" (to the nearest minute).
+func hoursMinutes(s float64) string {
+	m := int(s/60 + 0.5)
+	if m < 60 {
+		return fmt.Sprintf("%d min", m)
+	}
+	return fmt.Sprintf("%d h %d min", m/60, m%60)
 }
 
 // plainText is a feed's text with its HTML's tags taken out, its entities read, its spaces one.

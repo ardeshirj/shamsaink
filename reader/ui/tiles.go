@@ -21,9 +21,6 @@ type tile struct {
 	ID, Title, Author, Dir string
 	Size                   string // the library's cover of words, its title's size (titleSize); "" for a catalogue's, small
 	Pic                    bool
-	// a catalogue's book (planned, 2026-11-23): its button under the cover, eN-act: "get" (the download icon), "share"
-	// (Share, how much has come), "read" (Read, filled); "" none (the library's)
-	Act, Share, Read string
 	// Blank: an empty slot filling a page's last row and rows, so a page of one book has the grid of a full page,
 	// its tiles from the top left and in the places tapped (the slots, from a full page)
 	Blank bool
@@ -160,12 +157,9 @@ func coverFont(w int) int { return 44 * w / 354 }
 // so a small cover's author stays readable (2026-11-24).
 func whoFont(w int) int { return max(26, coverFont(w)*8/10) }
 
-// tileAct is the room under a cover for a catalogue book's button and the gap before it, in px (planned).
-const tileAct = 80
-
 // newTiles lays out tiles under head, cols a row and rows rows a page, pic giving tile i's cover picture when it has
-// one. Every tile is book-shaped, 2 by 3, so a picture shows whole; a catalogue's (Act) with its button under it,
-// the library's size (2026-12-02; before, its covers of words were wider and shorter, three by three).
+// one. Every tile is book-shaped, 2 by 3, so a picture shows whole; a catalogue's the same, with nothing under it (a
+// tap opens its dialog, 2026-12-03; a button under each until then).
 func newTiles(ts []tile, pic func(i int) picture, cols, rows int, head *Panel, fonts *blitz.Fonts, w, h int) *List {
 	per := cols * rows
 	v := &List{head: head, fonts: fonts, w: w, h: h, docs: map[int]*blitz.Book{}}
@@ -173,18 +167,11 @@ func newTiles(ts []tile, pic func(i int) picture, cols, rows int, head *Panel, f
 	lh := h - head.img.Rect.Dy() - pager.img.Rect.Dy()
 	v.opts = blitz.Options{Width: w, Height: lh, Margin: tileMargin, FontSize: 44}
 	v.img = image.NewGray(image.Rect(0, 0, w, lh))
-	act := 0
-	if len(ts) > 0 && ts[0].Act != "" {
-		act = tileAct
-	}
-	cover := (lh-2*tileMargin-tileSlack-(rows-1)*tileGap)/rows - act
+	cover := (lh - 2*tileMargin - tileSlack - (rows-1)*tileGap) / rows
 	col := (w - 2*tileMargin - (cols-1)*tileGap) / cols
-	coverW := min(cover*2/3, col)  // a book's shape, 2 by 3: a cover's picture shown whole
-	cover = min(cover, coverW*3/2) // on a wide screen the width decides: the shape kept
-	align := "center"              // the library's rows in the middle of the page
-	if act > 0 {                   // a catalogue's page from its top, as its list was
-		align = "start"
-	}
+	coverW := min(cover*2/3, col)         // a book's shape, 2 by 3: a cover's picture shown whole
+	cover = min(cover, coverW*3/2)        // on a wide screen the width decides: the shape kept
+	align := "center"                     // the rows in the middle of the page
 	room := lh - 2*tileMargin - tileSlack // the grid's height: CSS puts its rows in the middle of it (align-content)
 	page := func(p int) []tile {          // page p's tiles, blanks after them up to a full page
 		pt := append([]tile{}, ts[p*per:min(len(ts), (p+1)*per)]...)
@@ -233,22 +220,15 @@ func newTiles(ts []tile, pic func(i int) picture, cols, rows int, head *Panel, f
 	}{full, cols, cover, coverW, tileGap, room, align, coverFont(coverW), whoFont(coverW)})
 	probe := blitz.New([]string{"list.html"}, readFor(html), v.opts, fonts)
 	probe.Layout(0)
-	slots, acts := make([]image.Rectangle, per), make([]image.Rectangle, per)
+	slots := make([]image.Rectangle, per)
 	for i := range slots {
 		_, rs := probe.Find(0, fmt.Sprint("e", i))
 		slots[i] = union(rs)
-		if act > 0 {
-			_, rs = probe.Find(0, fmt.Sprint("e", i, "-act"))
-			acts[i] = union(rs)
-		}
 	}
 	probe.Close()
 	for i := range ts {
 		v.on = append(v.on, i/per)
 		v.at = append(v.at, slots[i%per])
-		if act > 0 {
-			v.acts = append(v.acts, acts[i%per])
-		}
 	}
 	if v.pages > 1 {
 		v.pager = v.drawPager(0, v.pages)

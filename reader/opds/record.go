@@ -24,11 +24,12 @@ type Record struct {
 
 // Saved is one entry's file.
 type Saved struct {
-	Catalogue string    `json:"catalogue"`        // the catalogue's start, as configured
-	Entry     string    `json:"entry"`            // the entry's Atom id
-	Path      string    `json:"path"`             // the file, relative to the reader's folder (books/farsiepub/x.epub)
-	Updated   time.Time `json:"updated,omitzero"` // the entry's <updated> when downloaded: a newer one is a new edition
-	At        time.Time `json:"at"`               // when it was downloaded
+	Catalogue string    `json:"catalogue"`          // the catalogue's start, as configured
+	Entry     string    `json:"entry"`              // the entry's Atom id
+	Path      string    `json:"path"`               // the file, relative to the reader's folder (books/farsiepub/x.epub)
+	Updated   time.Time `json:"updated,omitzero"`   // the entry's <updated> when downloaded: a newer one is a new edition
+	At        time.Time `json:"at"`                 // when it was downloaded
+	Narrated  bool      `json:"narrated,omitempty"` // the narrated copy (opds.Narrated), not the plain one
 }
 
 // LoadRecord reads dir's downloads.json; none, or one that cannot be read, is an empty record (its downloads then

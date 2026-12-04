@@ -89,7 +89,7 @@ func TestFetch(t *testing.T) {
 
 	// the first download: the server's name, in the catalogue's folder, recorded
 	s.book, s.name = epub(t, "first"), "Buried Alive.epub"
-	got, err := Fetch(context.Background(), s.Client(), dir, c, book, rec, nil)
+	got, err := Fetch(context.Background(), s.Client(), dir, c, book, false, rec, nil)
 	if err != nil || got != "books/test/Buried Alive.epub" {
 		t.Fatalf("%q %v", got, err)
 	}
@@ -102,7 +102,7 @@ func TestFetch(t *testing.T) {
 
 	// the entry again, the server naming it otherwise: over the same file (a new edition of the same book)
 	s.book, s.name = epub(t, "second"), "buried-alive-2nd.epub"
-	if got2, err := Fetch(context.Background(), s.Client(), dir, c, book, rec, nil); err != nil || got2 != got {
+	if got2, err := Fetch(context.Background(), s.Client(), dir, c, book, false, rec, nil); err != nil || got2 != got {
 		t.Fatalf("%q %v, not over %q", got2, err, got)
 	}
 	if b, _ := os.ReadFile(filepath.Join(dir, got)); !bytes.Equal(b, s.book) {
@@ -114,8 +114,81 @@ func TestFetch(t *testing.T) {
 
 	// its file gone (the reader removed it): a new book, under the server's name
 	os.Remove(filepath.Join(dir, got))
-	if got3, err := Fetch(context.Background(), s.Client(), dir, c, book, rec, nil); err != nil || got3 != "books/test/buried-alive-2nd.epub" {
+	if got3, err := Fetch(context.Background(), s.Client(), dir, c, book, false, rec, nil); err != nil || got3 != "books/test/buried-alive-2nd.epub" {
 		t.Fatalf("%q %v", got3, err)
+	}
+}
+
+// A narrated copy as FarsiEPUB's feed gives it (0.19.1): a second open-access EPUB link with media:duration, both
+// with Atom's length. EPUB is the plain one, Narrated the other; the narrated downloaded after the plain goes over it,
+// recorded as narrated.
+func TestNarrated(t *testing.T) {
+	const feed = `<feed xmlns="http://www.w3.org/2005/Atom" xmlns:media="http://www.idpf.org/epub/vocab/overlays/#">
+  <id>urn:test</id><title>Test</title>
+  <entry><id>urn:test:two</id><title>Two</title>
+    <link rel="http://opds-spec.org/acquisition/open-access" href="/books/two.epub" type="application/epub+zip" length="293575"/>
+    <link rel="http://opds-spec.org/acquisition/open-access" href="/books/two-narrated.epub" type="application/epub+zip" length="97942856" media:duration="3:22:28.036" title="With narration (3 h 22 min, 98 MB)"/>
+  </entry>
+  <entry><id>urn:test:three</id><title>Three, only narrated</title>
+    <link rel="http://opds-spec.org/acquisition/open-access" href="/books/three.epub" type="application/epub+zip" media:duration="12:00"/>
+  </entry>
+</feed>`
+	files := map[string][]byte{"/books/two.epub": epub(t, "plain"), "/books/two-narrated.epub": epub(t, "narrated")}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/opds" {
+			w.Write([]byte(feed))
+			return
+		}
+		if b, ok := files[r.URL.Path]; ok {
+			w.Write(b)
+			return
+		}
+		http.NotFound(w, r)
+	}))
+	defer srv.Close()
+	c := Catalogue{Name: "Test", URL: srv.URL + "/opds", Folder: "test"}
+	f, err := Get(context.Background(), srv.Client(), c.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	two, three := &f.Publications[0], &f.Publications[1]
+	p, n := EPUB(two), Narrated(two)
+	if p == nil || !strings.HasSuffix(p.Href.String(), "/two.epub") || p.Size != 293575 || p.Duration != 0 {
+		t.Fatalf("plain: %+v", p)
+	}
+	if n == nil || !strings.HasSuffix(n.Href.String(), "/two-narrated.epub") || n.Size != 97942856 || n.Duration < 12148 || n.Duration > 12149 {
+		t.Fatalf("narrated: %+v", n)
+	}
+	if l := EPUB(three); l == nil || Narrated(three) != nil {
+		t.Errorf("a narrated copy alone is the book's EPUB, no second choice: %+v", l)
+	}
+
+	dir := t.TempDir()
+	rec := LoadRecord(dir)
+	got, err := Fetch(context.Background(), srv.Client(), dir, c, two, false, rec, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d, _ := rec.Get(c.URL, "urn:test:two"); d.Narrated {
+		t.Error("the plain copy recorded as narrated")
+	}
+	got2, err := Fetch(context.Background(), srv.Client(), dir, c, two, true, rec, nil)
+	if err != nil || got2 != got {
+		t.Fatalf("%q %v: the narrated copy not over the plain %q", got2, err, got)
+	}
+	if b, _ := os.ReadFile(filepath.Join(dir, got)); !bytes.Equal(b, files["/books/two-narrated.epub"]) {
+		t.Error("the file is not the narrated copy")
+	}
+	if d, _ := rec.Get(c.URL, "urn:test:two"); !d.Narrated {
+		t.Error("the narrated copy not recorded as narrated")
+	}
+}
+
+func TestClock(t *testing.T) {
+	for in, want := range map[string]float64{"3:22:28.036": 12148.036, "22:28.5": 1348.5, "28.5s": 28.5, "28": 28, "": 0, "x": 0, "1:-2": 0} {
+		if got := clock(in); got < want-1e-6 || got > want+1e-6 {
+			t.Errorf("clock(%q) = %v, want %v", in, got, want)
+		}
 	}
 }
 

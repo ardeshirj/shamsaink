@@ -145,8 +145,8 @@ func (s *libraryScreen) tapPanel(e device.Event, id string) (path string, done b
 func (s *libraryScreen) tapOpen(e device.Event, id string) (path string, done, ok bool) {
 	rd, scr, set := s.rd, s.scr, s.set
 	switch {
-	case s.kind == "catalogue" && (id == "catalogue-book-get" || id == "catalogue-book-read"): // its tile's action
-		if p := s.catBookAct(); p != "" {
+	case s.kind == "catalogue" && (id == "catalogue-book-get" || id == "catalogue-book-get-narrated" || id == "catalogue-book-read"):
+		if p := s.catBookAct(id == "catalogue-book-get-narrated"); p != "" {
 			return p, true, true
 		}
 	case s.kind == "details" && id == "book-finish":

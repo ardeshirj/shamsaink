@@ -55,6 +55,8 @@ type (
 		Active     string      `xml:"http://opds-spec.org/2010/catalog activeFacet,attr"`
 		Prices     []xPrice    `xml:"http://opds-spec.org/2010/catalog price"`
 		Indirect   []xIndirect `xml:"http://opds-spec.org/2010/catalog indirectAcquisition"`
+		Length     string      `xml:"length,attr"`                                             // Atom's: its size, bytes
+		Narration  string      `xml:"http://www.idpf.org/epub/vocab/overlays/# duration,attr"` // media:duration: an EPUB with its narration (FarsiEPUB's, 0.19.1)
 	}
 	xEntry struct {
 		ID         string      `xml:"http://www.w3.org/2005/Atom id"`
@@ -368,6 +370,10 @@ func toLink(l *xLink, base *url.URL) (manifest.Link, bool) {
 		return manifest.Link{}, false
 	}
 	link := manifest.Link{Href: href, Title: strings.TrimSpace(l.Title)}
+	if n, err := strconv.ParseUint(strings.TrimSpace(l.Length), 10, 0); err == nil {
+		link.Size = uint(n)
+	}
+	link.Duration = clock(l.Narration)
 	if l.Rel != "" {
 		link.Rels = manifest.Strings{l.Rel}
 	}
@@ -395,6 +401,23 @@ func toLink(l *xLink, base *url.URL) (manifest.Link, bool) {
 		link.Properties = props
 	}
 	return link, true
+}
+
+// clock is a SMIL clock value ("3:22:28.036", "22:28.5", "28.5s" or "28.5") in seconds, 0 when it is none.
+func clock(s string) float64 {
+	s = strings.TrimSuffix(strings.TrimSpace(s), "s")
+	if s == "" {
+		return 0
+	}
+	t := 0.0
+	for _, part := range strings.Split(s, ":") {
+		v, err := strconv.ParseFloat(part, 64)
+		if err != nil || v < 0 {
+			return 0
+		}
+		t = t*60 + v
+	}
+	return t
 }
 
 func indirect(xs []xIndirect) []IndirectAcquisition {

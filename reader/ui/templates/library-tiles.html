@@ -30,13 +30,6 @@ at the top left, where a full page's do. */ -}}
 .cover .tl-frame { position: absolute; top: 12px; left: 12px; right: 12px; bottom: 12px; border: 1.5px solid var(--ink); border-radius: 3px; }
 .cover.pic { padding: 0; }
 .cover.blank { border: 0; } /* an empty slot: a page's tiles keep a full page's places (tiles.go) */
-/* a catalogue's book (planned, 2026-11-23): its button under the cover, the cover's width, as the rows' was: the
-   download icon, how much has come, then Read, filled (as Apple Books' store grid) */
-.tl .act { margin-top: 16px; display: flex; align-items: center; justify-content: center; width: {{.CoverW}}px; height: 64px;
-  box-sizing: border-box; border: var(--line) solid var(--ink); border-radius: var(--radius); font-size: 0.85em;
-  font-family: Vazirmatn, "DejaVu Sans", sans-serif; }
-.tl .act.read { background: var(--ink); color: var(--paper); }
-.tl .act .i { font-size: 1.15em; }
 /* the share read (Reading): a 6 px line in the gap after the cover, filled from the foot, over a grey hairline as tall
    as the cover; past the last column's cover it runs into the page's margin (the covers stay at the bar's edges) */
 .tl { position: relative; }
@@ -47,5 +40,5 @@ at the top left, where a full page's do. */ -}}
 </style></head><body><div class="tiles">
 {{- range .Tiles}}{{if .Blank}}<div class="tl"><div class="cover blank"></div></div>{{continue}}{{end}}<div class="tl" id="{{.ID}}"><div class="cover{{if .Pic}} pic{{end}}{{with .Size}} {{.}}{{end}}" dir="{{.Dir}}"{{textlang .Title}}{{if .Pic}} id="cov-{{.ID}}"{{end}}>
 {{- if not .Pic}}{{if .Size}}<span class="tl-frame"></span>{{end}}<span class="tl-t">{{.Title}}</span>{{if .Author}}<span class="tl-rule"></span><span class="tl-a">{{.Author}}</span>{{end}}{{end}}</div>
-{{- if .Bar}}<span class="bar"><i style="height: {{.Pct}}%"></i></span>{{end}}{{- if .Act}}<span class="act{{if eq .Act "read"}} read{{end}}" id="{{.ID}}-act">{{if eq .Act "read"}}{{.Read}}{{else if eq .Act "share"}}<bdi dir="ltr">{{.Share}}</bdi>{{else}}{{icon "download-simple"}}{{end}}</span>{{end}}</div>
+{{- if .Bar}}<span class="bar"><i style="height: {{.Pct}}%"></i></span>{{end}}</div>
 {{- end}}</div><p class="tl-end">.</p></body></html>

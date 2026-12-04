@@ -16,8 +16,6 @@ import (
 type CatalogueBook struct {
 	Title, Author string
 	RTL           bool // its title reads right to left
-	Here          bool // in the library (downloaded, or the same entry downloaded before): Read, which opens it
-	Share         int  // downloading: how much has come, per cent; -1 when it is not downloading
 }
 
 // A catalogue's page as the list shows it: its sections, then its books, a row each, and in their place when there
@@ -113,34 +111,23 @@ func NewCatalogue(c CatalogueView, head *Panel, fonts *blitz.Fonts, w, h int) *L
 	return l
 }
 
-// A catalogue's tiles: four a row, two rows a page, book-shaped as the library's and its size (2026-12-02; three by
-// three before, wider). Covers of words alone for now: the feeds' pictures were tried (2026-12-02, a page's in about
-// 3–4 s on the Kobo) and left until OPDS's use settles.
-const catalogueCols, catalogueRows = 4, 2
-
-// NewCatalogueTiles lays out a catalogue's books as tiles (2026-11-23, in place of rows), each book-shaped as the
-// library's: a cover of its own words; its button under it (eN-act:
-// download, how much has come, Read), eight a page; with no books, the line in their place (NewCatalogue). A pager when
-// it has more than a page, or more pages to read (› reads the next).
+// NewCatalogueTiles lays out a catalogue's books as tiles (2026-11-23, in place of rows), the library's grid and size,
+// four by three (2026-12-03; four by two, a button under each, before): a cover of its own words, nothing under it (a
+// tap opens its dialog, DrawCatalogueBook, where it is downloaded or read; the feeds' cover pictures were tried
+// 2026-12-02, a page's in about 3–4 s on the Kobo, and left until OPDS's use settles); with no books, the line in their
+// place (NewCatalogue). A pager when it has more than a page, or more pages to read (› reads the next).
 func NewCatalogueTiles(c CatalogueView, head *Panel, fonts *blitz.Fonts, w, h int) *List {
 	if len(c.Books) == 0 {
 		return NewCatalogue(c, head, fonts, w, h)
 	}
 	ts := make([]tile, len(c.Books))
 	for i, b := range c.Books {
-		t := tile{ID: fmt.Sprint("e", i), Title: cut(b.Title, tileTitle), Author: cut(b.Author, tileWho), Dir: dirOf(b.RTL), Act: "get"}
-		switch {
-		case b.Here:
-			t.Act, t.Read = "read", word("catalogue-read")
-		case b.Share >= 0:
-			t.Act, t.Share = "share", num(b.Share)+"%"
-		}
-		ts[i] = t
+		ts[i] = tile{ID: fmt.Sprint("e", i), Title: cut(b.Title, tileTitle), Author: cut(b.Author, tileWho), Dir: dirOf(b.RTL)}
 	}
 	for i := range ts {
 		ts[i].Size = titleSize(ts[i].Title) // the library's type for its covers of words
 	}
-	l := newTiles(ts, nil, catalogueCols, catalogueRows, head, fonts, w, h)
+	l := newTiles(ts, nil, tileCols, tileRows, head, fonts, w, h)
 	if c.More { // more to read: › on the last page reads it (libraryview.go), the count says so
 		l.more = true
 		l.pager = l.drawPager(0, l.pages)
@@ -158,6 +145,26 @@ type CatalogueBookDetails struct {
 	Summary       string
 	Here          bool // in the library: Read
 	Share         int  // downloading: how much has come; -1 not
+	// the downloads' sizes (2026-12-03), and a narrated copy when the feed gives one (the open-access EPUB link with
+	// media:duration, FarsiEPUB's since 0.19.1): its length and size; which copy is here
+	Size          int64  // the plain EPUB's, bytes (Atom's length); 0 unknown
+	Narration     string // the narrated copy's length ("3 h 22 min"); "" none
+	NarrationSize int64  // its size, bytes
+	NarratedHere  bool   // the copy here is the narrated one
+}
+
+// mbOf is a size in the interface's words ("0.3 MB"), "" when unknown: megabytes of a million bytes, as the
+// catalogue's own site says them (FarsiEPUB's "98 MB"), and the library's dialog too, so a book's size reads the same
+// on both sides (2026-12-03; 2^20 before in the library's).
+func mbOf(n int64) string {
+	if n <= 0 {
+		return ""
+	}
+	m, f := float64(n)/1e6, "%.1f"
+	if n >= 10e6 { // whole megabytes from 10 up ("98 MB"), a tenth below ("0.3 MB"), never under 0.1
+		f = "%.0f"
+	}
+	return word("mb", decimal(fmt.Sprintf(f, max(m, 0.1))))
 }
 
 // joinSubjects lists a book's subjects with the comma of their script: «،» for right-to-left ones, so a Farsi list
@@ -172,7 +179,7 @@ func joinSubjects(ss []string) string {
 // The most of a summary the dialog shows, in letters, the rest cut with an ellipsis (the engine cuts no text).
 const summaryMax = 280
 
-// DrawCatalogueBook draws a catalogue's book's dialog (templates/catalogue-book.html; planned), w px wide at most;
+// DrawCatalogueBook draws a catalogue's book's dialog (templates/catalogue-book.html), w px wide at most;
 // the caller places it.
 func DrawCatalogueBook(d CatalogueBookDetails, fonts *blitz.Fonts, w int) *Panel {
 	var rows [][2]string
@@ -181,7 +188,7 @@ func DrawCatalogueBook(d CatalogueBookDetails, fonts *blitz.Fonts, w int) *Panel
 		lang = langName(d.Lang)
 	}
 	for _, r := range [][2]string{{word("language"), lang}, {word("published"), d.Year}, {word("publisher"), d.Publisher},
-		{word("subjects"), joinSubjects(d.Subjects)}} {
+		{word("subjects"), joinSubjects(d.Subjects)}, {word("narration"), d.Narration}} {
 		if r[1] != "" {
 			rows = append(rows, r)
 		}
@@ -189,12 +196,27 @@ func DrawCatalogueBook(d CatalogueBookDetails, fonts *blitz.Fonts, w int) *Panel
 	data := struct {
 		Title, Author, Dir, Summary, Read, Share string
 		Rows                                     [][2]string
+		Plain, Narrated, AddAudio                string // the buttons' labels, each with its size (planned)
 	}{Title: d.Title, Author: d.Author, Dir: dirOf(d.RTL), Summary: cut(d.Summary, summaryMax), Rows: rows}
+	sized := func(label string, n int64) string {
+		if m := mbOf(n); m != "" {
+			return label + " · " + m
+		}
+		return label
+	}
 	switch {
 	case d.Here:
 		data.Read = word("catalogue-read")
+		if d.Narration != "" && !d.NarratedHere { // the plain copy here: the narrated one can take its place
+			data.AddAudio = sized(word("catalogue-add-audio"), d.NarrationSize)
+		}
 	case d.Share >= 0:
 		data.Share = num(d.Share) + "%"
+	case d.Narration != "": // two copies, a button each: EPUB, EPUB + Audio
+		data.Plain = sized(word("catalogue-epub"), d.Size)
+		data.Narrated = sized(word("catalogue-epub-audio"), d.NarrationSize)
+	default:
+		data.Plain = sized(word("catalogue-download"), d.Size)
 	}
 	html, ids := render("catalogue-book.html", data)
 	return drawPanelIn(html, ids, "catalogue-book-box", fonts, w, 1200)

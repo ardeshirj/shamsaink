@@ -27,11 +27,11 @@ func TestLiveFarsiEPUB(t *testing.T) {
 	book := &f.Publications[0]
 	rec := LoadRecord(dir)
 	var last int64
-	first, err := Fetch(context.Background(), update.Client, dir, FarsiEPUB, book, rec, func(done, total int64) { last = done })
+	first, err := Fetch(context.Background(), update.Client, dir, FarsiEPUB, book, false, rec, func(done, total int64) { last = done })
 	if err != nil {
 		t.Fatal(err)
 	}
-	again, err := Fetch(context.Background(), update.Client, dir, FarsiEPUB, book, rec, nil)
+	again, err := Fetch(context.Background(), update.Client, dir, FarsiEPUB, book, false, rec, nil)
 	if err != nil || again != first {
 		t.Fatalf("again: %q %v, not over %q", again, err, first)
 	}

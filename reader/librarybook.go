@@ -38,19 +38,27 @@ func (s *libraryScreen) catBookDialog(i int, how string) {
 	fmt.Printf("library: %s %s: its details\n", opds.EntryID(&s.cat.books[i]), how)
 }
 
-// catBookAct does the catalogue's book's dialog's action (Get or Read), the dialog closed: the book's file to open
-// when it is here, else "".
-func (s *libraryScreen) catBookAct() string {
+// catBookAct does the catalogue's book's dialog's action: Read closes it and gives the book's file to open; a
+// download (narrated: its narrated copy) keeps it open, how much has come shown in it, then Read (2026-12-03: nothing
+// on its tile); "" then.
+func (s *libraryScreen) catBookAct(narrated bool) string {
 	i := s.held
-	r := s.panel.Rect()
-	s.panel, s.held = nil, -1
-	s.setKind("")
-	if p := s.catBook(i); p != "" {
-		return p
+	if p := s.rd.catalogueHere(s.cat, i); p != "" && !narrated {
+		s.panel, s.held = nil, -1
+		s.setKind("")
+		return s.catBook(i, false)
 	}
-	s.v.Draw(s.rd.over)
-	s.show(r, device.WfREAGL, false)
+	s.catBook(i, narrated)
 	return ""
+}
+
+// catBookRedraw draws the open dialog of a catalogue's book again (what changed: a download's share, or the book
+// here), in place.
+func (s *libraryScreen) catBookRedraw(variant string) {
+	if s.kind != "catalogue" || s.held < 0 || s.held >= len(s.cat.books) {
+		return
+	}
+	s.showBook(ui.DrawCatalogueBook(s.rd.catalogueBook(s.cat, s.held), s.rd.fonts, s.scr.W), "catalogue", variant)
 }
 
 // bookFinish marks the book held as finished.

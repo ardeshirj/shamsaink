@@ -4,6 +4,18 @@ ShamsaInk's versions, newest first. A version is a git tag `vX.Y.Z`; pushing one
 packages and puts them on GitHub's Releases page. A version's section here is its release's notes. How versions are numbered and released
 is at the end, under "Versions and releases".
 
+## Next version (not released yet)
+A catalogue's book downloaded from its dialog, with its narrated copy when there is one.
+- **Twelve books a page in a catalogue,** four by three as in the library: the button under each book is gone, and a
+  tap on a book opens its dialog, where it is downloaded and then read. The dialog stays open while it downloads,
+  showing how much has come.
+- **Each download says its size:** a book's dialog shows how large its file is before it is downloaded.
+- **Narrated books from FarsiEPUB:** a book with a narrated copy offers both, EPUB and EPUB + Audio, each with its size,
+  and says how long the narration is. With the book already here, Add audio fetches the narrated copy in its place: the
+  same book, where you were in it kept.
+- The library's book dialog counts megabytes as the catalogues do (a million bytes), so a book's size reads the same on
+  both sides.
+
 ## 0.11.0-beta (2026-12-03)
 The book's cover as the sleep screen, highlights changed where they are, and how much is read beside each cover in
 Reading.
