@@ -4,6 +4,22 @@ ShamsaInk's versions, newest first. A version is a git tag `vX.Y.Z`; pushing one
 packages and puts them on GitHub's Releases page. A version's section here is its release's notes. How versions are numbered and released
 is at the end, under "Versions and releases".
 
+## 0.11.0-beta (2026-12-03)
+The book's cover as the sleep screen, highlights changed where they are, and how much is read beside each cover in
+Reading.
+- **The cover as the sleep screen:** Settings' new Sleep screen row chooses Custom (the sleep folder's screens, as
+  before) or Cover: the open book's cover, in the library the last book read's, shown whole and centred, in colour on
+  the Kobo Libra Colour. A book with no cover picture, or its cover set to Words, sleeps behind its cover of words, as
+  the library shows it.
+- **Highlights changed where they are:** a tap on a highlight selects it, with a bracket at each end and its menu
+  under it; drag a bracket to move that end word by word, and past the bottom or top of the text to carry on onto the
+  next or previous page. Choosing words starts sooner: a finger held still for 0.6 s.
+- **How much is read, in Reading:** a thin line beside each book's cover, filled from its foot, says how much of it is
+  read. The other filters' covers stay bare.
+- **Listen in a book with no narration** now says so when tapped ("This book has no narration."), instead of doing
+  nothing.
+- Dialogs and menus no longer leave a square of paper outside their rounded corners (black ones in dark mode).
+
 ## 0.10.0-beta (2026-12-03)
 The engine on Blitz's latest release, v0.3.0-beta.6: italics drawn as italics, and paragraphs the old one cut short
 shown whole. A catalogue's books as the library's tiles.
