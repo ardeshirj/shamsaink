@@ -7,11 +7,12 @@ dialog a finger held on it opens (library-book-details.html); in the Reading fil
 gap after the cover, as tall as the cover, filled from its foot over a grey hairline (2026-12-03). The grid runs left to right, as the frame; a page short of books is filled with blank slots, so its tiles start
 at the top left, where a full page's do. */ -}}
 {{template "head" "ltr"}}<style>
-/* the columns the covers' width, the room left between them (space-between): the first cover starts and the last ends
-   where the top bar does, at the page's margins (2026-11-24) */
-.tiles { height: {{.Room}}px; align-content: {{.Align}}; display: grid; grid-template-columns: repeat({{.Cols}}, {{.CoverW}}px);
+/* the columns a tile's width (its cover, and in the library the room for its bar after it), the room left between them
+   (space-between): the first cover starts at the left margin, where the top bar does; the last column ends where the
+   bars' last icon's ink does, Inset inside the right margin (2026-12-04; before, at the margin, the last bar past it) */
+.tiles { margin-right: {{.Inset}}px; height: {{.Room}}px; align-content: {{.Align}}; display: grid; grid-template-columns: repeat({{.Cols}}, {{.TileW}}px);
   justify-content: space-between; column-gap: {{.Gap}}px; row-gap: {{.Gap}}px; }
-.tl { display: flex; flex-direction: column; align-items: center; }
+.tl { display: flex; flex-direction: column; align-items: flex-start; }
 .cover { position: relative; width: {{.CoverW}}px; height: {{.Cover}}px; box-sizing: border-box; border: 2px solid var(--ink); border-radius: 8px;
   padding: 1.45em 0.5em 1.35em; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
 .cover .tl-t { font-size: 0.72em; font-weight: bold; line-height: 1.25; }
@@ -30,10 +31,10 @@ at the top left, where a full page's do. */ -}}
 .cover .tl-frame { position: absolute; top: 12px; left: 12px; right: 12px; bottom: 12px; border: 1.5px solid var(--ink); border-radius: 3px; }
 .cover.pic { padding: 0; }
 .cover.blank { border: 0; } /* an empty slot: a page's tiles keep a full page's places (tiles.go) */
-/* the share read (Reading): a 6 px line in the gap after the cover, filled from the foot, over a grey hairline as tall
-   as the cover; past the last column's cover it runs into the page's margin (the covers stay at the bar's edges) */
+/* the share read (Reading): a 6 px line in its tile's room after the cover, filled from the foot, over a grey hairline
+   as tall as the cover */
 .tl { position: relative; }
-.bar { position: absolute; top: 0; left: calc(100% + 10px); width: 6px; height: {{.Cover}}px; display: flex; flex-direction: column-reverse; }
+.bar { position: absolute; top: 0; left: {{.BarAt}}px; width: 6px; height: {{.Cover}}px; display: flex; flex-direction: column-reverse; }
 .bar::before { content: ""; position: absolute; top: 0; bottom: 0; left: 2px; width: 2px; background: #bbb; }
 .bar i { display: block; position: relative; width: 6px; background: var(--ink); border-radius: 3px; }
 .tl-end { margin: 0; color: white; font-size: 4px; line-height: 1; } /* a line of text after the last row: the engine's page ends at a line, so its edges are kept */

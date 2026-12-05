@@ -98,6 +98,12 @@ const (
 	tileTitle, tileWho  = 48, 28
 	tileMargin, tileGap = 40, 36 // the page's margin; between tiles
 	tileSlack           = 12     // the line after the last row (4 px of text), which keeps its edges (the engine's page ends at a line)
+	// the grid's end inside the right margin: where the bars' last icon's ink ends (the menu's and the sort's, 24 px
+	// inside the margin: an icon button is wider than its glyph), so the last column ends under them (2026-12-04)
+	tileInset = 24
+	// a library tile's room after its cover for the share read (a 10 px gap, the 6 px line), counted in its width in
+	// every filter, so the covers stay put from one filter to another and the last bar ends under the menu
+	tileBarGap, tileBarW = 10, 6
 )
 
 // NewLibraryTiles lays out the library (docs/design/system.html) as tiles under head, twelve a page (e0, e1... over all
@@ -134,7 +140,7 @@ func NewLibraryTiles(books []Book, folder string, head *Panel, fonts *blitz.Font
 			pics[i] = pic
 		}
 		return pic
-	}, tileCols, tileRows, head, fonts, w, h)
+	}, tileCols, tileRows, tileBarGap+tileBarW, head, fonts, w, h)
 }
 
 // titleSize is the size of a cover of words' title, by its length: short ones big, as a printed cover's, long ones
@@ -158,9 +164,10 @@ func coverFont(w int) int { return 44 * w / 354 }
 func whoFont(w int) int { return max(26, coverFont(w)*8/10) }
 
 // newTiles lays out tiles under head, cols a row and rows rows a page, pic giving tile i's cover picture when it has
-// one. Every tile is book-shaped, 2 by 3, so a picture shows whole; a catalogue's the same, with nothing under it (a
-// tap opens its dialog, 2026-12-03; a button under each until then).
-func newTiles(ts []tile, pic func(i int) picture, cols, rows int, head *Panel, fonts *blitz.Fonts, w, h int) *List {
+// one, bar px after each cover for the share read (0: none). Every tile is book-shaped, 2 by 3, so a picture shows
+// whole; a catalogue's the same, with nothing under it (a tap opens its dialog, 2026-12-03; a button under each until
+// then).
+func newTiles(ts []tile, pic func(i int) picture, cols, rows, bar int, head *Panel, fonts *blitz.Fonts, w, h int) *List {
 	per := cols * rows
 	v := &List{head: head, fonts: fonts, w: w, h: h, docs: map[int]*blitz.Book{}}
 	pager := v.drawPager(0, 2) // its height does not depend on the count
@@ -168,7 +175,7 @@ func newTiles(ts []tile, pic func(i int) picture, cols, rows int, head *Panel, f
 	v.opts = blitz.Options{Width: w, Height: lh, Margin: tileMargin, FontSize: 44}
 	v.img = image.NewGray(image.Rect(0, 0, w, lh))
 	cover := (lh - 2*tileMargin - tileSlack - (rows-1)*tileGap) / rows
-	col := (w - 2*tileMargin - (cols-1)*tileGap) / cols
+	col := (w-2*tileMargin-tileInset-(cols-1)*tileGap)/cols - bar
 	coverW := min(cover*2/3, col)         // a book's shape, 2 by 3: a cover's picture shown whole
 	cover = min(cover, coverW*3/2)        // on a wide screen the width decides: the shape kept
 	align := "center"                     // the rows in the middle of the page
@@ -180,17 +187,20 @@ func newTiles(ts []tile, pic func(i int) picture, cols, rows int, head *Panel, f
 		}
 		return pt
 	}
-	v.pageHTML = func(p int) string {
+	grid := func(ts []tile) string {
 		html, _ := render("library-tiles.html", struct {
-			Tiles              []tile
-			Cols               int
-			Cover, CoverW, Gap int
-			Room               int
-			Align              string
-			CoverFont, WhoFont int
-		}{page(p), cols, cover, coverW, tileGap, room, align, coverFont(coverW), whoFont(coverW)})
+			Tiles                     []tile
+			Cols                      int
+			Cover, CoverW, TileW, Gap int
+			BarAt, Inset              int
+			Room                      int
+			Align                     string
+			CoverFont, WhoFont        int
+		}{ts, cols, cover, coverW, coverW + bar, tileGap, coverW + tileBarGap, tileInset, room, align,
+			coverFont(coverW), whoFont(coverW)})
 		return html
 	}
+	v.pageHTML = func(p int) string { return grid(page(p)) }
 	v.paint = func(d *blitz.Book, img *image.Gray) {
 		for i, t := range ts {
 			if t.Pic {
@@ -210,14 +220,7 @@ func newTiles(ts []tile, pic func(i int) picture, cols, rows int, head *Panel, f
 		full[i].ID = fmt.Sprint("e", i)
 	}
 	// the slots, from a full page laid out once: every page's tiles in the same places
-	html, _ := render("library-tiles.html", struct {
-		Tiles              []tile
-		Cols               int
-		Cover, CoverW, Gap int
-		Room               int
-		Align              string
-		CoverFont, WhoFont int
-	}{full, cols, cover, coverW, tileGap, room, align, coverFont(coverW), whoFont(coverW)})
+	html := grid(full)
 	probe := blitz.New([]string{"list.html"}, readFor(html), v.opts, fonts)
 	probe.Layout(0)
 	slots := make([]image.Rectangle, per)

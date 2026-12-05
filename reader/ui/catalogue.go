@@ -127,7 +127,7 @@ func NewCatalogueTiles(c CatalogueView, head *Panel, fonts *blitz.Fonts, w, h in
 	for i := range ts {
 		ts[i].Size = titleSize(ts[i].Title) // the library's type for its covers of words
 	}
-	l := newTiles(ts, nil, tileCols, tileRows, head, fonts, w, h)
+	l := newTiles(ts, nil, tileCols, tileRows, 0, head, fonts, w, h)
 	if c.More { // more to read: › on the last page reads it (libraryview.go), the count says so
 		l.more = true
 		l.pager = l.drawPager(0, l.pages)
