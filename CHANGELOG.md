@@ -4,6 +4,12 @@ ShamsaInk's versions, newest first. A version is a git tag `vX.Y.Z`; pushing one
 packages and puts them on GitHub's Releases page. A version's section here is its release's notes. How versions are numbered and released
 is at the end, under "Versions and releases".
 
+## 0.12.2-beta (2026-12-04)
+A fix for the library's right edge.
+- **The covers end under the menu:** in the library and the catalogues, the last column of covers ended past the icons
+  of the bar above it, and in Reading the bar of how much is read beside the last cover went further still. Both now
+  end under the menu icon, and the covers stay in place when you change between Reading, New, Finished and All.
+
 ## 0.12.1-beta (2026-12-04)
 A fix for the page buttons.
 - **Page buttons pressed quickly turn pages only** (Kobo): pressing a page button again while the page was still being
