@@ -314,18 +314,24 @@ func (s *session) button(b int, held bool) {
 		closing := s.nav != nil || s.sheet != nil || s.list != nil
 		s.nav, s.sheet, s.list = nil, nil, nil
 		d, a := s.r.doc, s.r.at
-		g := device.Gesture{X: s.scr.W / 2, Y: s.scr.H / 2}
-		if b < 0 { // the quarter by the book's start edge
-			g.X = s.scr.W / 8
-			if s.r.rtl {
-				g.X = s.scr.W - s.scr.W/8
-			}
-		}
-		s.turn(g)
+		s.turn(s.buttonTap(b))
 		if closing && s.r.doc == d && s.r.at == a { // no page to turn to (the book's first or last): the panels closed alone
 			s.showPage(device.WfREAGL, false)
 		}
 	}
+}
+
+// buttonTap is the tap a page button stands for: forward the middle of the page, back the quarter by the book's start
+// edge.
+func (s *session) buttonTap(b int) device.Gesture {
+	g := device.Gesture{X: s.scr.W / 2, Y: s.scr.H / 2}
+	if b < 0 {
+		g.X = s.scr.W / 8
+		if s.r.rtl {
+			g.X = s.scr.W - s.scr.W/8
+		}
+	}
+	return g
 }
 
 // drain drops the touches queued (made while asleep, or while the narration was stopped); a sleep among them is kept.
@@ -440,7 +446,17 @@ func (s *session) turn(g device.Gesture) {
 		if e.Power || e.Clock { // no touch: the bar is not open while pages turn
 			continue
 		}
-		tn, m := apply(s.r, e.Gesture, s.scr.W, s.scr.H)
+		g := e.Gesture
+		switch {
+		case e.Button != 0 && !e.Held: // a page button pressed again while the page was drawn: its tap, not one at (0, 0)
+			g = s.buttonTap(e.Button)
+		case e.Button != 0 || e.Sound || e.WiFi != 0: // not a touch (a hold, the headphones, Wi-Fi): handled after
+			s.pending = &e
+		}
+		if s.pending == &e {
+			break
+		}
+		tn, m := apply(s.r, g, s.scr.W, s.scr.H)
 		turned, open = turned || tn, m
 	}
 	if open {
