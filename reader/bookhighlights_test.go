@@ -8,6 +8,7 @@ import (
 	"image"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	blitz "shamsainkengine"
@@ -182,5 +183,51 @@ func TestUnplace(t *testing.T) {
 	}
 	if n := h.unplace(text); n != 0 {
 		t.Errorf("again: %d", n)
+	}
+}
+
+// A selection dragged onto the next page ends at the end of the sentence running onto it (or its paragraph), and one
+// dragged back starts at the page's last sentence (2026-12-06), whatever order the line gives its words in; a page
+// with no end in it is taken whole.
+func TestSentenceEdge(t *testing.T) {
+	// two blocks; block 0: «end of one. Then a second sentence? yes» block 1: «A new paragraph without end»
+	words := [][3]any{{0, 0, "end"}, {0, 4, "of"}, {0, 7, "one."}, {0, 12, "Then"}, {0, 17, "a"}, {0, 19, "second"},
+		{0, 26, "sentence?»"}, {0, 37, "yes"}, {1, 0, "A"}, {1, 2, "new"}, {1, 6, "paragraph"}, {1, 16, "without"}, {1, 24, "end"}}
+	var page []blitz.Word
+	text := map[[2]int]string{}
+	for _, w := range words {
+		b, s, x := w[0].(int), w[1].(int), w[2].(string)
+		page = append(page, blitz.Word{Block: b, Start: s, End: s + len(x)})
+		text[[2]int{b, s}] = x
+	}
+	slices.Reverse(page[3:8]) // a right-to-left line: its words in visual order
+	of := func(w blitz.Word) string { return text[[2]int{w.Block, w.Start}] }
+	if w := sentenceEdge(page, of, true); of(w) != "one." {
+		t.Errorf("going on: %q, want one.", of(w))
+	}
+	if w := sentenceEdge(page, of, false); w.Block != 1 || w.Start != 0 {
+		t.Errorf("going back: %q, want A (the last paragraph's start)", of(w))
+	}
+	// the sentence's end past the page's last word: none on the page, taken whole
+	long := page[8:]
+	if w := sentenceEdge(long, of, true); w.Start != 24 {
+		t.Errorf("no end, going on: %q, want the page's last word", of(w))
+	}
+	if w := sentenceEdge(long, of, false); w.Start != 0 {
+		t.Errorf("no end, going back: %q, want the page's first word", of(w))
+	}
+	// the page's first and last words in the text's order, the right-to-left line reversed: the edges a resting
+	// finger turns the page from
+	if f, l := textEnds(page); of(page[f]) != "end" || of(page[l]) != "end" || page[l].Block != 1 {
+		t.Errorf("textEnds: %q, %q", of(page[f]), of(page[l]))
+	}
+	rtl := slices.Clone(page[3:8])
+	if f, l := textEnds(rtl); of(rtl[f]) != "Then" || of(rtl[l]) != "yes" {
+		t.Errorf("textEnds of a line: %q, %q", of(rtl[f]), of(rtl[l]))
+	}
+	for s, want := range map[string]bool{"one.": true, "چرا؟": true, "گفت.»": true, "so…": true, "(this)": false, "word": false, "a,": false} {
+		if endsSentence(s) != want {
+			t.Errorf("endsSentence(%q) = %v", s, !want)
+		}
 	}
 }

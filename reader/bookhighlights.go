@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"image"
@@ -9,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	blitz "shamsainkengine"
 	"shamsainkreader/device"
@@ -171,6 +173,7 @@ type selection struct {
 	aEnd       [2]int
 	edge       *time.Timer
 	edgeDir    int
+	turned     bool   // the page turned in this drag: the end stays where the turn put it until the finger is lifted
 	turnedFrom [2]int // the page before the first page turned (doc, at), to log how far the selection ran
 
 	bars       []image.Rectangle // drawn over the page: the underline (words chosen, or an end being dragged)
@@ -178,8 +181,8 @@ type selection struct {
 	start, end image.Rectangle   // where a finger takes each bracket (empty: its end is on another page)
 }
 
-// edgeRest is how long a finger dragging an end rests past the page's text, above or below it, for the page to turn
-// (Kindle's and Apple Books' way, 2026-12-03); edgeMin is how far from the screen's edge counts even on a page with
+// edgeRest is how long a finger dragging an end rests past the page's text, above or below it, or on its first or last
+// word, for the page to turn (Kindle's and Apple Books' way, 2026-12-03); edgeMin is how far from the screen's edge counts even on a page with
 // no margin.
 const (
 	edgeRest = 600 * time.Millisecond
@@ -362,9 +365,16 @@ func (s *session) held(g device.Gesture) {
 		s.sel = &selection{doc: r.doc, from: ws, to: we, hl: -1, words: words, dragged: true, aStart: ws, aEnd: we}
 		s.sel.draw(r.rtl)
 		s.refresh(s.sel.area(), device.WfA2)
+	case sel != nil && sel.dragged && sel.turned:
+		// once the page has turned, the end stays at the sentence the turn took it to (the finger, still down, is
+		// somewhere else on the new page); lifted, its bracket drags it on (2026-12-06, the maintainer)
+		if g.Hold != device.Dragged {
+			s.drop()
+		}
 	case sel != nil && sel.dragged:
 		sel.byPress = false
-		if j := wordAt(sel.words, g.X, g.Y); j >= 0 {
+		j := wordAt(sel.words, g.X, g.Y)
+		if j >= 0 {
 			from, to := sel.from, sel.to
 			sel.reach(sel.words[j])
 			if sel.from != from || sel.to != to {
@@ -372,7 +382,7 @@ func (s *session) held(g device.Gesture) {
 			}
 		}
 		if g.Hold == device.Dragged {
-			s.nearEdge(g)
+			s.nearEdge(g, j)
 			break
 		}
 		s.drop()
@@ -388,18 +398,29 @@ func (sel *selection) name() string {
 }
 
 // nearEdge starts the wait to turn the page while the finger dragging an end rests past the page's text (below it: on;
-// above it: back), and stops it once the finger leaves.
-func (s *session) nearEdge(g device.Gesture) {
+// above it: back) or on the page's last or first word in the text's order (the end of its last sentence, the start of
+// its first; 2026-12-06, the maintainer: where a reader reaching the page's end puts the finger), and stops it once
+// the finger leaves. j is the word under the finger (-1: none); the word the other end holds to is no edge, so a
+// first or last word alone can still be chosen.
+func (s *session) nearEdge(g device.Gesture, j int) {
 	sel := s.sel
 	top, bottom := s.scr.H, 0
 	for _, w := range sel.words {
 		top, bottom = min(top, w.Box.Min.Y), max(bottom, w.Box.Max.Y)
 	}
+	first, last := textEnds(sel.words)
+	on := func(i int) bool {
+		if j < 0 || i < 0 || sel.words[j].Block != sel.words[i].Block || sel.words[j].Start != sel.words[i].Start {
+			return false
+		}
+		ws, _ := pos(sel.words[i])
+		return ws != sel.aStart
+	}
 	dir := 0
 	switch {
-	case g.Y < max(top, edgeMin):
+	case g.Y < max(top, edgeMin) || on(first):
 		dir = -1
-	case g.Y >= min(bottom, s.scr.H-edgeMin):
+	case g.Y >= min(bottom, s.scr.H-edgeMin) || on(last):
 		dir = 1
 	}
 	if dir == sel.edgeDir {
@@ -415,9 +436,27 @@ func (s *session) nearEdge(g device.Gesture) {
 	}
 }
 
-// edgeTurn turns the page the finger dragging an end rested by, the end taken to its first or last word (a selection
-// stays in its document: at its first or last page nothing turns); the wait starts again, so a finger left there
-// goes on turning pages.
+// textEnds are the indexes of the page's first and last words in the text's order (a line's words are in visual
+// order), -1 if it has none.
+func textEnds(words []blitz.Word) (first, last int) {
+	first, last = -1, -1
+	for i, w := range words {
+		p := [2]int{w.Block, w.Start}
+		if first < 0 || before(p, [2]int{words[first].Block, words[first].Start}) {
+			first = i
+		}
+		if last < 0 || before([2]int{words[last].Block, words[last].Start}, p) {
+			last = i
+		}
+	}
+	return first, last
+}
+
+// edgeTurn turns the page the finger dragging an end rested by, the end taken to the end of the sentence running onto
+// it going on, to the start of its last sentence going back (sentenceEdge; 2026-12-06, the maintainer: not the whole
+// page); a selection stays in its document: at its first or last page nothing turns. One page a drag: the end then
+// stays there until the finger is lifted, and its bracket drags it on (a finger left at the edge turned page after
+// page, each shown half a second; 2026-12-06 on the Kindle).
 func (s *session) edgeTurn() {
 	r, sel := s.r, s.sel
 	sel.edge = nil
@@ -436,19 +475,56 @@ func (s *session) edgeTurn() {
 	t := time.Now()
 	sel.words = r.book.Words(r.page())
 	if len(sel.words) > 0 {
-		// the page's last word in the text's order going on, its first going back
-		w := sel.words[0]
-		for _, x := range sel.words[1:] {
-			if before([2]int{x.Block, x.Start}, [2]int{w.Block, w.Start}) == (sel.edgeDir < 0) {
-				w = x
-			}
-		}
-		sel.reach(w)
+		sel.reach(sentenceEdge(sel.words, func(w blitz.Word) string {
+			return r.text(sel.doc, [2]int{w.Block, w.Start}, [2]int{w.Block, w.End})
+		}, sel.edgeDir > 0))
 	}
+	sel.turned = true
 	sel.draw(r.rtl)
 	s.show()
-	sel.edge = time.NewTimer(edgeRest)
 	fmt.Printf("selection: turned to document %d page %d, %.0f ms\n", r.doc, r.at, ms(t))
+}
+
+// sentenceEnds are what ends a sentence, Farsi's and Latin scripts', once the quotes and brackets closing it are set
+// aside.
+const (
+	sentenceEnds = ".!?؟…"
+	sentenceTail = "»\"'”’)]）"
+)
+
+// endsSentence says whether a word's text ends a sentence.
+func endsSentence(text string) bool {
+	t := strings.TrimRight(strings.TrimSpace(text), sentenceTail)
+	r, _ := utf8.DecodeLastRuneInString(t)
+	return t != "" && strings.ContainsRune(sentenceEnds, r)
+}
+
+// sentenceEdge is where a selection's end goes on a page just turned to (edgeTurn): going on (forward), the first
+// word that ends a sentence or its paragraph (the last of its block on the page); going back, the first word of the
+// page's last sentence or paragraph. A page with none: its last word going on, its first going back (a sentence
+// longer than the page). text is a word's text.
+func sentenceEdge(page []blitz.Word, text func(blitz.Word) string, forward bool) blitz.Word {
+	ws := slices.Clone(page) // a line's words are in visual order: in the text's order here
+	slices.SortFunc(ws, func(a, b blitz.Word) int {
+		return cmp.Or(cmp.Compare(a.Block, b.Block), cmp.Compare(a.Start, b.Start))
+	})
+	ends := func(i int) bool { // word i ends a sentence or its paragraph (a word after it on the page in another block)
+		return i+1 < len(ws) && ws[i+1].Block != ws[i].Block || endsSentence(text(ws[i]))
+	}
+	if forward {
+		for i := range ws {
+			if ends(i) {
+				return ws[i]
+			}
+		}
+		return ws[len(ws)-1]
+	}
+	for i := len(ws) - 1; i > 0; i-- {
+		if ends(i - 1) {
+			return ws[i]
+		}
+	}
+	return ws[0]
 }
 
 // edgeC is the channel of the wait to turn the page while an end is dragged, nil if none.
@@ -467,7 +543,7 @@ func (s *session) drop() {
 		sel.edge.Stop()
 		sel.edge = nil
 	}
-	sel.edgeDir = 0
+	sel.edgeDir, sel.turned = 0, false
 	if sel.hl >= 0 {
 		old := r.marks.list[sel.hl]
 		if old.From != sel.from || old.To != sel.to {
