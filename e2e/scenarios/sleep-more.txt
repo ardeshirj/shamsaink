@@ -12,7 +12,7 @@ open
 # from the library
 tap page-top                       # the bar and the dock
 expect menu drawn
-tap topbar topbar-start            # back to the library
+tap topbar topbar-close            # back to the library
 expect library: .* shown in
 press power
 expect-in 90 asleep: sleep screen shown

@@ -1,5 +1,9 @@
 {
  "placement": "screen",
  "boxes": {
+  "contents": [332, 1490, 612, 1618],
+  "dock-progress": [40, 1490, 320, 1618],
+  "read-aloud": [916, 1490, 1196, 1618],
+  "text": [624, 1490, 904, 1618]
  }
 }

@@ -5,7 +5,7 @@ import (
 	"shamsainkreader/ui"
 )
 
-// sliderPanel is the Light or the Sound panel under the bar (panellight.go, panelsound.go): which is open, the Sound panel's
+// sliderPanel is the Light panel under the bar or a book's Listen sheet (panellight.go, panelsound.go): which is open, the Sound panel's
 // headphones and Connect, the slider a held finger moves, and what a touch on it does. One for the library and one for
 // a book, so the two answer a touch alike; each draws and refreshes the screen its own way.
 type sliderPanel struct {
@@ -16,6 +16,7 @@ type sliderPanel struct {
 	state  string      // the Sound panel's Connect: "", "connecting" or "failed"
 	slide  string      // the slider a held finger moves ("light", "warmth", "volume"), "" for none
 	volume func(v int) // a book's: the volume set on the sound playing at once; nil in the library
+	bottom int         // where the Listen sheet ends, px from the top: the dock's tabs' top
 }
 
 // openLight makes it the Light panel: false on a device with no light to set.
@@ -37,12 +38,13 @@ func (sp *sliderPanel) openSound() bool {
 	return true
 }
 
-// draw draws the panel as it is now, under the bar (under px from the top).
+// draw draws the panel as it is now: the Light panel under the bar (under px from the top), the Listen sheet over the
+// dock's tabs (bottom).
 func (sp *sliderPanel) draw(under int) *ui.Panel {
 	if sp.kind == "sound" {
-		return sp.rd.drawSound(sp.set, sp.phones, sp.state, under)
+		return sp.rd.drawSound(sp.set, sp.phones, sp.state, sp.bottom)
 	}
-	return sp.rd.drawLight(under)
+	return sp.rd.drawLight(sp.set, under)
 }
 
 // tap answers a touch that started on the panel p, on its button id: redraw says the panel is to be drawn again, clean

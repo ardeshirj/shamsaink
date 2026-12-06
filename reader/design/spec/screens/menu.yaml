@@ -3,12 +3,11 @@ layer: panel
 templates: [library-menu.html]
 buttons: panel
 status: built
-purpose: "A narrow list hanging from the bar's menu button: in the library Settings (in dev mode Developer under it) and Leave to the device's interface, the only way out (the leaving screen after it); in a book Reading settings. Planned (2026-12-06): in the library alone, where it is now; a book has no menu (Reading settings' cleaning goes to the Light panel, light's cleaning)."
-enter: [{gesture: tap, control: topbar-menu, from: topbar}, {gesture: tap, control: topbar-menu, from: library}]
+purpose: "A narrow list hanging from the library bar's menu button: Settings (in dev mode Developer under it) and Leave to the device's interface, the only way out (the leaving screen after it). A book has no menu (2026-12-06: Reading settings' cleaning went to the Light panel)."
+enter: [{gesture: tap, control: topbar-menu, from: library}]
 controls:
-  - {id: settings, component: menu-item, action: replace, to: library-settings, when: "in the library"}
-  - {id: developer, component: menu-item, action: replace, to: library-developer, when: "in the library, in dev mode", requires: [development]}
-  - {id: reading-settings, component: menu-item, action: replace, to: reading-settings, when: "in a book"}
-  - {id: leave, component: menu-item, action: act, does: "leaves to the device's interface", emits: "library: left", when: "in the library", walk: "never: ends the reader"}
+  - {id: settings, component: menu-item, action: replace, to: library-settings}
+  - {id: developer, component: menu-item, action: replace, to: library-developer, when: "in dev mode", requires: [development]}
+  - {id: leave, component: menu-item, action: act, does: "leaves to the device's interface", emits: "library: left", walk: "never: ends the reader"}
 dismiss: tap-outside
-words: [device-settings, reading-settings, leave, developer]
+words: [device-settings, leave, developer]

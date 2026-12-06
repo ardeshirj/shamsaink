@@ -56,7 +56,6 @@ var interfaceWords = map[string]string{
 	"stepper span.v {{.Value}}":                     "a stepper's value, our words or a number",
 	"switch span.name {{.Label}}":                   "a switch's name, our words",
 	"switch span.sub {{.}}":                         "a switch's note, our words",
-	"tabs span.on {{.Label}}":                       "a tab's label, our words",
 	"topbar.html span.time {{.Time}}":               "the clock, a number",
 }
 

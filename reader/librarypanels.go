@@ -23,7 +23,7 @@ func (s *libraryScreen) open(menu bool) {
 	s.setKind(map[bool]string{true: "menu", false: "sort"}[menu])
 	s.setHead()
 	if menu {
-		s.panel = ui.DrawMenu(s.v.TopBarHeight(), "device", rd.fonts, scr.W)
+		s.panel = ui.DrawMenu(s.v.TopBarHeight(), rd.fonts, scr.W)
 	} else {
 		s.panel = ui.DrawLibrarySort(slices.Index(library.Sorts, s.view.SortOf(s.filter)), s.v.HeadHeight(), rd.fonts, scr.W)
 	}
@@ -70,16 +70,6 @@ func (s *libraryScreen) openLight() {
 	}
 }
 
-// openSound opens the Sound panel under the top bar, the headphones filled.
-func (s *libraryScreen) openSound() {
-	if s.sp.openSound() {
-		s.setKind("sound")
-		s.setHead()
-		s.panel = s.sp.draw(s.v.TopBarHeight())
-		s.showOver(s.down(image.Rectangle{}), device.WfREAGL)
-	}
-}
-
 // openBattery shows the battery's level in a box under it, closed by the next tap (the panel's default).
 func (s *libraryScreen) openBattery() {
 	tb := &s.topBar
@@ -99,15 +89,15 @@ func (s *libraryScreen) openShelfName(head string) {
 }
 
 // setKind says what is open over the list: under the bar "menu", "sort", "settings" or "developer" (in the menu's
-// place), "light", "sound", "battery", "shelf-name", "catalogue-menu"; a book's dialog "details", "remove" or
+// place), "light", "battery", "shelf-name", "catalogue-menu"; a book's dialog "details", "remove" or
 // "catalogue"; "" nothing. The bar's and the head's icons follow it (drawn with setHead): ≡ filled with the menu and
-// what took its place, the sort with its panel, the sun, the headphones and the battery with theirs, the catalogue's
+// what took its place, the sort with its panel, the sun and the battery with theirs, the catalogue's
 // name with its choice.
 func (s *libraryScreen) setKind(kind string) {
 	s.kind = kind
 	s.lv.MenuOn = kind == "menu" || kind == "settings" || kind == "developer"
 	s.lv.SortOn = kind == "sort"
-	s.topBar.LightOn, s.topBar.PhonesOn, s.topBar.BatteryOn = kind == "light", kind == "sound", kind == "battery"
+	s.topBar.LightOn, s.topBar.BatteryOn = kind == "light", kind == "battery"
 }
 
 // tapPanel answers a tap (on its button id, "" for none) with something open: the dialog's, else what is open's; a tap
@@ -218,7 +208,7 @@ func (s *libraryScreen) tapOpen(e device.Event, id string) (path string, done, o
 		s.build() // the head drawn with the panel still open
 		s.open(false)
 		s.showAll(device.WfREAGL, false)
-	case (s.kind == "light" || s.kind == "sound") && id != "": // the light, the volume or Connect; the panel stays open
+	case s.kind == "light" && id != "": // the light, the volume or Connect; the panel stays open
 		if redraw, clean := s.sp.tap(s.panel, id, e.Gesture); redraw || clean {
 			old := s.panel.Rect()
 			s.panel = s.sp.draw(s.v.TopBarHeight())

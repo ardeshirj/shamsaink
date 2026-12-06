@@ -44,10 +44,18 @@ func (s *session) layers() *pageLayers {
 // relayer has what goes over the page worked out again, for a highlight made or removed, or the pages drawn again.
 func (s *session) relayer() { s.lay.p = nil }
 
-// compose puts the screen together in rd.over within r: the page shown, then each layer over it, the lowest first.
+// compose puts the screen together in rd.over within r: the page shown, then each layer over it, the lowest first; with
+// the dock at its Contents tab, the contents (with the bar and the tabs) in the page's place, and a panel the bar opened.
 func (s *session) compose(r image.Rectangle) *image.Gray {
 	over, page := s.rd.over, s.shown.img
 	r = r.Intersect(over.Rect)
+	if s.cv != nil {
+		s.cv.Draw(over)
+		if s.list != nil {
+			s.list.Over(over)
+		}
+		return over
+	}
 	for y := r.Min.Y; y < r.Max.Y; y++ {
 		i := y * over.Stride
 		copy(over.Pix[i+r.Min.X:i+r.Max.X], page.Pix[i+r.Min.X:i+r.Max.X])

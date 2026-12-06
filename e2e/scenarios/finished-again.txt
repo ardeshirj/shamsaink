@@ -10,7 +10,7 @@ book fa-basics
 open                               # the last book read, at the fixture's place: document 3 page 0 (open waits for it)
 tap page-top                       # the bar
 expect menu drawn in
-tap topbar topbar-start            # back to the library
+tap topbar topbar-close            # back to the library
 expect library: .* shown in
 hold 225 620                       # the first tile held: its details and actions
 expect library: books/test/fa-basics.epub held: its details
@@ -24,7 +24,7 @@ expect library: books/test/fa-basics.epub finished: starts again
 expect document 0 page 0 shown in
 tap page-top
 expect menu drawn in
-tap topbar topbar-start
+tap topbar topbar-close
 expect library: .* shown in
 tap library filter-reading
 expect library: filter reading, \d+ rows

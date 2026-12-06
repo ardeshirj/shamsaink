@@ -99,9 +99,11 @@ div.set > .sw { grid-column: 2 / 5; justify-self: end; display: flex; }
 span.tb { display: flex; align-items: center; justify-content: center; flex: none; width: 2.2em; height: 2.2em; }
 
 /* Tabs: a row of equal parts over a line, the one shown bold with a thick line under it. */
-div.tabs { display: flex; border-bottom: var(--line) solid var(--ink); margin-bottom: 0.4em; }
-div.tabs span { flex: 1; text-align: center; padding: 0.2em 0 0.25em; border-bottom: 6px solid var(--paper); }
-div.tabs span.on { font-weight: bold; border-bottom-color: var(--ink); }
+div.tabbar { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0.3em; border-top: 2px solid #999; padding-top: 0.4em; }
+div.tabbar .tool { display: flex; flex-direction: column; align-items: center; gap: 0.1em; padding: 0.25em 0; border-radius: var(--radius); }
+div.tabbar .tool.on { background: var(--ink); color: var(--paper); }
+div.tabbar .tool.off { color: #aaa; }
+div.tabbar .l { font-size: 0.8em; }
 
 /* A slider: its name and value on a line, then a minus, the track filled to its share, a plus. */
 div.slider { margin: 0.5em 0; }

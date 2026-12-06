@@ -38,13 +38,15 @@ type session struct {
 	rest  bool       // documents still to paginate
 
 	mn                        *ui.Panel    // the highlight's menu by the words, while open
-	nav, sheet                *ui.Panel    // the dock, or the Text sheet in its place, while open
-	tab                       string       // the sheet's tab: "text" or "page"
+	nav, sheet                *ui.Panel    // the dock's Progress tab, or its Text or Listen tab, each over the tabs, while open
+	tabs                      *ui.Panel    // the dock's tabs, at the bottom while the dock is open
+	dockTab                   string       // the dock's tab shown: "progress", "contents", "text" or "listen"
+	tab                       string       // the Text tab's view: "text" or "page"
 	topBar, list              *ui.Panel    // with them the top bar, and its ≡ list (or the battery's level) while open
 	barShown                  string       // the bar's battery and clock as last drawn (barState)
-	kind                      string       // what the list is: "menu" (≡'s), "level" (the battery's), "light" or "sound"
-	sp                        sliderPanel  // the Light or Sound panel's state, while the list is one (kind "light" or "sound")
-	cv                        *ui.Contents // the table of contents, while shown
+	kind                      string       // what the list is: "level" (the battery's), "light" or "notice"
+	sp                        sliderPanel  // the Light panel's state while the list is it, or the Listen tab's
+	cv                        *ui.Contents // the table of contents, the dock's Contents tab, while shown
 	toc                       []entry
 	backDoc, backAt, backPage int // the place before the last jump, and its page then
 
@@ -262,10 +264,8 @@ func (s *session) input(e device.Event) {
 		s.sleep()
 	case e.Power || e.Clock || e.Sound:
 		s.barChanged()
-		if e.Sound && s.sp.soundEvent(e, s.list != nil && s.kind == "sound") { // the Sound panel, if open, as the headphones are now
-			old := s.list.Rect()
-			s.list = s.sp.draw(s.topBar.Rect().Dy())
-			s.refresh(old.Union(s.list.Rect()), device.WfREAGL)
+		if e.Sound && s.sp.soundEvent(e, s.listening()) { // the Listen tab, if shown, as the headphones are now
+			s.drawListen(device.WfREAGL)
 		}
 	case s.nar != nil:
 		// reading aloud: a touch stops it
@@ -273,17 +273,21 @@ func (s *session) input(e device.Event) {
 		s.drain()
 	case e.Button != 0:
 		s.button(e.Button, e.Held)
-	case s.cv != nil:
-		s.inContents(e.Gesture)
-	case e.Hold != device.NotHeld && s.list != nil && (s.kind == "light" || s.kind == "sound"): // a slider's knob held and moved
+	case e.Hold != device.NotHeld && s.list != nil && s.kind == "light": // a slider's knob held and moved
 		if refresh, wf := s.sp.hold(s.list, e.Gesture); refresh {
 			old := s.list.Rect()
 			s.list = s.sp.draw(s.topBar.Rect().Dy())
 			s.refresh(old.Union(s.list.Rect()), wf)
 		}
+	case s.cv != nil:
+		s.inContents(e.Gesture)
+	case e.Hold != device.NotHeld && s.listening(): // the volume's knob held and moved
+		if refresh, wf := s.sp.hold(s.sheet, e.Gesture); refresh {
+			s.drawListen(wf)
+		}
 	case e.Hold != device.NotHeld:
 		s.held(e.Gesture)
-	case s.mn != nil || s.nav != nil || s.sheet != nil:
+	case s.mn != nil || s.nav != nil || s.sheet != nil || s.list != nil:
 		s.inMenu(e.Gesture)
 	case !e.Swipe && s.tapped(e.Gesture): // a highlight tapped: selected
 	default:
@@ -312,7 +316,7 @@ func (s *session) button(b int, held bool) {
 	case s.mn != nil:
 	default:
 		closing := s.nav != nil || s.sheet != nil || s.list != nil
-		s.nav, s.sheet, s.list = nil, nil, nil
+		s.nav, s.sheet, s.list, s.tabs = nil, nil, nil, nil
 		d, a := s.r.doc, s.r.at
 		s.turn(s.buttonTap(b))
 		if closing && s.r.doc == d && s.r.at == a { // no page to turn to (the book's first or last): the panels closed alone

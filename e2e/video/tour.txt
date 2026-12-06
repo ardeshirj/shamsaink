@@ -19,7 +19,7 @@ tap contents e2                    # A Scandal in Bohemia
 expect went to document
 tap page-top
 expect menu drawn
-tap topbar topbar-start
+tap topbar topbar-close
 expect library: \d+ books, \d+ rows
 wait 1
 tap library filter-all             # the filter's change redraws the list, with no log line
@@ -37,7 +37,7 @@ wait 2.4
 tap page-top
 expect menu drawn
 wait 1.2
-tap topbar topbar-start            # devtest holds the English book's bar as left to right (tap library eN)
+tap topbar topbar-close            # devtest holds the English book's bar as left to right (tap library eN)
 expect library: \d+ books, \d+ rows
 title Your library
 wait 1.4

@@ -1,31 +1,18 @@
-{{/* The dock (reading.go, DrawDock; docs/design/system.html): at the bottom of the page under
-the bar, opened by a tap. The place: the chapter and the page in the book; the chapters before and after as arrows at
-the ends of the progress bar (a tap on it goes anywhere), a tick where each chapter starts; the way back after a jump,
-else the pages left in this part (the share read is the bar's alone, no number); then the tools, always the same three (Listen light and no
-button in a book with no narration). The row of the bar runs in the book's direction
-(it fills from the book's start, its arrows point to the start and the end); the rest in the interface's. The engine
-does not clip text, so DrawDock cuts a long chapter title itself, as DrawTopBar does. Planned (2026-12-06, Named): each
-tool named under its icon, Listen showing the headphones when they are connected. */ -}}
+{{/* The dock's Progress tab (reading.go, DrawDock; docs/design/system.html): over the tabs at the bottom of the page,
+under the bar, opened by a tap. The place: the chapter and the page in the book; the chapters before and after as
+arrows at the ends of the progress bar (a tap on it goes anywhere), a tick where each chapter starts; the way back after
+a jump, else the pages left in this part (the share read is the bar's alone, no number). The row of the bar runs in the
+book's direction (it fills from the book's start, its arrows point to the start and the end); the rest in the
+interface's. The engine does not clip text, so DrawDock cuts a long chapter title itself, as DrawTopBar does. The tools
+under it became the tabs (2026-12-06, dock-tabs.html). */ -}}
 {{template "head" ""}}<style>
 .where { display: flex; align-items: center; justify-content: space-between; gap: 1em; margin: 0.25em 0; }
 .where .t { flex: 1 1 0; min-width: 0; width: 0; white-space: nowrap; }
 .where .n { flex: none; white-space: nowrap; }
 .navrow { display: flex; align-items: center; gap: 0.3em; margin: 0.2em 0 0.6em; }
-.tools { display: flex; justify-content: space-between; margin-top: 0.4em; }
-/* Listen in a book with no narration: there, so the tools never move, but light and not a button (the book lacks narration;
-   the device has sound: a control the device lacks is not drawn at all, see `requires` in the spec) */
-.tools .off { color: #aaa; }
-/* planned (2026-12-06): each tool named under its icon, in three equal columns; Listen's name followed by small
-   headphones while they are connected (the bar's headphones gone) */
-.tools.named { display: grid; grid-template-columns: repeat(3, 1fr); }
-.tools.named .tool { display: flex; flex-direction: column; align-items: center; gap: 0.15em; padding: 0.3em 0; }
-.tools.named .l { font-size: 0.8em; display: flex; align-items: center; gap: 0.3em; }
-.tools.named .l .i { font-size: 0.9em; }
 </style></head><body>
 <div class="where"><span class="t" id="{{id "where-title"}}"><span id="{{id "where-title-text"}}" dir="auto"{{textlang .Chapter}}>{{.Chapter}}</span></span><span class="n">{{.Page}}</span></div>
 <div class="navrow" dir="{{.Dir}}">{{template "iconbutton" ibtn "chapter-prev" "caret-left" false}}{{template "progress" pbar "progress" .Width .Side .Ticks}}{{template "iconbutton" ibtn "chapter-next" "caret-right" false}}</div>
 <div class="where">{{if .Back}}<span class="b" id="{{id "back"}}">{{icon "arrow-counter-clockwise"}} {{.Back}}</span>{{else}}<span class="t">{{.Left}}</span>{{end}}</div>
-{{if .Named}}<div class="tools named"><span class="tool" id="{{id "contents"}}">{{icon "list-bullets"}}<span class="l">{{t "contents"}}</span></span><span class="tool" id="{{id "text"}}">{{icon "text-aa"}}<span class="l">{{t "text"}}</span></span>
-{{- if .Narrated}}<span class="tool" id="{{id "read-aloud"}}">{{icon "play"}}<span class="l">{{t "listen"}}{{if .Phones}} {{icon "headphones"}}{{end}}</span></span>{{else}}<span class="tool off" id="{{id "no-narration"}}">{{icon "play"}}<span class="l">{{t "listen"}}</span></span>{{end}}</div>
-{{- else}}<div class="tools">{{template "iconbutton" ibtn "contents" "list-bullets" false}}{{template "iconbutton" ibtn "text" "text-aa" false}}{{if .Narrated}}{{template "iconbutton" ibtn "read-aloud" "play" false}}{{else}}<span class="off">{{template "iconbutton" ibtn "no-narration" "play" false}}</span>{{end}}</div>{{end}}
+
 </body></html>

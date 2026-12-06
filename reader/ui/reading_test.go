@@ -69,16 +69,16 @@ func TestText(t *testing.T) {
 var textIDs = []string{"tab-text", "tab-page", "size-dec", "size-inc", "lines-dec", "lines-inc", "margin-dec", "margin-inc",
 	"reset"}
 var pageIDs = []string{"tab-text", "tab-page", "dir-", "dir-rtl", "dir-ltr", "reset"}
-var dockIDs = []string{"chapter-prev", "progress", "chapter-next", "back", "contents", "text", "read-aloud"}
+var dockIDs = []string{"chapter-prev", "progress", "chapter-next", "back"}
 
-// The dock has its buttons, found on it, at the bottom of the screen; the way back and Listen only when there are.
+// The dock's Progress tab has its buttons, found on it, at the bottom of the screen; the way back only after a jump.
 func TestDock(t *testing.T) {
 	var fonts *blitz.Fonts
 	if d := os.Getenv("FONTS"); d != "" {
 		fonts = blitz.LoadFonts(d)
 	}
 	const w, h = 1236, 1648
-	p := Progress{Chapter: "a chapter's title", At: 3, Of: 12, Page: 40, Total: 160, Share: 0.25, Back: 7, Ticks: []float64{0.5}, Narrated: true}
+	p := Progress{Chapter: "a chapter's title", At: 3, Of: 12, Page: 40, Total: 160, Share: 0.25, Back: 7, Ticks: []float64{0.5}}
 	dock := DrawDock(p, fonts, w, h)
 	for _, id := range dockIDs {
 		if b, ok := dock.buttons[id]; !ok || b.Empty() {
@@ -89,15 +89,56 @@ func TestDock(t *testing.T) {
 		t.Errorf("dock at %v, want at the bottom of %d", r, h)
 	}
 	// in a right-to-left book the previous chapter's arrow is at the right
-	p.RTL, p.Back, p.Narrated = true, 0, false
+	p.RTL, p.Back = true, 0
 	dock = DrawDock(p, fonts, w, h)
 	if prev, next := dock.buttons["chapter-prev"], dock.buttons["chapter-next"]; prev.Min.X <= next.Min.X {
 		t.Errorf("rtl: previous at %v, next at %v", prev, next)
 	}
-	for _, id := range []string{"back", "read-aloud"} {
-		if _, ok := dock.buttons[id]; ok {
-			t.Errorf("%s on the dock without a jump or a narration", id)
+	if _, ok := dock.buttons["back"]; ok {
+		t.Error("back on the dock without a jump")
+	}
+}
+
+// The dock's tabs: at the bottom of the screen, in the same places left to right in every language, Listen there but
+// not a tab (no-narration) in a book with no narration; stacked under a tab, their buttons found where they are.
+func TestTabs(t *testing.T) {
+	var fonts *blitz.Fonts
+	if d := os.Getenv("FONTS"); d != "" {
+		fonts = blitz.LoadFonts(d)
+	}
+	const w, h = 1236, 1648
+	defer SetLanguage("en")
+	for _, code := range []string{"en", "fa"} {
+		SetLanguage(code)
+		tabs := DrawTabs("progress", true, fonts, w, h)
+		if r := tabs.Rect(); r.Max.Y != h {
+			t.Errorf("%s: tabs at %v, want at the bottom of %d", code, r, h)
 		}
+		x := -1
+		for _, id := range []string{"dock-progress", "contents", "text", "read-aloud"} {
+			b, ok := tabs.buttons[id]
+			if !ok || b.Empty() {
+				t.Fatalf("%s: tab %s not drawn", code, id)
+			}
+			if b.Min.X <= x {
+				t.Errorf("%s: tab %s at %v, not right of the one before", code, id, b)
+			}
+			x = b.Min.X
+		}
+		if _, ok := DrawTabs("progress", false, fonts, w, h).buttons["no-narration"]; !ok {
+			t.Errorf("%s: no no-narration tab in a book with no narration", code)
+		}
+	}
+	tabs := DrawTabs("text", true, fonts, w, h)
+	m := Stack(DrawText(Text{Tab: "text", FontSize: 50, Lines: 1.16, Margin: 60}, fonts, w, tabs.Rect().Min.Y), tabs)
+	if r := m.Rect(); r.Max.Y != h {
+		t.Errorf("stacked at %v, want at the bottom of %d", r, h)
+	}
+	if got, want := m.Box("read-aloud"), tabs.Box("read-aloud"); got != want {
+		t.Errorf("Listen stacked at %v, want %v", got, want)
+	}
+	if b := m.Box("size-inc"); b.Max.Y > tabs.Rect().Min.Y {
+		t.Errorf("Text's size-inc at %v, under the tabs' top %d", b, tabs.Rect().Min.Y)
 	}
 }
 
@@ -107,8 +148,8 @@ func TestLight(t *testing.T) {
 	if d := os.Getenv("FONTS"); d != "" {
 		fonts = blitz.LoadFonts(d)
 	}
-	m := DrawLight(40, 3, 10, false, 160, fonts, 1236)
-	for _, id := range []string{"light-dec", "light", "light-inc", "warmth-dec", "warmth", "warmth-inc", "clean"} {
+	m := DrawLight(Light{Level: 40, Warmth: 3, WarmMax: 10, CleanDark: 5}, 160, fonts, 1236)
+	for _, id := range []string{"light-dec", "light", "light-inc", "warmth-dec", "warmth", "warmth-inc", "clean", "clean-light-dec", "clean-light-inc", "clean-dark-dec", "clean-dark-inc"} {
 		if b, ok := m.buttons[id]; !ok || b.Empty() {
 			t.Errorf("button %s not on the Light panel", id)
 		}

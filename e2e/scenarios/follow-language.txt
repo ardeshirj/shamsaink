@@ -13,7 +13,7 @@ open
 tap page-top                       # the bar and the dock, in Farsi
 expect menu drawn in .*, in fa\)
 snap dock-farsi
-tap topbar topbar-start            # back to the library
+tap topbar topbar-close            # back to the library
 expect library: .* shown in
 tap 1180 84                        # the library's ≡ (library-reading-en's box)
 tap 1076 207                       # its Settings (menu-library-en's box)

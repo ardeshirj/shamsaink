@@ -1,7 +1,7 @@
 {{/* The top bar (topbar.go): the same at the top of the library and over a book. Three columns: the button at the start and
-the title; the time in the middle of the screen, away from the icons; at the end the headphones, the light, the
-battery and the menu. In right to left it mirrors on its own. Planned (2026-12-06, Close): in a book the menu's place
-holds Close (×), the way back to the library, and the start the title alone.
+the title; the time in the middle of the screen, away from the icons; at the end the light, the battery and the
+library's menu, or in a book Close (×), its way back to the library, in the same place (2026-12-06: the end the same on
+both screens; the headphones went to the dock's Listen). In right to left it mirrors on its own.
 In the library the title is a choice instead, Library or Catalogues (Shelf): two segments, an icon each.
 The engine does not clip text, so DrawTopBar cuts a long title itself, with an ellipsis, comparing the boxes of the title
 and of the words in it (not buttons: DrawTopBar drops them from the panel). */ -}}
@@ -29,7 +29,6 @@ div.topbar .end > span:not(.tb), div.topbar .time { font-size: 0.94em; }
 </style></head><body>
 <div class="topbar"><div class="lead">{{if .Start}}{{template "iconbutton" ibtn "topbar-start" .Start false}}{{end}}{{if .Shelves}}<div class="shelf">{{template "segments" reg .Shelves}}</div>{{else}}<div class="title" id="{{id "topbar-title"}}"><span id="{{id "topbar-title-text"}}" dir="auto"{{textlang .Title}}>{{.Title}}</span></div>{{end}}</div>
 <span class="time">{{.Time}}</span><span class="end">
-{{- if .Phones}}{{template "iconbutton" ibtn "topbar-phones" "headphones" .PhonesOn}}{{end -}}
 {{template "iconbutton" ibtn "topbar-light" "sun" .LightOn -}}
 {{- if ge .Battery 0}}<span class="batt{{if .BatteryOn}} on{{end}}" id="{{id "topbar-battery"}}"><span class="i">{{icon .BatteryIcon}}</span></span>{{end -}}
 {{- if .Menu}}{{template "iconbutton" ibtn "topbar-menu" "list" .MenuOn}}{{end -}}

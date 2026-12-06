@@ -1,13 +1,18 @@
 name: text
 layer: dock
-templates: [text.html]
+templates: [text.html, dock-tabs.html]
 buttons: panel
 status: built
-purpose: The text's size, line spacing and margins, and the page turns' direction, with the page showing between the bar and the sheet.
+purpose: "The dock's Text tab: the text's size, line spacing and margins, and the page turns' direction, two views chosen by segments at its top (not tabs, so never two rows of tabs), with the page showing between the bar and the dock so a change is seen as it is made."
 enter: [{gesture: tap, control: text, from: dock}]
 controls:
-  - {id: tab-text, component: tabs, action: act, does: shows the Text tab}
-  - {id: tab-page, component: tabs, action: act, does: shows the Page tab}
+  - {id: dock-progress, component: tabs, action: goto, to: dock}
+  - {id: contents, component: tabs, action: goto, to: contents}
+  - {id: text, component: tabs, action: act, does: "this tab, already shown: nothing", walk: "never: the tab already shown"}
+  - {id: read-aloud, component: tabs, action: goto, does: "the Listen tab (where the device has no player of ours yet, the notice)", when: "the book is narrated", to: sound, walk: "never: on the simulator and the Kindle the notice; the tab's Play needs headphones (scenarios/readalong-granularity.txt)"}
+  - {id: no-narration, component: tabs, action: act, does: "Listen drawn light in a book with no narration; a tap says so (the notice)", when: "the book is not narrated", emits: "notice: listen-no-narration", walk: "never: the walks press by the kept renders, and walk-fa's book is narrated (its Listen is where this one is drawn); tried on the Kobo 2026-12-03"}
+  - {id: tab-text, component: segments, action: act, does: shows the Text view}
+  - {id: tab-page, component: segments, action: act, does: shows the Page view}
   - {id: size, component: stepper, action: act, does: "text size, smaller or larger", when: "Text tab", emits: "size-(inc|dec): text", press: size-inc, undo: size-dec}
   - {id: lines, component: stepper, action: act, does: "line spacing", when: "Text tab", emits: "lines-(inc|dec): text", press: lines-inc, undo: lines-dec}
   - {id: margin, component: stepper, action: act, does: "margins", when: "Text tab", emits: "margin-(inc|dec): text", press: margin-inc, undo: margin-dec}

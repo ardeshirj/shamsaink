@@ -13,18 +13,17 @@ import (
 
 // The bar: the same at the top of the library and over a book (docs/design/system.html).
 type TopBar struct {
-	Start             string // the icon at the start, its button "topbar-start": "arrow-left" (back to the library); "" for none (the library: search, its magnifying-glass, comes with a keyboard)
-	Title             string
-	Time              string // "03:04" (12 hours, with its leading zero now that it stands apart in the middle), drawn in the interface's digits; "" hides it
-	Phones            bool   // the device has Bluetooth sound: the headphones' button "topbar-phones", opening the Sound panel
-	PhonesOn, LightOn bool   // the panel each opens is open: drawn filled
-	MenuOn            bool   // the same for the menu button
-	BatteryOn         bool   // the same for the battery: its level box is open, the battery drawn inverted
-	Charging, Full    bool   // on the charger: the charging glyph, charging or full
-	Battery           int    // percent, drawn as a box filled to it (its button "topbar-battery" shows the number: DrawBattery); < 0 hides it
-	Menu              bool   // the menu's button "topbar-menu" at the end (the library)
-	// planned (2026-12-06, not used by the reader yet): a book's way back to the library, "topbar-close" (×) at the end in
-	// the menu's place, so the bar is the same on both screens; no "topbar-start" then
+	Start          string // the icon at the start, its button "topbar-start" ("" for none): a screen's way back (the catalogues')
+	Title          string
+	Time           string // "03:04" (12 hours, with its leading zero now that it stands apart in the middle), drawn in the interface's digits; "" hides it
+	LightOn        bool   // the Light panel is open: the sun drawn filled
+	MenuOn         bool   // the same for the menu button
+	BatteryOn      bool   // the same for the battery: its level box is open, the battery drawn inverted
+	Charging, Full bool   // on the charger: the charging glyph, charging or full
+	Battery        int    // percent, drawn as a box filled to it (its button "topbar-battery" shows the number: DrawBattery); < 0 hides it
+	Menu           bool   // the menu's button "topbar-menu" at the end (the library)
+	// a book's way back to the library (2026-12-06): "topbar-close" (×) at the end, in the place the library's menu has,
+	// so the bar is the same on both screens and its corner the way between them (the headphones went to the dock's Listen)
 	Close bool
 	Shelf string // the library's bar: in place of the title, the choice of Library and Catalogues, this one chosen ("library", "catalogues"); "" for the title
 }
@@ -67,8 +66,8 @@ var Shelves = []string{"library", "catalogues"}
 // filters, too heavy; bare icons left which side is shown to a filled icon alone).
 var ShelfIcons = map[string]string{"library": "books", "catalogues": "cloud-arrow-down"}
 
-// DrawTopBar draws the bar as a panel at the top of the screen, w px wide. Its buttons are bar-start, bar-phones (if
-// there are headphones), bar-light, which is always there, and bar-menu (if the bar has the menu).
+// DrawTopBar draws the bar as a panel at the top of the screen, w px wide. Its buttons are topbar-start (if it
+// has one), topbar-light, which is always there, topbar-battery, and topbar-menu or topbar-close.
 func DrawTopBar(b TopBar, fonts *blitz.Fonts, w int) *Panel {
 	d := topBarData{TopBar: b, Dir: dirOf(RTL())} // the interface's language mirrors the bar (Farsi; English never)
 	if b.Shelf != "" {

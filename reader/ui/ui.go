@@ -128,6 +128,7 @@ type button struct {
 	Count     string // shown after the label, smaller (segments)
 	Dir       string // the label's own direction, "" for the page's (segments)
 	Sub       string // a grey line under the label: what a setting does (switch)
+	Off       bool   // drawn light: there, but what it does is not in this book (a tab's Listen with no narration)
 }
 
 // A slider: its name and value, its track (the id a tap on it gives, filled to Share per cent) between the buttons for
@@ -237,6 +238,9 @@ func uiFuncs(ids *[]string) template.FuncMap {
 			return b
 		},
 		"list": func(bs ...button) []button { return bs },
+		"tab": func(id, icon, label string, on, off bool) button { // a tab: its icon over its name
+			return button{ID: add(id), Icon: icon, Label: label, On: on, Off: off}
+		},
 		"reg": func(bs []button) []button { // buttons made by the program: their ids registered
 			for _, b := range bs {
 				add(b.ID)

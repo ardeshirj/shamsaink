@@ -99,8 +99,8 @@ func (rd *reader) choose(t time.Time, splash *ui.Opening) (string, error) {
 	s.sp = sliderPanel{rd: rd, set: s.set}
 	// the library is always in English; a book's language applies inside the book (lang.go)
 	ui.SetLanguage("en")
-	phonesSeen := rd.phonesNow(s.set)
-	s.topBar = ui.TopBar{Time: shownNow().Format("03:04"), Phones: phonesSeen.On, Battery: rd.dev.Battery(), Charging: rd.dev.Charging(), Full: rd.dev.Full(), Menu: true}
+	rd.phonesNow(s.set) // the pair connected, remembered for Connect (the bar's headphones went to a book's Listen)
+	s.topBar = ui.TopBar{Time: shownNow().Format("03:04"), Battery: rd.dev.Battery(), Charging: rd.dev.Charging(), Full: rd.dev.Full(), Menu: true}
 	s.cat = rd.catalogues(s.view.Catalogue)
 	defer func() {
 		if s.shelf == "catalogues" {
@@ -163,10 +163,8 @@ func (rd *reader) choose(t time.Time, splash *ui.Opening) (string, error) {
 		}
 		if e.Power || e.Clock || e.Sound { // a charger plugged or unplugged, a new minute, the headphones changed
 			s.headChanged()
-			if e.Sound && s.sp.soundEvent(e, s.kind == "sound" && s.dialog == "") { // the Sound panel, if open, as the headphones are now
-				old := s.panel.Rect()
-				s.panel = s.sp.draw(s.v.TopBarHeight())
-				s.showOver(s.down(old), device.WfREAGL)
+			if e.Sound {
+				soundEnded(e) // logged
 			}
 			continue
 		}
@@ -196,7 +194,7 @@ func (s *libraryScreen) input(e device.Event) (path string, done bool) {
 		if s.panel == nil && !e.Held {
 			s.turn(e.Button)
 		}
-	case e.Hold != device.NotHeld && (s.kind == "light" || s.kind == "sound") && s.dialog == "": // a slider's knob held and moved
+	case e.Hold != device.NotHeld && s.kind == "light" && s.dialog == "": // a slider's knob held and moved
 		if refresh, wf := s.sp.hold(s.panel, e.Gesture); refresh {
 			old := s.panel.Rect()
 			s.panel = s.sp.draw(v.TopBarHeight())
@@ -217,8 +215,6 @@ func (s *libraryScreen) input(e device.Event) (path string, done bool) {
 		s.turn(map[bool]int{true: 1, false: -1}[forward])
 	case head == "topbar-light":
 		s.openLight()
-	case head == "topbar-phones":
-		s.openSound()
 	case head == "topbar-battery":
 		s.openBattery()
 	case head == "shelf-"+s.shelf:
@@ -352,17 +348,16 @@ func (s *libraryScreen) keep() {
 	}
 }
 
-// headChanged draws the header again, and refreshes only it, if its battery, clock or headphones changed (a charger, a
-// new minute, a wake, headphones connected or gone).
+// headChanged draws the header again, and refreshes only it, if its battery or clock changed (a charger, a new minute,
+// a wake).
 func (s *libraryScreen) headChanged() {
 	rd := s.rd
-	p := rd.phonesNow(s.set)
-	now := ui.TopBar{Time: shownNow().Format("03:04"), Phones: p.On, Battery: rd.dev.Battery(), Charging: rd.dev.Charging(), Full: rd.dev.Full()}
+	now := ui.TopBar{Time: shownNow().Format("03:04"), Battery: rd.dev.Battery(), Charging: rd.dev.Charging(), Full: rd.dev.Full()}
 	tb := &s.topBar
-	if now.Time == tb.Time && now.Phones == tb.Phones && now.Battery == tb.Battery && now.Charging == tb.Charging && now.Full == tb.Full {
+	if now.Time == tb.Time && now.Battery == tb.Battery && now.Charging == tb.Charging && now.Full == tb.Full {
 		return
 	}
-	tb.Time, tb.Phones, tb.Battery, tb.Charging, tb.Full = now.Time, now.Phones, now.Battery, now.Charging, now.Full
+	tb.Time, tb.Battery, tb.Charging, tb.Full = now.Time, now.Battery, now.Charging, now.Full
 	s.setHead()
 	s.showOver(image.Rect(0, 0, s.scr.W, s.v.TopBarHeight()), device.WfREAGL)
 }

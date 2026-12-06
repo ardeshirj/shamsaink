@@ -2,6 +2,10 @@
  "placement": "screen",
  "boxes": {
   "clean": [522, 636, 900, 708],
+  "clean-dark-dec": [547, 918, 621, 990],
+  "clean-dark-inc": [50, 918, 126, 990],
+  "clean-light-dec": [547, 822, 621, 894],
+  "clean-light-inc": [50, 822, 126, 894],
   "dark": [919, 636, 1224, 708],
   "light": [174, 316, 1090, 346],
   "light-dec": [1114, 294, 1224, 368],

@@ -36,9 +36,11 @@ direction of its own. */}}
 in right to left. */}}
 {{define "iconbutton"}}<span class="tb" id="{{.ID}}"><span class="i{{if .On}} on{{end}}{{if .Flip}} flip{{end}}">{{.Glyph}}</span></span>{{end}}
 
-{{/* Tabs over a panel: each a button (from pick, gathered by list), the one shown bold and underlined, a line under them
-all. */}}
-{{define "tabs"}}<div class="tabs">{{range .}}<span class="{{if .On}}on{{end}}" id="{{.ID}}">{{.Label}}</span>{{end}}</div>{{end}}
+{{/* Tabs under the parts of one place (the dock's, 2026-12-06): each a button (from tab, gathered by list), its icon over
+its name, in equal columns under a grey hairline; the one shown inverted, so it reads at a glance and not by colour alone
+(WCAG 1.4.1); one drawn light when it is there but not for this book (Off). In the same places in every language, their
+names alone changing. */}}
+{{define "tabs"}}<div class="tabbar" dir="ltr">{{range .}}<span class="tool{{if .On}} on{{end}}{{if .Off}} off{{end}}" id="{{.ID}}">{{icon .Icon}}<span class="l" dir="auto">{{.Label}}</span></span>{{end}}</div>{{end}}
 
 {{/* A slider (from slide): its name and value on a line, then the button for less (an icon), a track filled to its
 share with a round knob at the fill's end (the track's own id: a tap on it sets the value there, Panel.ShareAt), and the button for more (an icon; with

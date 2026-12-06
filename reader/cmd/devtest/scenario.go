@@ -285,7 +285,7 @@ func (p *player) step(a []string) (string, error) {
 		if !p.b.open() {
 			return "", fmt.Errorf("the bar and the dock did not come")
 		}
-		if err := d.tap(p.b.bar, "topbar-start"); err != nil {
+		if err := d.tap(p.b.bar, "topbar-close"); err != nil {
 			return "", err
 		}
 		if d.book != "" { // a book opened by name has no library to go back to: the reader ends

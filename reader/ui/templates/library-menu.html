@@ -1,7 +1,7 @@
 {{/* The library's menu (library.go): a narrow list hanging from the bar's menu button, at the bar's end, an entry a
 row with its icon: Settings in the library (opens its panel, DrawLibrarySettings), and in dev mode Developer under it
 (DrawDeveloper) and leaving to the device's interface, the only way out (2026-11-12: one way to leave, the leaving
-screen's); Reading settings in a book (DrawReadingSettings). The whole row is the button; the last entry (Leave) is set
+screen's). A book has no menu (2026-12-06). The whole row is the button; the last entry (Leave) is set
 apart by an ink line. Settings and About come as rows above it. DrawMenu crops the page to the list's box. Its rows are the menuitem component. */ -}}
 {{template "head" .Dir}}</head><body>
-<ul class="menu end hang" id="menu-list">{{if eq .Which "device"}}{{template "menuitem" mi "settings" "gear" (t "device-settings")}}{{if .Dev}}{{template "menuitem" mi "developer" "flask" (t "developer")}}{{end}}{{template "menuitem" apart (mi "leave" "sign-out" (t "leave"))}}{{else if eq .Which "reading"}}{{template "menuitem" mi "reading-settings" "gear" (t "reading-settings")}}{{end}}</ul></body></html>
+<ul class="menu end hang" id="menu-list">{{template "menuitem" mi "settings" "gear" (t "device-settings")}}{{if .Dev}}{{template "menuitem" mi "developer" "flask" (t "developer")}}{{end}}{{template "menuitem" apart (mi "leave" "sign-out" (t "leave"))}}</ul></body></html>

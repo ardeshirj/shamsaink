@@ -47,3 +47,4 @@ caret-down e136
 books e758
 cloud-arrow-down e1ac
 funnel e266
+book-open e0e6

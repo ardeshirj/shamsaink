@@ -54,7 +54,7 @@ func TestPanels(t *testing.T) {
 	}
 	for _, code := range []string{"en", "fa"} { // the Light panel under the bar
 		SetLanguage(code)
-		save("light-"+code, DrawLight(40, 7, 10, false, 160, fonts, w).img)
+		save("light-"+code, DrawLight(Light{Level: 40, Warmth: 7, WarmMax: 10, CleanDark: 5}, 160, fonts, w).img)
 	}
 	SetLanguage("en")
 	// the battery's level under the battery, in both languages: its edge under the battery's
@@ -117,7 +117,7 @@ func TestPanels(t *testing.T) {
 		lib := NewLibrary(books, ".adds/shamsaink/books", LibraryHead(topBar, v, fonts, w), fonts, w, h)
 		img := image.NewGray(image.Rect(0, 0, w, h))
 		lib.Draw(img)
-		p, under := DrawMenu(lib.TopBarHeight(), "device", fonts, w), lib.TopBarHeight()
+		p, under := DrawMenu(lib.TopBarHeight(), fonts, w), lib.TopBarHeight()
 		if v.SortOn {
 			under = lib.HeadHeight()
 			p = DrawLibrarySort(1, under, fonts, w)
@@ -191,7 +191,7 @@ func TestPanels(t *testing.T) {
 			}
 			img := image.NewGray(image.Rect(0, 0, w, h))
 			lib.Draw(img)
-			m := DrawMenu(lib.TopBarHeight(), "device", fonts, w)
+			m := DrawMenu(lib.TopBarHeight(), fonts, w)
 			m.Over(img)
 			save("library-menu-"+code, img)
 			save("library-menu-"+code+"-panel", m.img)
@@ -205,33 +205,21 @@ func TestPanels(t *testing.T) {
 			}
 			lib.Close()
 		}
-		// a book's menu, in the book's language: Reading settings above Leave, no Settings
-		bm := DrawMenu(160, "reading", fonts, w)
-		if _, ok := bm.buttons["settings"]; ok {
-			t.Errorf("%s: a book's menu has Settings", code)
-		}
-		if _, ok := bm.buttons["reading-settings"]; !ok {
-			t.Errorf("%s: a book's menu has no Reading settings", code)
-		}
-		if _, ok := bm.buttons["leave"]; !ok {
-			t.Errorf("%s: a book's menu has no Leave", code)
-		}
-		save("lang-"+code+"-book-menu", bm.img)
 		for _, n := range []int{5, 100} {
-			save(fmt.Sprintf("lang-%s-topbar-library%d", code, n), DrawTopBar(TopBar{Start: "arrow-left", Title: "Title", Time: "20:48", Phones: true, Battery: n, Menu: true}, fonts, w).img)
+			save(fmt.Sprintf("lang-%s-topbar-library%d", code, n), DrawTopBar(TopBar{Title: "Title", Time: "20:48", Battery: n, Menu: true}, fonts, w).img)
 		}
 		for _, tab := range []string{"text", "page"} {
 			save("lang-"+code+"-"+tab, DrawText(Text{Tab: tab, FontSize: 50, LineHeight: 0, Lines: 1.16, Margin: 60}, fonts, w, h).img)
 		}
 		save("lang-"+code+"-highlight-menu", DrawHighlightMenu(false, true, fonts, w).img)
-		cv := NewContents([]Entry{{Title: "Chapter one"}, {Title: "باران از صبح", Depth: 1}, {Title: "Mixed: کتاب Book"}}, 1, RTL(), fonts, w, h)
+		cv := NewContents([]Entry{{Title: "Chapter one"}, {Title: "باران از صبح", Depth: 1}, {Title: "Mixed: کتاب Book"}}, 1, RTL(), bookBar(fonts, w), DrawTabs("contents", true, fonts, w, h), fonts, w, h)
 		img := image.NewGray(image.Rect(0, 0, w, h))
 		cv.Draw(img)
 		save("lang-"+code+"-contents", img)
 		cv.Close()
 		// a Farsi book's contents, in either language: its entries right to left, in Vazirmatn
 		cv = NewContents([]Entry{{Title: "دیباچه"}, {Title: "بخش یکم: مرده‌خورها"}, {Title: "باران از صبح", Depth: 1}, {Title: "کوچهٔ خالی", Depth: 1},
-			{Title: "بخش دوم: سفر به ماه"}}, 2, true, fonts, w, h)
+			{Title: "بخش دوم: سفر به ماه"}}, 2, true, bookBar(fonts, w), DrawTabs("contents", true, fonts, w, h), fonts, w, h)
 		img = image.NewGray(image.Rect(0, 0, w, h))
 		cv.Draw(img)
 		save("lang-"+code+"-contents-farsi-book", img)
@@ -253,7 +241,7 @@ func TestPanels(t *testing.T) {
 		for _, back := range []int{0, 7} {
 			for _, share := range []float64{0, 0.25, 1} {
 				p := Progress{Chapter: "Tom & Jerry <the first> chapter", At: 3, Of: 12, Page: 40, Total: 300, Share: share, Back: back,
-					Ticks: ticks, RTL: rtl, Narrated: back == 0}
+					Ticks: ticks, RTL: rtl}
 				save(fmt.Sprintf("dock-rtl%v-back%d-share%g", rtl, back, share), DrawDock(p, fonts, w, h).img)
 			}
 		}
@@ -263,7 +251,7 @@ func TestPanels(t *testing.T) {
 		p := Progress{Chapter: long + " and longer still, a chapter's title", At: at, Of: 12, Page: 40, Share: 0.4, Ticks: ticks}
 		save(fmt.Sprintf("dock-long-at%d", at), DrawDock(p, fonts, w, h).img)
 	}
-	book := TopBar{Start: "arrow-left", Title: long, Time: "20:48", Phones: true, LightOn: true, Battery: 82}
+	book := TopBar{Title: long, Time: "20:48", LightOn: true, Battery: 82, Close: true}
 	save("topbar-library", DrawTopBar(TopBar{Title: "Library", Time: "20:48", Battery: 82, Menu: true}, fonts, w).img)
 	save("topbar-book-ltr", DrawTopBar(book, fonts, w).img)
 	rtl := book // a Farsi book's bar: the interface in Farsi, mirrored (English never is)
@@ -275,7 +263,7 @@ func TestPanels(t *testing.T) {
 	SetLanguage("en")
 	for _, n := range []int{5, 100} {
 		b := book
-		b.Battery, b.PhonesOn = n, true
+		b.Battery, b.BatteryOn = n, true
 		save(fmt.Sprintf("topbar-battery%d", n), DrawTopBar(b, fonts, w).img)
 	}
 	var es []Entry
@@ -287,7 +275,7 @@ func TestPanels(t *testing.T) {
 	es[5].Title = ""
 	es[6].Title = "a > b"
 	for _, rtl := range []bool{true, false} {
-		v := NewContents(es, 7, rtl, fonts, w, h)
+		v := NewContents(es, 7, rtl, bookBar(fonts, w), DrawTabs("contents", true, fonts, w, h), fonts, w, h)
 		if v.Pages() < 2 {
 			t.Errorf("contents: %d pages, want at least 2", v.Pages())
 		}
@@ -325,8 +313,7 @@ func testList(rtl bool, es []Entry, fonts *blitz.Fonts, w, h int) *List {
 		html += fmt.Sprintf(`<p id="e%d">%s</p>`, i, e.Title)
 	}
 	html += `</body></html>`
-	headHTML, headIDs := render("contents-head.html", nil)
-	return NewList(drawPanel(headHTML, headIDs, fonts, w, 300), html, len(es), -1, true, rtl, fonts, w, h)
+	return NewList(bookBar(fonts, w), html, len(es), -1, true, rtl, fonts, w, h)
 }
 
 // The pager's buttons are found at their centres, and the rows of page 1 are still found under the header.
@@ -383,20 +370,20 @@ func TestPanelEdges(t *testing.T) {
 		fonts = blitz.LoadFonts(d)
 	}
 	const w, h = 1236, 1648
-	p := Progress{Chapter: "A chapter", At: 3, Of: 12, Page: 40, Total: 300, Share: 0.25, Back: 7, Ticks: []float64{0.3}, Narrated: true}
-	v := NewContents([]Entry{{Title: "One"}, {Title: "Two"}}, 0, false, fonts, w, h)
+	p := Progress{Chapter: "A chapter", At: 3, Of: 12, Page: 40, Total: 300, Share: 0.25, Back: 7, Ticks: []float64{0.3}}
+	v := NewContents([]Entry{{Title: "One"}, {Title: "Two"}}, 0, false, bookBar(fonts, w), DrawTabs("contents", true, fonts, w, h), fonts, w, h)
 	defer v.Close()
-	topBar := DrawTopBar(TopBar{Start: "arrow-left", Title: "Title", Time: "20:48", Phones: true, Battery: 50, Menu: true}, fonts, w)
+	topBar := DrawTopBar(TopBar{Title: "Title", Time: "20:48", Battery: 50, Close: true}, fonts, w)
 	for name, m := range map[string]*Panel{"text": DrawText(Text{Tab: "text", FontSize: 50, Lines: 1.16, Margin: 60}, fonts, w, h),
 		"text-page": DrawText(Text{Tab: "page", FontSize: 50, Lines: 1.16, Margin: 60}, fonts, w, h),
-		"light":     DrawLight(40, 3, 10, false, 160, fonts, w), "light-fa": func() *Panel {
+		"light":     DrawLight(Light{Level: 40, Warmth: 3, WarmMax: 10, CleanDark: 5}, 160, fonts, w), "light-fa": func() *Panel {
 			SetLanguage("fa")
 			defer SetLanguage("en")
-			return DrawLight(40, 3, 10, false, 160, fonts, w)
+			return DrawLight(Light{Level: 40, Warmth: 3, WarmMax: 10, CleanDark: 5}, 160, fonts, w)
 		}(),
-		"highlight-menu": DrawHighlightMenu(false, true, fonts, w), "dock": DrawDock(p, fonts, w, h), "contents": v.head, "topbar": topBar,
-		"library-head": LibraryHead(TopBar{Time: "20:48", Battery: 50, Menu: true}, LibraryView{Counts: [4]int{1, 2, 3, 6}, SortOn: true}, fonts, w),
-		"library-menu": DrawMenu(160, "device", fonts, w), "book-menu": DrawMenu(160, "reading", fonts, w),
+		"highlight-menu": DrawHighlightMenu(false, true, fonts, w), "dock": DrawDock(p, fonts, w, h), "tabs": DrawTabs("progress", true, fonts, w, h), "contents": v.head, "topbar": topBar,
+		"library-head":        LibraryHead(TopBar{Time: "20:48", Battery: 50, Menu: true}, LibraryView{Counts: [4]int{1, 2, 3, 6}, SortOn: true}, fonts, w),
+		"library-menu":        DrawMenu(160, fonts, w),
 		"library-sort":        DrawLibrarySort(0, 320, fonts, w),
 		"library-book-remove": DrawBookRemove("A title", false, 1, fonts, w)} {
 		for id, r := range m.buttons {
@@ -432,8 +419,8 @@ func TestPanelEdges(t *testing.T) {
 var listRows = map[string]string{"highlight-menu": "hl-listen"}
 
 // The buttons that are an icon alone (no border), besides the bar's.
-var iconButtons = map[string]bool{"list-sort": true, "contents-close": true, "chapter-prev": true, "chapter-next": true, "contents": true, "text": true,
-	"read-aloud": true}
+var iconButtons = map[string]bool{"list-sort": true, "chapter-prev": true, "chapter-next": true, "dock-progress": true, "contents": true,
+	"text": true, "read-aloud": true}
 
 func abs(n int) int { return max(n, -n) }
 
@@ -446,7 +433,7 @@ func TestBoxCornersShowThePage(t *testing.T) {
 	}
 	const w, h = 1236, 1648
 	for name, m := range map[string]*Panel{"notice": DrawNotice("close", "", fonts, w),
-		"library-book-remove": DrawBookRemove("A title", false, 1, fonts, w), "library-menu": DrawMenu(160, "device", fonts, w)} {
+		"library-book-remove": DrawBookRemove("A title", false, 1, fonts, w), "library-menu": DrawMenu(160, fonts, w)} {
 		page := image.NewGray(image.Rect(0, 0, w, h))
 		m.Over(page) // all ink: what was under the panel
 		r := m.Rect()

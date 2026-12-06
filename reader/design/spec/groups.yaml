@@ -6,6 +6,6 @@ groups:
   - {name: "Library", screens: [library, library-sort, library-book-details, library-book-remove, catalogue, catalogue-menu, catalogue-filters, catalogue-book, shelf-name]}
   - {name: "Reading", screens: [reading, dock, contents, text, highlight-menu]}
   - {name: "The bar", screens: [topbar, menu, light, sound, battery]}
-  - {name: "Settings", screens: [library-settings, reading-settings, library-developer]}
+  - {name: "Settings", screens: [library-settings, library-developer]}
   - {name: "Wi-Fi and updates", screens: [wifi-ask, update-available, update-progress]}
   - {name: "Notices", screens: [notice]}

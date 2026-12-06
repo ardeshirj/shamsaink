@@ -9,8 +9,9 @@ import (
 	"shamsainkreader/ui"
 )
 
-// The Sound panel (ui.DrawSound), opened by the bar's headphones (there on a device with Bluetooth sound, the same
-// connected or not: the panel says which) in the library and in a book. Connected: the narration's volume by 10, or where its track
+// The Listen sheet (ui.DrawSound), opened by the dock's Listen in a book, in the dock's place (2026-12-06: before, the
+// Sound panel, opened by the bar's headphones in the library and in a book). Connected: Play (the narration from the
+// page shown), the narration's volume by 10, or where its track
 // is tapped or its knob dragged to; kept per pair of headphones (settings' volume, by Bluetooth address) and applied as
 // a gain on our own sound (sink.setVolume), as the headphones' own volume cannot be set from the Kobo. Not connected:
 // Connect, for the pair used last (settings' last_headphones; else a paired pair), in the background
@@ -39,9 +40,9 @@ func (rd *reader) phonesNow(set *settings) device.Phones {
 	return p
 }
 
-// drawSound draws the Sound panel under the bar (under px from the top) for the headphones at addr (connected: the
-// volume kept for them), or, with none, Connect in state ("", "connecting", "failed").
-func (rd *reader) drawSound(set *settings, addr, state string, under int) *ui.Panel {
+// drawSound draws the Listen sheet ending h px from the top of the screen (over the dock's tabs) for the headphones at addr (connected: the volume kept for
+// them), or, with none, Connect in state ("", "connecting", "failed").
+func (rd *reader) drawSound(set *settings, addr, state string, h int) *ui.Panel {
 	s := ui.Sound{Connected: addr != "", Volume: set.volumeFor(addr), State: state}
 	if !s.Connected {
 		s.Paired = rd.pairToConnect(set) != ""
@@ -49,7 +50,7 @@ func (rd *reader) drawSound(set *settings, addr, state string, under int) *ui.Pa
 			s.State = "connecting"
 		}
 	}
-	return ui.DrawSound(s, under, rd.fonts, rd.dev.Screen.W)
+	return ui.DrawSound(s, rd.fonts, rd.dev.Screen.W, h)
 }
 
 // pairToConnect is the pair Connect connects: the one connected last, else a paired pair seen, "" for none.

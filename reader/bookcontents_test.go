@@ -73,7 +73,8 @@ func TestContents(t *testing.T) {
 		png.Encode(f, img)
 	}
 	r.seek(toc[visited[len(visited)/2]].doc, 0)
-	v := ui.NewContents(uiEntries(toc), r.chapter(toc), r.rtl, fonts, w, h)
+	v := ui.NewContents(uiEntries(toc), r.chapter(toc), r.rtl, ui.DrawTopBar(ui.TopBar{Title: "a book", Time: "20:48", Close: true, Battery: 82}, fonts, w),
+		ui.DrawTabs("contents", true, fonts, w, h), fonts, w, h)
 	defer v.Close()
 	img := image.NewGray(image.Rect(0, 0, w, h))
 	v.Draw(img)

@@ -1,11 +1,12 @@
-{{/* The Text sheet (reading.go, DrawText; docs/design/system.html): in the dock's place at the bottom,
-the bar staying on top, the page showing between them so a change is seen as it is made. Two tabs: Text (its size,
-the line spacing, the margins) and Page (the page turns' direction for this book); under them Reset, with its icon.
-A tap on the page closes the sheet (docs/design/system.html: panels close to the page). */ -}}
+{{/* The dock's Text tab (reading.go, DrawText; docs/design/system.html): over the dock's tabs at the bottom,
+the bar staying on top, the page showing between them so a change is seen as it is made. Two views chosen by segments
+at its top, not tabs, so it never shows two rows of tabs (2026-12-06): Text (its size, the line spacing, the margins)
+and Page (the page turns' direction for this book); under them Reset, with its icon. A tap on the page closes the dock
+(docs/design/system.html: panels close to the page). */ -}}
 {{template "head" ""}}<style>
 .apart { justify-content: space-between; margin-top: 0.6em; }
 </style></head><body>
-{{template "tabs" list (pick "tab-text" (t "text") (eq .Tab "text")) (pick "tab-page" (t "page-tab") (eq .Tab "page"))}}
+{{template "segments" list (pick "tab-text" (t "text") (eq .Tab "text")) (pick "tab-page" (t "page-tab") (eq .Tab "page"))}}
 {{if eq .Tab "page"}}<p>{{t "page-turns-book"}}</p>
 {{template "segments" list (pick "dir-" (t "dir-book") (eq .Dir "")) (pick "dir-rtl" (t "dir-rtl") (eq .Dir "rtl")) (pick "dir-ltr" (t "dir-ltr") (eq .Dir "ltr"))}}
 {{else}}<div class="set">{{template "stepper" step (t "text-size") "size" .Size}}{{template "stepper" step .LinesName "lines" .Lines}}{{template "stepper" step (t "margins") "margin" .Margin}}</div>

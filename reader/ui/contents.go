@@ -12,7 +12,8 @@ type Entry struct {
 	Depth int
 }
 
-// The table of contents as shown: a header with a way back, and the list under it (a List: laid out and paginated by
+// The table of contents as shown, the dock's Contents tab (2026-12-06; before, a screen of its own with a way back):
+// the bar over it, the dock's tabs under it, and the list between them (a List: laid out and paginated by
 // the engine, right to left for a right-to-left book, each entry's page and box on it), without a pager.
 type Contents struct{ *List }
 
@@ -27,8 +28,9 @@ type contentsData struct {
 	Entries []contentsEntry
 }
 
-// NewContents lays out the table of contents es, entry cur (-1: none) marked and its page shown first.
-func NewContents(es []Entry, cur int, rtl bool, fonts *blitz.Fonts, w, h int) *Contents {
+// NewContents lays out the table of contents es between the bar head and the dock's tabs foot (DrawTabs), entry cur
+// (-1: none) marked and its page shown first.
+func NewContents(es []Entry, cur int, rtl bool, head, foot *Panel, fonts *blitz.Fonts, w, h int) *Contents {
 	d := contentsData{Dir: dirOf(rtl)}
 	for i, e := range es {
 		title := e.Title
@@ -39,7 +41,5 @@ func NewContents(es []Entry, cur int, rtl bool, fonts *blitz.Fonts, w, h int) *C
 			Pad: fmt.Sprintf("%.1f", 0.3+1.5*float64(e.Depth)), Title: title})
 	}
 	html, _ := render("contents.html", d)
-	headHTML, headIDs := render("contents-head.html", nil)
-	head := drawPanel(headHTML, headIDs, fonts, w, 300)
-	return &Contents{NewList(head, html, len(es), cur, false, rtl, fonts, w, h)}
+	return &Contents{newList(head, foot, html, len(es), cur, false, rtl, fonts, w, h)}
 }

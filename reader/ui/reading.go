@@ -2,6 +2,7 @@ package ui
 
 import (
 	"fmt"
+	"image"
 	"math"
 	"strconv"
 	"strings"
@@ -76,10 +77,6 @@ type Progress struct {
 	Back        int
 	Ticks       []float64
 	RTL         bool
-	Narrated    bool // it can be read aloud: the dock's Listen
-	// planned (2026-12-06, not used by the reader yet): each tool named under its icon, and Phones (headphones
-	// connected) shown as small headphones beside Listen's name, the bar's headphones gone
-	Named, Phones bool
 }
 
 const dockHeight = 700 // px, at most
@@ -89,16 +86,15 @@ type dockData struct {
 	Chapter, Page, Back, Left string // Back: the way back's label, "" for none
 	Dir, Side, Width          string // the book's direction and the side it starts from (left, right), its filled share in per cent
 	Ticks                     []string
-	Narrated, Named, Phones   bool
 }
 
-// DrawDock draws the dock at the bottom of a screen h px high, opened with the bar: where the reader is, a bar to tap
-// to go anywhere in the book between the chapters before and after, the way back after a jump, and the tools. Its
-// buttons: chapter-prev, bar, chapter-next, back (after a jump), contents, text and read-aloud (if narrated).
+// DrawDock draws the dock's Progress tab ending h px from the top of the screen (over the tabs, DrawTabs), opened
+// with the bar: where the reader is, a bar to tap to go anywhere in the book between the chapters before and after, and
+// the way back after a jump. Its buttons: chapter-prev, progress, chapter-next, back (after a jump).
 func DrawDock(p Progress, fonts *blitz.Fonts, w, h int) *Panel {
 	pct := func(f float64) string { return fmt.Sprintf("%.1f", 100*min(max(f, 0), 1)) }
 	d := dockData{Chapter: p.Chapter, Page: word("dock-page", p.Page),
-		Dir: "ltr", Side: "left", Width: pct(p.Share), Narrated: p.Narrated, Named: p.Named, Phones: p.Phones}
+		Dir: "ltr", Side: "left", Width: pct(p.Share)}
 	if p.Total > 0 {
 		d.Page = word("dock-page-of", p.Page, p.Total)
 	}
@@ -147,29 +143,64 @@ func DrawDock(p Progress, fonts *blitz.Fonts, w, h int) *Panel {
 	return atBottom(m, h)
 }
 
-// ReadingSettings is what the Reading settings panel shows: how many page turns come between cleanings of the screen
-// (a flash), in light mode and in dark (0: off).
-type ReadingSettings struct{ CleanLight, CleanDark int }
+// The dock's tabs, in their places left to right in every language: the id each is tapped by, its icon and its
+// name's word. Listen's id is no-narration in a book with no narration.
+var dockTabs = []struct{ Tab, ID, Icon, Word string }{
+	{"progress", "dock-progress", "book-open", "progress-tab"},
+	{"contents", "contents", "list-bullets", "contents"},
+	{"text", "text", "text-aa", "text"},
+	{"listen", "read-aloud", "play", "listen"},
+}
 
-// cleanEvery is how often st cleans the screen, in dark mode or light, as the steppers show it ("" for no st).
-func cleanEvery(st *ReadingSettings, dark bool) string {
-	if st == nil {
-		return ""
+// DrawTabs draws the dock's tabs at the bottom of a screen h px high (templates/dock-tabs.html), tab (progress,
+// contents, text or listen) shown inverted; Listen light, with the id no-narration, unless the book is narrated. Its
+// buttons: dock-progress, contents, text, and read-aloud or no-narration.
+func DrawTabs(tab string, narrated bool, fonts *blitz.Fonts, w, h int) *Panel {
+	var ts []button
+	for _, t := range dockTabs {
+		b := button{ID: t.ID, Icon: t.Icon, Label: word(t.Word), On: t.Tab == tab}
+		if t.Tab == "listen" && !narrated {
+			b.ID, b.Off = "no-narration", true
+		}
+		ts = append(ts, b)
 	}
-	n := st.CleanLight
-	if dark {
-		n = st.CleanDark
+	html, ids := render("dock-tabs.html", ts)
+	m := drawPanel(html, ids, fonts, w, 400)
+	// no line of drawPanel's: its own hairline, where the page's margin ends, is its top edge
+	top := panelMarginPx - 8
+	nh := m.img.Rect.Dy() - 4 - top
+	img := image.NewGray(image.Rect(0, 0, w, nh))
+	copy(img.Pix, m.img.Pix[top*m.img.Stride:])
+	m.img = img
+	for id, r := range m.buttons {
+		m.buttons[id] = r.Sub(image.Pt(0, top))
 	}
+	m.y0 = h - nh
+	return m
+}
+
+// Stack is the panel top over the panel bottom as one (a dock's tab over the tabs), where top is on the screen; their
+// buttons together.
+func Stack(top, bottom *Panel) *Panel {
+	w, th := top.img.Rect.Dx(), top.img.Rect.Dy()
+	img := image.NewGray(image.Rect(0, 0, w, th+bottom.img.Rect.Dy()))
+	copy(img.Pix, top.img.Pix)
+	copy(img.Pix[th*img.Stride:], bottom.img.Pix)
+	m := &Panel{img: img, buttons: map[string]image.Rectangle{}, y0: top.y0}
+	for id, r := range top.buttons {
+		m.buttons[id] = r
+	}
+	for id, r := range bottom.buttons {
+		m.buttons[id] = r.Add(image.Pt(0, th))
+	}
+	return m
+}
+
+// cleanEvery is how often the screen is cleaned (a full refresh with its flash) every n page turns, as the Light
+// panel's steppers show it (0: never).
+func cleanEvery(n int) string {
 	if n <= 0 {
 		return word("never")
 	}
 	return word("every-pages", num(n))
-}
-
-// DrawReadingSettings draws the Reading settings panel, directly under the bar (under px from the top), in place of the
-// menu it was opened from, inside a book: the screen cleaned every so many pages, light mode and dark apart, each a stepper
-// (clean-light-dec, clean-light-inc, clean-dark-dec, clean-dark-inc).
-func DrawReadingSettings(st ReadingSettings, under int, fonts *blitz.Fonts, w int) *Panel {
-	html, ids := render("reading-settings.html", struct{ Light, Dark string }{cleanEvery(&st, false), cleanEvery(&st, true)})
-	return drawPanel(html, ids, fonts, w, 600).SetY(under) // at most: cut to its last row
 }

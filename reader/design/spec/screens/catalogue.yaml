@@ -8,7 +8,6 @@ purpose: "The library's Catalogues side (OPDS; FarsiEPUB's built in, others from
 enter: [{gesture: tap, control: shelf-catalogues, from: library}]
 words: [catalogues, catalogue-count, catalogue-count-one, catalogue-loading, catalogue-unreachable, catalogue-empty, catalogue-read, catalogue-retry, catalogue-label, catalogue-no-match, catalogue-clear-filters, catalogue-choose, catalogue-browse]
 controls:
-  - {id: topbar-phones, component: icon-button, action: goto, to: sound, requires: [sound]}
   - {id: topbar-light, component: icon-button, action: goto, to: light}
   - {id: topbar-battery, component: button, action: goto, to: battery}
   - {id: topbar-menu, component: icon-button, action: goto, to: menu}

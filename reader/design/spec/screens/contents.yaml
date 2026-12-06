@@ -1,11 +1,18 @@
 name: contents
-layer: screen
-templates: [contents-head.html, contents.html]
+layer: dock
+templates: [topbar.html, contents.html, dock-tabs.html]
 buttons: list
 status: built
-purpose: The book's table of contents as a list, the current entry marked; a tap on an entry goes there.
+purpose: "The dock's Contents tab (2026-12-06; before, a screen of its own with a way back): the book's table of contents as a list between the bar and the dock's tabs, the current entry marked; a tap on an entry goes there, a swipe or a page button turns the list's pages."
 enter: [{gesture: tap, control: contents, from: dock}]
 controls:
-  - {id: contents-close, component: icon-button, action: goto, to: reading}
+  - {id: topbar-light, component: icon-button, action: goto, to: light, requires: [light]}
+  - {id: topbar-battery, component: button, action: goto, to: battery}
+  - {id: topbar-close, component: icon-button, action: goto, to: library}
+  - {id: dock-progress, component: tabs, action: goto, to: dock}
+  - {id: contents, component: tabs, action: act, does: "this tab, already shown: nothing", walk: "never: the tab already shown"}
+  - {id: text, component: tabs, action: goto, to: text}
+  - {id: read-aloud, component: tabs, action: goto, does: "the Listen tab (where the device has no player of ours yet, the notice)", when: "the book is narrated", to: sound, walk: "never: on the simulator and the Kindle the notice; the tab's Play needs headphones (scenarios/readalong-granularity.txt)"}
+  - {id: no-narration, component: tabs, action: act, does: "Listen drawn light in a book with no narration; a tap says so (the notice)", when: "the book is not narrated", emits: "notice: listen-no-narration", walk: "never: the walks press by the kept renders, and walk-fa's book is narrated (its Listen is where this one is drawn); tried on the Kobo 2026-12-03"}
   - {id: e, component: list-row, action: goto, to: reading, dynamic: true}   # e0, e1, ...; leaves "back to page N" in the dock
-dismiss: contents-close
+dismiss: dock-progress

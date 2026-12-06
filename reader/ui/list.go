@@ -15,6 +15,7 @@ type List struct {
 	buttons map[string]listButton // buttons in the list's own content besides its rows (Track)
 	head    *Panel
 	pager   *Panel // nil: none
+	foot    *Panel // a panel of the caller's at the bottom, under the rows (the dock's tabs under the contents), nil: none
 	more    bool   // more pages to read than laid out (a catalogue's): the count says so, "1 of 1+"
 	rtl     bool
 	fonts   *blitz.Fonts
@@ -59,8 +60,16 @@ type pagerData struct {
 // (-1: none) and its page shown first. With pager there is a bar at the bottom with the page's number and the buttons
 // list-prev and list-next, and the rows end above it; it is left out when the rows all fit on one page.
 func NewList(head *Panel, html string, n, cur int, pager, rtl bool, fonts *blitz.Fonts, w, h int) *List {
-	v := &List{head: head, rtl: rtl, fonts: fonts, w: w, h: h}
+	return newList(head, nil, html, n, cur, pager, rtl, fonts, w, h)
+}
+
+// newList is NewList, with foot (nil: none) at the bottom of the screen and the rows ending above it.
+func newList(head, foot *Panel, html string, n, cur int, pager, rtl bool, fonts *blitz.Fonts, w, h int) *List {
+	v := &List{head: head, foot: foot, rtl: rtl, fonts: fonts, w: w, h: h}
 	lh := h - head.img.Rect.Dy()
+	if foot != nil {
+		lh -= foot.img.Rect.Dy()
+	}
 	if pager {
 		v.pager = v.drawPager(0, 1) // its height does not depend on the count
 		lh -= v.pager.img.Rect.Dy()
@@ -149,6 +158,9 @@ func (v *List) Draw(img *image.Gray) {
 		}
 		v.pager.Over(img)
 	}
+	if v.foot != nil {
+		v.foot.Over(img)
+	}
 }
 
 // TopBarHeight is the height of the header's first panel (the bar of the library's head): where a panel under it goes.
@@ -159,6 +171,14 @@ func (v *List) HeadHeight() int { return v.head.img.Rect.Dy() }
 
 // SetHead puts another header, of the same height, in place of the list's (the bar with a button drawn on).
 func (v *List) SetHead(head *Panel) { v.head = head }
+
+// FootAt is the button of the panel at the bottom (newList's foot) at (x, y) on the screen, "" if none.
+func (v *List) FootAt(x, y int) string {
+	if v.foot == nil || y < v.foot.y0 {
+		return ""
+	}
+	return v.foot.At(x, y)
+}
 
 // HeadAt is the header's button at (x, y) on the screen, "" if none.
 func (v *List) HeadAt(x, y int) string { return v.head.At(x, y) }
@@ -196,6 +216,9 @@ func (v *List) PageOf(i int) int { return v.on[i] }
 func (v *List) RowsBottom() int {
 	if v.pager != nil {
 		return v.pager.y0
+	}
+	if v.foot != nil {
+		return v.foot.y0
 	}
 	return v.h
 }
@@ -243,7 +266,7 @@ func (v *List) ButtonAt(x, y int) string {
 // (e0, e1, ...) of the page shown, and the buttons tracked on it (Track).
 func (v *List) Boxes() map[string]image.Rectangle {
 	boxes := map[string]image.Rectangle{}
-	for _, p := range []*Panel{v.head, v.pager} {
+	for _, p := range []*Panel{v.head, v.pager, v.foot} {
 		if p != nil {
 			for id := range p.buttons {
 				boxes[id] = p.Box(id)

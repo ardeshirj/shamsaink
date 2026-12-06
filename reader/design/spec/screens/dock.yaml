@@ -1,20 +1,20 @@
 name: dock
 layer: dock
-templates: [dock.html]
+templates: [dock.html, dock-tabs.html]
 buttons: panel
 status: built
-purpose: "Where the reader is, a bar to go anywhere in the book, the way back after a jump, and the tools. Planned (2026-12-06): each tool named under its icon (named), Listen showing small headphones while they are connected (named-headphones), the bar's headphones gone; Listen with none connected opens the Sound panel in the dock's place (sound's listen-connect); in Farsi the row mirrored as the rest of the frame."
-planned: [named, named-headphones, named-plain]
-words: [listen]
+purpose: "The dock, at its Progress tab, shown first: where the reader is, a bar to go anywhere in the book, and the way back after a jump; under a grey hairline the dock's four tabs, Progress, Contents, Text and Listen (2026-12-06; before, three tools that each opened a sheet in the dock's place), the one shown inverted, in the same places in every language."
+words: [progress-tab, contents, text, listen]
 enter: [{gesture: tap-top-tenth, from: reading}]
 controls:
   - {id: chapter-prev, component: icon-button, action: act, does: the previous chapter, emits: "went to document", undo: back, closes: true}
   - {id: progress, component: bar, action: act, does: go to the share tapped, emits: "went to document", undo: back, closes: true}
   - {id: chapter-next, component: icon-button, action: act, does: the next chapter, emits: "went to document", undo: back, closes: true}
   - {id: back, component: button, action: act, does: "back to where the jump started", when: "after a jump", emits: "went to document", walk: "never: the undo of a jump: the walk presses it after each"}
-  - {id: contents, component: icon-button, action: goto, to: contents}
-  - {id: text, component: icon-button, action: goto, to: text}
-  - {id: no-narration, component: icon-button, action: act, does: "Listen drawn faint in a book with no narration; a tap says so (the notice)", when: "the book is not narrated", emits: "notice: listen-no-narration", walk: "never: the walks press by the kept renders, and walk-fa's book is narrated (its Listen is where this one is drawn); tried on the Kobo 2026-12-03"}
-  - {id: read-aloud, component: icon-button, action: act, does: "start the narration (where the device has no player of ours yet, the notice)", when: "the book is narrated", emits: "read aloud from word", walk: "never: the narration plays on (scenarios/readalong-granularity.txt)"}
+  - {id: dock-progress, component: tabs, action: act, does: "this tab, already shown: nothing", walk: "never: the tab already shown"}
+  - {id: contents, component: tabs, action: goto, to: contents}
+  - {id: text, component: tabs, action: goto, to: text}
+  - {id: read-aloud, component: tabs, action: goto, does: "the Listen tab (where the device has no player of ours yet, the notice)", when: "the book is narrated", to: sound, walk: "never: on the simulator and the Kindle the notice; the tab's Play needs headphones (scenarios/readalong-granularity.txt)"}
+  - {id: no-narration, component: tabs, action: act, does: "Listen drawn light in a book with no narration; a tap says so (the notice)", when: "the book is not narrated", emits: "notice: listen-no-narration", walk: "never: the walks press by the kept renders, and walk-fa's book is narrated (its Listen is where this one is drawn); tried on the Kobo 2026-12-03"}
 internal: [where-title, where-title-text]
 dismiss: tap-outside

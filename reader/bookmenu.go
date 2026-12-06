@@ -11,17 +11,13 @@ import (
 	"shamsainkreader/ui"
 )
 
-// The menu over a book: the bar, the dock and its sheet, the contents, and the panels they open.
-
-// readingSettings draws the Reading settings panel under the bar, with the settings as they are.
-func (s *session) readingSettings() *ui.Panel {
-	return ui.DrawReadingSettings(ui.ReadingSettings{CleanLight: s.set.CleanLight, CleanDark: s.set.CleanDark}, s.topBar.Rect().Dy(), s.rd.fonts, s.scr.W)
-}
+// The menu over a book: the bar, the dock with its four tabs (Progress, Contents, Text, Listen), and the panels the bar
+// opens.
 
 // where says where the reader is, for the dock.
 func (s *session) where() ui.Progress {
 	r := s.r
-	p := ui.Progress{RTL: r.rtl, Page: r.page() + 1, Back: s.backPage, Ticks: s.ticks(), Narrated: s.narrated}
+	p := ui.Progress{RTL: r.rtl, Page: r.page() + 1, Back: s.backPage, Ticks: s.ticks()}
 	if c := r.chapter(s.toc); c >= 0 {
 		p.Chapter = s.toc[c].title
 	}
@@ -65,30 +61,80 @@ func (s *session) ticks() []float64 {
 	return ts
 }
 
-// showMenu puts the bar and the dock over the page shown.
+// showMenu puts the bar and the dock, at its Progress tab, over the page shown.
 func (s *session) showMenu() {
 	t := time.Now()
-	s.list, s.sheet = nil, nil
+	s.list, s.sheet, s.dockTab = nil, nil, "progress"
 	s.drawMenu()
 	s.showPage(device.WfREAGL, false)
 	fmt.Printf("  menu drawn in %.0f ms (the dock, in %s)\n", ms(t), ui.Language()) // the language its panels are in
 }
 
-// drawMenu draws the dock, or the Text sheet when it is open, and the bar over the page, in the interface's language.
+// drawMenu draws the bar and the dock at its tab over the page, in the interface's language: the tab over the tabs, or
+// the contents between the bar and the tabs.
 func (s *session) drawMenu() {
-	if s.sheet != nil {
-		s.drawSheet()
-	} else {
-		s.nav = ui.DrawDock(s.where(), s.rd.fonts, s.scr.W, s.scr.H)
-	}
 	s.drawTopBar()
+	s.tabs = ui.DrawTabs(s.dockTab, s.narrated, s.rd.fonts, s.scr.W, s.scr.H)
+	s.nav, s.sheet = nil, nil
+	if s.cv != nil {
+		s.cv.Close()
+		s.cv = nil
+	}
+	switch s.dockTab {
+	case "contents":
+		t := time.Now()
+		s.cv = ui.NewContents(uiEntries(s.toc), s.r.chapter(s.toc), s.r.rtl, s.topBar, s.tabs, s.rd.fonts, s.scr.W, s.scr.H)
+		fmt.Printf("  contents: %d entries, %d pages, laid out in %.0f ms\n", len(s.toc), s.cv.Pages(), ms(t))
+	case "text":
+		s.drawSheet()
+	case "listen":
+		s.sp.bottom = s.tabs.Rect().Min.Y
+		s.sheet = ui.Stack(s.sp.draw(0), s.tabs)
+	default:
+		s.nav = ui.Stack(ui.DrawDock(s.where(), s.rd.fonts, s.scr.W, s.tabs.Rect().Min.Y), s.tabs)
+	}
 }
 
-// drawSheet draws the Text sheet at its tab, from the settings and the book.
+// drawSheet draws the Text tab at its view, from the settings and the book, over the tabs.
 func (s *session) drawSheet() {
 	set, r := s.set, s.r
-	s.sheet = ui.DrawText(ui.Text{Tab: s.tab, FontSize: set.FontSize, LineHeight: set.LineHeight, Lines: r.book.LineSpacing(r.doc),
-		Margin: set.Margin, Dir: set.Direction[r.key]}, s.rd.fonts, s.scr.W, s.scr.H)
+	s.sheet = ui.Stack(ui.DrawText(ui.Text{Tab: s.tab, FontSize: set.FontSize, LineHeight: set.LineHeight, Lines: r.book.LineSpacing(r.doc),
+		Margin: set.Margin, Dir: set.Direction[r.key]}, s.rd.fonts, s.scr.W, s.tabs.Rect().Min.Y), s.tabs)
+}
+
+// dockRect is where the dock is on the screen: its tab over the tabs, or the whole screen for the contents.
+func (s *session) dockRect() image.Rectangle {
+	if s.cv != nil {
+		return s.rd.over.Rect
+	}
+	rect := image.Rectangle{}
+	for _, p := range []*ui.Panel{s.nav, s.sheet} {
+		if p != nil {
+			rect = rect.Union(p.Rect())
+		}
+	}
+	return rect
+}
+
+// showTab shows the dock's tab, in one refresh of what it and the tab before it cover.
+func (s *session) showTab(tab string) {
+	old := s.dockRect()
+	s.dockTab = tab
+	s.drawMenu()
+	s.refresh(old.Union(s.dockRect()), device.WfREAGL)
+	fmt.Println("dock:", tab)
+}
+
+// listening says whether the Listen tab is shown, its Play, volume or Connect answering a touch.
+func (s *session) listening() bool {
+	return s.dockTab == "listen" && s.sheet != nil && s.list == nil && s.sp.kind == "sound"
+}
+
+// drawListen draws the Listen tab again, as the headphones and the volume are now, and refreshes it with waveform.
+func (s *session) drawListen(waveform uint32) {
+	old := s.sheet.Rect()
+	s.sheet = ui.Stack(s.sp.draw(0), s.tabs)
+	s.refresh(old.Union(s.sheet.Rect()), waveform)
 }
 
 // applyLanguage sets the interface's language for this book and the settings (lang.go): the book's when it has words
@@ -97,39 +143,49 @@ func (s *session) applyLanguage() {
 	ui.SetLanguage(languageCode(s.set.EnglishOnly, s.langCode))
 }
 
-// drawTopBar draws the bar over the dock (docs/design/system.html): back to the library at its start, the
-// book's title, the time, the headphones on a device with sound, the battery and ≡,
-// filled while its list is open.
+// drawTopBar draws the bar over the dock (docs/design/system.html): the book's title, the time, the light and the
+// battery, filled while their panel is open, and Close (×), back to the library, where the library has its menu.
 func (s *session) drawTopBar() {
-	phones := s.rd.phonesNow(s.set)
-	s.topBar = ui.DrawTopBar(ui.TopBar{Start: "arrow-left", Title: s.r.pub.Manifest.Metadata.Title(), Time: shownNow().Format("03:04"),
-		Phones: phones.On, Battery: s.dev.Battery(), Charging: s.dev.Charging(), Full: s.dev.Full(), Menu: true, MenuOn: s.list != nil && s.kind == "menu", LightOn: s.list != nil && s.kind == "light", PhonesOn: s.list != nil && s.kind == "sound",
+	s.topBar = ui.DrawTopBar(ui.TopBar{Title: s.r.pub.Manifest.Metadata.Title(), Time: shownNow().Format("03:04"),
+		Battery: s.dev.Battery(), Charging: s.dev.Charging(), Full: s.dev.Full(), Close: true, LightOn: s.list != nil && s.kind == "light",
 		BatteryOn: s.list != nil && s.kind == "level"}, s.rd.fonts, s.scr.W)
-	s.barShown = barState(s.dev, phones)
+	s.barShown = barState(s.dev)
+	if s.cv != nil { // the contents' header is the bar
+		s.cv.SetHead(s.topBar)
+	}
 }
 
 // barChanged answers what may have changed what the bar shows (a charger plugged or unplugged, a new minute, a wake):
 // with the bar on the page, it is drawn again when its battery or clock would change, and only it is refreshed. While
 // reading, nothing.
 func (s *session) barChanged() {
-	if s.nav == nil && s.sheet == nil {
+	if s.nav == nil && s.sheet == nil && s.list == nil && s.cv == nil {
 		return
 	}
-	if now := barState(s.dev, s.rd.phonesNow(s.set)); now != s.barShown {
+	if now := barState(s.dev); now != s.barShown {
 		s.drawTopBar()
 		s.refresh(s.topBar.Rect(), device.WfREAGL)
 	}
 }
 
-// barState is what the bar's battery, clock and headphones show: they are drawn again when it changes.
-func barState(d *device.Device, phones device.Phones) string {
-	return fmt.Sprint(d.Battery(), d.Charging(), d.Full(), shownNow().Format("03:04"), phones.On)
+// barState is what the bar's battery and clock show: they are drawn again when it changes.
+func barState(d *device.Device) string {
+	return fmt.Sprint(d.Battery(), d.Charging(), d.Full(), shownNow().Format("03:04"))
 }
 
-// closeMenu takes the bar, the dock or the sheet, and any panel off the page.
+// closeMenu takes the bar, the dock and any panel off the page.
 func (s *session) closeMenu() {
-	s.mn, s.sel, s.nav, s.sheet, s.list = nil, nil, nil, nil, nil
+	s.closeContents()
+	s.mn, s.sel, s.nav, s.sheet, s.list, s.tabs = nil, nil, nil, nil, nil, nil
 	s.showPage(device.WfREAGL, false)
+}
+
+// closeContents lets the contents go, if shown.
+func (s *session) closeContents() {
+	if s.cv != nil {
+		s.cv.Close()
+		s.cv = nil
+	}
 }
 
 // jump goes to page at of document doc from the dock or the table of contents, the place before it kept for "Back to
@@ -140,17 +196,20 @@ func (s *session) jump(doc, at int) {
 		return
 	}
 	s.backDoc, s.backAt, s.backPage = d, a, n
-	s.mn, s.sel, s.nav, s.sheet = nil, nil, nil, nil
+	s.closeContents()
+	s.mn, s.sel, s.nav, s.sheet, s.list, s.tabs = nil, nil, nil, nil, nil, nil
 	s.show()
 	fmt.Printf("went to document %d page %d (from document %d page %d)\n", s.r.doc, s.r.at, d, a)
 }
 
-// inContents handles a touch on the table of contents: a swipe turns its pages (in the book's direction, or up for
-// the next), a tap on an entry goes there, the header's button back to the page.
+// inContents handles a touch on the dock's Contents tab: a swipe turns its pages (in the book's direction, or up for
+// the next), a tap on an entry goes there; the bar, the tabs and a panel the bar opened answer as over any tab.
 func (s *session) inContents(g device.Gesture) {
 	cv := s.cv
 	switch {
 	case g.Hold != device.NotHeld:
+	case s.list != nil || !g.Swipe && (cv.HeadAt(g.X, g.Y) != "" || cv.FootAt(g.X, g.Y) != ""):
+		s.inMenu(g)
 	case g.Swipe:
 		forward := (g.DX < 0) != s.r.rtl
 		if abs(g.DY) > abs(g.DX) {
@@ -158,17 +217,10 @@ func (s *session) inContents(g device.Gesture) {
 		}
 		if n := cv.Page() + map[bool]int{true: 1, false: -1}[forward]; n >= 0 && n < cv.Pages() {
 			cv.SetPage(n)
-			cv.Draw(s.rd.over)
-			s.scr.Show(s.rd.over, device.WfREAGL, false)
+			s.showPage(device.WfREAGL, false)
 		}
-	case cv.HeadAt(g.X, g.Y) == "contents-close": // back to the page, as every panel from the dock
-		cv.Close()
-		s.cv = nil
-		s.showPage(device.WfREAGL, false)
 	default:
 		if i := cv.EntryAt(g.X, g.Y); i >= 0 {
-			cv.Close()
-			s.cv = nil
 			s.jump(s.toc[i].doc, s.r.entryAt(s.toc[i]))
 		}
 	}
@@ -178,25 +230,12 @@ func (s *session) inContents(g device.Gesture) {
 // if need be), a tap off them all closes them (docs/design/system.html: panels close to the page).
 func (s *session) inMenu(g device.Gesture) {
 	r := s.r
-	if s.list != nil { // the bar's ≡ list: its entries, else a tap anywhere closes it
+	if s.list != nil { // a panel the bar opened: its buttons, else a tap anywhere closes it
 		id := ""
-		if !g.Swipe || s.kind == "light" || s.kind == "sound" { // a slider's knob dragged: the value where the finger was lifted
+		if !g.Swipe || s.kind == "light" { // a slider's knob dragged: the value where the finger was lifted
 			id = s.list.At(g.X, g.Y)
 		}
-		if s.kind == "menu" && id == "reading-settings" { // the Reading settings panel in the menu's place
-			old := s.list.Rect()
-			s.list, s.kind = s.readingSettings(), "reading-settings"
-			s.refresh(old.Union(s.list.Rect()), device.WfREAGL)
-			return
-		}
-		if s.kind == "reading-settings" && s.set.stepClean(id) { // a stepper: the count of that mode
-			s.set.save(s.rd.dir)
-			old := s.list.Rect()
-			s.list = s.readingSettings()
-			s.refresh(old.Union(s.list.Rect()), device.WfREAGL)
-			return
-		}
-		if (s.kind == "light" || s.kind == "sound") && id != "" { // the light, the volume or Connect; the panel stays open
+		if s.kind == "light" && id != "" { // the light; the panel stays open
 			redraw, clean := s.sp.tap(s.list, id, g)
 			switch {
 			case clean:
@@ -218,11 +257,24 @@ func (s *session) inMenu(g device.Gesture) {
 		s.refresh(rect, device.WfREAGL)
 		return
 	}
-	// the button tapped: on the highlight's panel, else the sheet or the dock, else the bar over them
+	if s.listening() && g.Y >= s.sheet.Rect().Min.Y && g.Y < s.tabs.Rect().Min.Y { // the Listen tab's own buttons
+		switch id := s.sheet.At(g.X, g.Y); id {
+		case "":
+		case "play": // the narration from the page shown
+			s.closeMenu()
+			s.readAloud(nil)
+		default: // the volume, Connect or Disconnect; the tab stays
+			if redraw, _ := s.sp.tap(s.sheet, id, g); redraw {
+				s.drawListen(device.WfREAGL)
+			}
+		}
+		return
+	}
+	// the button tapped: on the highlight's panel, else the dock, else the bar over it
 	id := ""
 	panels := []*ui.Panel{s.mn}
 	if s.mn == nil {
-		panels = []*ui.Panel{s.sheet, s.nav, s.topBar}
+		panels = []*ui.Panel{s.sheet, s.nav, s.tabs, s.topBar}
 	}
 	for _, p := range panels {
 		if p != nil && id == "" && !g.Swipe {
@@ -231,7 +283,7 @@ func (s *session) inMenu(g device.Gesture) {
 	}
 	switch {
 	case g.Swipe:
-	case id == "topbar-start": // back to the library
+	case id == "topbar-close": // back to the library
 		s.leave()
 	case id == "topbar-battery": // its level in a box under it, closed by the next tap
 		b := s.dev.Battery()
@@ -245,25 +297,11 @@ func (s *session) inMenu(g device.Gesture) {
 			s.drawTopBar()
 			s.refresh(s.list.Rect().Union(s.topBar.Rect()), device.WfREAGL)
 		}
-	case id == "topbar-menu":
-		s.kind = "menu"
-		s.list = ui.DrawMenu(s.topBar.Rect().Dy(), "reading", s.rd.fonts, s.scr.W) // Reading settings and Leave: the device's settings are the library's
-		s.drawTopBar()
-		s.refresh(s.list.Rect().Union(s.topBar.Rect()), device.WfREAGL)
-	case id == "topbar-phones": // the Sound panel under the bar, the headphones filled
-		if s.sp.openSound() {
-			s.list, s.kind = s.sp.draw(s.topBar.Rect().Dy()), "sound"
-			s.drawTopBar()
-			s.refresh(s.list.Rect().Union(s.topBar.Rect()), device.WfREAGL)
-		}
 	case strings.HasPrefix(id, "topbar-"): // the title: nothing
+	case id == "dock-progress":
+		s.showTab("progress")
 	case id == "contents":
-		t := time.Now()
-		s.nav, s.sheet = nil, nil
-		s.cv = ui.NewContents(uiEntries(s.toc), r.chapter(s.toc), r.rtl, s.rd.fonts, s.scr.W, s.scr.H)
-		s.cv.Draw(s.rd.over)
-		s.scr.Show(s.rd.over, device.WfREAGL, false)
-		fmt.Printf("  contents: %d entries, %d pages, drawn in %.0f ms\n", len(s.toc), s.cv.Pages(), ms(t))
+		s.showTab("contents")
 	case id == "chapter-prev" || id == "chapter-next":
 		s.chapter(id == "chapter-next")
 	case id == "progress":
@@ -282,20 +320,17 @@ func (s *session) inMenu(g device.Gesture) {
 		s.notice("listen-not-here")
 	case id == "no-narration": // Listen, faint, in a book with no narration: a tap says why rather than doing nothing
 		s.notice("listen-no-narration")
-	case id == "read-aloud":
-		s.closeMenu()
-		s.readAloud(nil)
-	case id == "text" || id == "tab-text" || id == "tab-page": // the sheet in the dock's place, or another of its tabs
-		rect := image.Rectangle{}
-		for _, p := range []*ui.Panel{s.nav, s.sheet} {
-			if p != nil {
-				rect = rect.Union(p.Rect())
-			}
+	case id == "read-aloud": // the Listen tab: Play with headphones, else Connect first
+		if s.sp.openSound() {
+			s.showTab("listen")
 		}
+	case id == "text":
+		s.showTab("text")
+	case id == "tab-text" || id == "tab-page": // the Text tab's other view
+		old := s.sheet.Rect()
 		s.tab = map[bool]string{true: "page", false: "text"}[id == "tab-page"]
-		s.nav = nil
 		s.drawSheet()
-		s.refresh(rect.Union(s.sheet.Rect()), device.WfREAGL)
+		s.refresh(old.Union(s.sheet.Rect()), device.WfREAGL)
 	case id == "hl-make" && s.sel != nil:
 		s.mark()
 	case id == "hl-remove" && s.sel != nil && s.sel.hl >= 0:
@@ -342,8 +377,11 @@ func (s *session) inMenu(g device.Gesture) {
 	}
 }
 
-// over says whether (x, y) is on the bar, the dock or the sheet.
+// over says whether (x, y) is on the bar or the dock.
 func (s *session) over(x, y int) bool {
+	if s.cv != nil {
+		return true
+	}
 	for _, p := range []*ui.Panel{s.topBar, s.nav, s.sheet} {
 		if p != nil && image.Pt(x, y).In(p.Rect()) {
 			return true

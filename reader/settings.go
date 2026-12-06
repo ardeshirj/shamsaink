@@ -159,7 +159,7 @@ func (s *settings) cleanEvery(dark bool) int {
 	return s.CleanLight
 }
 
-// stepClean applies a Reading settings stepper's button (clean-light-dec, clean-light-inc, clean-dark-dec, clean-dark-inc):
+// stepClean applies a Light panel cleaning stepper's button (clean-light-dec, clean-light-inc, clean-dark-dec, clean-dark-inc):
 // that mode's count to the next or the previous of cleanSteps; false for any other id.
 func (s *settings) stepClean(id string) bool {
 	var p *int

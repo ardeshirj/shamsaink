@@ -252,17 +252,15 @@ func segmentsOf(prefix string, names, labels []string, on int) []button {
 	return bs
 }
 
-// DrawMenu draws the bar's menu: a narrow list hanging from the bar's menu button, directly under the bar (under px from
-// the top), at the bar's end (the left when the interface is right to left, in a Farsi book): the settings that suit
-// where it is, named by which, and leave to Kobo's interface (leave), a row an entry. In the library which is "device":
-// Settings (the button settings, DrawLibrarySettings); in a book "reading": Reading settings (reading-settings,
-// DrawReadingSettings).
-func DrawMenu(under int, which string, fonts *blitz.Fonts, w int) *Panel {
+// DrawMenu draws the library bar's menu: a narrow list hanging from its menu button, directly under the bar (under px
+// from the top), at the bar's end (the left when the interface is right to left): Settings (the button settings,
+// DrawLibrarySettings), in dev mode Developer, and Leave to the device's interface (leave), a row an entry. A book has
+// no menu (2026-12-06).
+func DrawMenu(under int, fonts *blitz.Fonts, w int) *Panel {
 	d := struct {
-		Dir   string
-		Which string
-		Dev   bool // dev mode, in the library: the Developer entry
-	}{dirOf(RTL()), which, DevMode && which == "device"}
+		Dir string
+		Dev bool // dev mode: the Developer entry
+	}{dirOf(RTL()), DevMode}
 	html, ids := render("library-menu.html", d)
 	return drawPanelIn(html, ids, "menu-list", fonts, w, 600).SetY(under) // at most: cut to the list
 }

@@ -41,7 +41,7 @@ func TestValidateCatches(t *testing.T) {
 		{"small target", func(s *Spec) { s.Devices[0].Tap.MinMM = 20 }, "a target"},
 		{"waveform", func(s *Spec) { s.Components["slider"].Refresh.Waveform = "XX" }, "not on"},
 		{"css size", func(s *Spec) { s.Components["icon-button"].CSS.Width = "3em" }, "width 3em"},
-		{"dangling goto", func(s *Spec) { s.Screens["dock"].Controls[4].To = "nowhere" }, "no screen"},
+		{"dangling goto", func(s *Spec) { s.Screens["dock"].Controls[5].To = "nowhere" }, "no screen"},
 		{"no way out", func(s *Spec) { s.Screens["light"].Dismiss = "" }, "no way out"},
 		{"unreachable", func(s *Spec) {
 			s.Screens["light"].Enter = []Enter{{Gesture: "tap", From: "text"}}
@@ -140,7 +140,7 @@ func TestGeneratedInStep(t *testing.T) {
 func TestCheckControls(t *testing.T) {
 	s := load(t)
 	text := []string{"tab-text", "tab-page", "size-dec", "size-inc", "lines-dec", "lines-inc", "margin-dec", "margin-inc",
-		"dir-", "dir-rtl", "dir-ltr", "reset"}
+		"dir-", "dir-rtl", "dir-ltr", "reset", "dock-progress", "contents", "text", "read-aloud", "no-narration"}
 	if bad := CheckControls(s, s.Devices[0].Name, "text", text); len(bad) != 0 {
 		t.Errorf("the text sheet's buttons: %v", bad)
 	}
@@ -153,7 +153,7 @@ func TestCheckControls(t *testing.T) {
 		{"missing", text[1:], "text", `declares "tab-text"`},
 		{"extra", append([]string{"ghost"}, text...), "text", `drew "ghost"`},
 		{"no stepper minus", text[:2], "text", `"size-dec"`},
-		{"a list's rows", []string{"contents-close"}, "contents", "e..."},
+		{"a list's rows", []string{"dock-progress"}, "contents", "e..."},
 		{"unknown screen", nil, "nowhere", "no screen"},
 	} {
 		bad := strings.Join(CheckControls(s, s.Devices[0].Name, c.screen, c.found), "\n")
@@ -161,7 +161,7 @@ func TestCheckControls(t *testing.T) {
 			t.Errorf("%s: got %q, want %q", c.name, bad, c.want)
 		}
 	}
-	if bad := CheckControls(s, s.Devices[0].Name, "contents", []string{"contents-close", "e0", "e1"}); len(bad) != 0 {
+	if bad := CheckControls(s, s.Devices[0].Name, "contents", []string{"topbar-light", "topbar-battery", "topbar-close", "dock-progress", "contents", "text", "read-aloud", "no-narration", "e0", "e1"}); len(bad) != 0 {
 		t.Errorf("contents with rows: %v", bad)
 	}
 }

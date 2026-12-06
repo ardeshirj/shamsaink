@@ -95,27 +95,27 @@ mem reading
 
 # reopens: back to the library, 10 s, the book again on the page left
 tap page-top
-tap topbar topbar-start
+tap topbar topbar-close
 expect library: \d+ books.*shown in
 wait 10
 time reopen-1 tap library e0 holmes.epub
 tap page-top
-tap topbar topbar-start
+tap topbar topbar-close
 expect library: \d+ books.*shown in
 wait 10
 time reopen-2 tap library e0 holmes.epub
 tap page-top
-tap topbar topbar-start
+tap topbar topbar-close
 expect library: \d+ books.*shown in
 wait 10
 time reopen-3 tap library e0 holmes.epub
 tap page-top
-tap topbar topbar-start
+tap topbar topbar-close
 expect library: \d+ books.*shown in
 wait 10
 time reopen-4 tap library e0 holmes.epub
 tap page-top
-tap topbar topbar-start
+tap topbar topbar-close
 expect library: \d+ books.*shown in
 wait 10
 time reopen-5 tap library e0 holmes.epub
