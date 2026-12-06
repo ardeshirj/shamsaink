@@ -89,6 +89,27 @@ func Narrated(m *manifest.Manifest) *manifest.Link {
 	return epubLink(m, true)
 }
 
+// FarsiEPUB's own terms (2026-12-06), an Atom category's scheme: TermAITranslated marks a book translated by AI.
+const (
+	TermsScheme      = "https://farsiepub.org/opds/terms"
+	TermAITranslated = "ai-translated"
+)
+
+// AITranslated says whether the feed marks the book as translated by AI: a category of FarsiEPUB's scheme with the term
+// ai-translated (no standard term exists; other readers show it as a subject or ignore it). A book's EPUB says the same
+// in its package (library.Book.AI).
+func AITranslated(m *manifest.Manifest) bool {
+	for _, s := range m.Metadata.Subjects {
+		if IsTerm(s) && s.Code == TermAITranslated {
+			return true
+		}
+	}
+	return false
+}
+
+// IsTerm says whether a subject is one of FarsiEPUB's terms, a mark the reader shows its own way, not a subject.
+func IsTerm(s manifest.Subject) bool { return strings.TrimSuffix(s.Scheme, "#") == TermsScheme }
+
 // epubLink is EPUB's choice among the plain copies' links, or the narrated ones' (narrated).
 func epubLink(m *manifest.Manifest, narrated bool) *manifest.Link {
 	var plain, enclosure *manifest.Link

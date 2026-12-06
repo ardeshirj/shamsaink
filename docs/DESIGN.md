@@ -439,7 +439,14 @@ left as the device has it.
     site's words), each with its size. Both are one entry (`<id>`), one edition in two forms: the second downloaded
     goes over the first, the same book with its place, and `downloads.json` records which copy is here (`narrated`).
     With the plain copy here the dialog offers Read and Add audio; with the narrated one, Read alone, so a tap never
-    drops the audio. Sizes in megabytes of a million bytes, as the site says them, the library's dialog the same. **More books** is the pager's ›: on the
+    drops the audio. Sizes in megabytes of a million bytes, as the site says them, the library's dialog the same.
+  - **A book translated by AI** (2026-12-06, rule "A book translated by AI says so"): no standard term marks one either,
+    so FarsiEPUB declares it in both places a book is read from. Its feed: an Atom category of its own scheme,
+    `<category scheme="https://farsiepub.org/opds/terms" term="ai-translated"/>` (`opds.AITranslated`; other readers
+    list it as a subject or ignore it; ours leaves it out of Subjects). Its EPUB: `<meta property="P:ai-translated">true</meta>`,
+    P a prefix the package's `prefix` maps to `https://farsiepub.org/opds/terms#` (`library.Book.AI`), so a book copied in
+    over USB is marked too. Never guessed from a translator's name. Both dialogs then start with Translation: By AI.
+    **More books** is the pager's ›: on the
     last page it reads the level's next page and turns to it, the count saying "1 of 1+" while there is more. That the
     catalogue could not be reached (Try again) or has no books, in the middle.
   - **Levels:** a section opened keeps the levels above it in memory (its facets and total too), so going back is

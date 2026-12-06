@@ -140,7 +140,7 @@ func (s *libraryScreen) changed() {
 // bookDetails is what a book's dialog shows of it (ui.DrawBookDetails).
 func bookDetails(dir string, b library.Item, set *settings) ui.BookDetails {
 	d := ui.BookDetails{Title: b.Title, Author: b.Author, Lang: library.Lang(b.Book), Source: b.Source,
-		File: filepath.Base(b.Path), RTL: writtenRTL(library.Lang(b.Book)), Narrated: b.Narrated,
+		File: filepath.Base(b.Path), RTL: writtenRTL(library.Lang(b.Book)), Narrated: b.Narrated, AI: b.AI,
 		Picture: b.Cover != "", Words: set.Cover[b.ID] == "words",
 		Opened: b.Opened, Finished: b.Finished(), Read: -1, Added: time.Unix(b.Added, 0), Copies: 1 + len(b.Copies),
 		Year: b.Year}

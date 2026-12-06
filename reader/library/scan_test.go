@@ -18,6 +18,12 @@ func makeEPUB(t *testing.T, file, metadata string) {
 // makeEPUBWith writes a small EPUB whose package document has the given metadata lines and manifest items.
 func makeEPUBWith(t *testing.T, file, metadata, manifest string) {
 	t.Helper()
+	makeEPUBPackage(t, file, "", metadata, manifest)
+}
+
+// makeEPUBPackage writes a small EPUB whose <package> has the given attributes, metadata lines and manifest items.
+func makeEPUBPackage(t *testing.T, file, attrs, metadata, manifest string) {
+	t.Helper()
 	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -32,7 +38,7 @@ func makeEPUBWith(t *testing.T, file, metadata, manifest string) {
 	}
 	add("mimetype", "application/epub+zip")
 	add("META-INF/container.xml", `<?xml version="1.0"?><container xmlns="urn:oasis:names:tc:opendocument:xmlns:container" version="1.0"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>`)
-	add("OEBPS/content.opf", `<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/">`+metadata+`</metadata><manifest>`+manifest+`</manifest></package>`)
+	add("OEBPS/content.opf", `<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0"`+attrs+`><metadata xmlns:dc="http://purl.org/dc/elements/1.1/">`+metadata+`</metadata><manifest>`+manifest+`</manifest></package>`)
 	z.Close()
 	f.Close()
 }
@@ -174,6 +180,32 @@ func TestNarrated(t *testing.T) {
 	m = byPath(Scan(dir))
 	if reads != 1 || !m["books/n.epub"].Narrated {
 		t.Errorf("%d read, %+v; want the old entry read again", reads, m["books/n.epub"])
+	}
+}
+
+// A book is translated by AI when its package says so with FarsiEPUB's term, whatever prefix names it; not with
+// another vocabulary's term of the same name, an undeclared prefix, a value other than true, or a translator's name.
+func TestAITranslated(t *testing.T) {
+	dir := t.TempDir()
+	const terms = ` prefix="rtlbook: https://github.com/ardeshirj/rtlbook# fe: https://farsiepub.org/opds/terms#"`
+	cases := map[string]struct {
+		attrs, meta string
+		want        bool
+	}{
+		"yes":        {terms, `<meta property="fe:ai-translated">true</meta>`, true},
+		"false":      {terms, `<meta property="fe:ai-translated">false</meta>`, false},
+		"undeclared": {"", `<meta property="fe:ai-translated">true</meta>`, false},
+		"other":      {terms, `<meta property="rtlbook:ai-translated">true</meta>`, false},
+		"name":       {terms, `<dc:contributor id="trl">AI (Claude)</dc:contributor><meta refines="#trl" property="role" scheme="marc:relators">trl</meta>`, false},
+	}
+	for name, c := range cases {
+		makeEPUBPackage(t, filepath.Join(dir, "books", name+".epub"), c.attrs, `<dc:title>`+name+`</dc:title>`+c.meta, "")
+	}
+	m := byPath(Scan(dir))
+	for name, c := range cases {
+		if got := m["books/"+name+".epub"].AI; got != c.want {
+			t.Errorf("%s: AI %v, want %v", name, got, c.want)
+		}
 	}
 }
 

@@ -37,14 +37,15 @@ type Book struct {
 	Source   string   `json:"source"`             // its folder under books/ ("farsiepub"), "" when directly in books/
 	Added    int64    `json:"added"`              // the file's modification time, Unix seconds
 	Narrated bool     `json:"narrated,omitempty"` // it has media overlays (SMIL in its manifest)
+	AI       bool     `json:"ai,omitempty"`       // translated by AI: its package says it was translated by AI (aiTranslated)
 	Year     string   `json:"year,omitempty"`     // the year its dc:date starts with, its digits as written ("1851", "۱۳۹۸"); "" when none
 	Cover    string   `json:"cover,omitempty"`    // its cover picture's path inside the EPUB, "" when it names none (covers.go)
 	V        int      `json:"v,omitempty"`        // metaVersion when read; older entries are read again
 }
 
 // metaVersion is what an entry of library.json was read with: 1 since a book's narration is read too, 2 its year
-// (2026-11-23, the library's tiles), 3 its cover picture (2026-11-23).
-const metaVersion = 3
+// (2026-11-23, the library's tiles), 3 its cover picture (2026-11-23), 4 whether it was translated by AI (2026-12-06).
+const metaVersion = 4
 
 // hashSample is how much of a book's start and end its hash reads.
 const hashSample = 64 << 10
@@ -138,7 +139,7 @@ func Scan(dir string) []Book {
 			fmt.Printf("library: %s: %v\n", b.Path, err)
 		}
 		b.Title, b.Author, b.Lang = strings.TrimSpace(m.Title), strings.TrimSpace(m.Author), strings.TrimSpace(m.Lang)
-		b.Narrated, b.Year, b.Cover, b.V = m.Narrated, year(m.Date), m.Cover, metaVersion
+		b.Narrated, b.AI, b.Year, b.Cover, b.V = m.Narrated, m.AI, year(m.Date), m.Cover, metaVersion
 		if b.Title == "" {
 			b.Title = tidyName(path.Base(b.Path))
 		}
@@ -178,14 +179,33 @@ func tidyName(name string) string {
 	return string(unicode.ToUpper(c)) + name[n:]
 }
 
-// meta is what an EPUB's package document says of the book: Narrated when its manifest has a media overlay (SMIL).
+// meta is what an EPUB's package document says of the book: Narrated when its manifest has a media overlay (SMIL), AI
+// when its metadata says the book was translated by AI (aiTranslated).
 type meta struct {
 	Title, Author, Lang, Date string
 	Cover                     string // the cover picture's path in the EPUB: the manifest's cover-image (EPUB 3), else the item <meta name="cover"> names (EPUB 2), if a picture
-	Narrated                  bool
+	Narrated, AI              bool
 }
 
 const dcNS = "http://purl.org/dc/elements/1.1/"
+
+// aiTranslated is the property of a book translated by AI: FarsiEPUB's term (2026-12-06), the same as its feed's
+// category (scheme https://farsiepub.org/opds/terms, term ai-translated; opds.AITranslated), declared in the package as
+// <meta property="P:ai-translated">true</meta>, P a prefix the package's prefix attribute maps to its scheme. Declared,
+// never guessed from a translator's name.
+const aiTranslated = "https://farsiepub.org/opds/terms#ai-translated"
+
+// prefixes reads an EPUB 3 package's prefix attribute ("rtlbook: https://... farsiepub: https://..."): each prefix's
+// IRI.
+func prefixes(attr string) map[string]string {
+	m, f := map[string]string{}, strings.Fields(attr)
+	for i := 0; i+1 < len(f); i += 2 {
+		if p, ok := strings.CutSuffix(f[i], ":"); ok {
+			m[p] = f[i+1]
+		}
+	}
+	return m
+}
 
 // epubMeta reads the first title, creator and language of the EPUB's package document, and whether its manifest has a
 // media overlay, with the standard library
@@ -237,6 +257,7 @@ func epubMeta(file string) (m meta, err error) {
 	d.Strict = false
 	d.CharsetReader = func(_ string, r io.Reader) (io.Reader, error) { return r, nil }
 	coverID, pictures := "", map[string]string{} // EPUB 2's cover: an item's id, the pictures' hrefs by id
+	var prefix map[string]string                 // the package's prefixes' IRIs
 	inEPUB := func(href string) string {
 		if h, err := url.PathUnescape(href); err == nil {
 			href = h
@@ -283,18 +304,35 @@ func epubMeta(file string) (m meta, err error) {
 			}
 			continue
 		}
+		if ok && se.Name.Local == "package" {
+			for _, a := range se.Attr {
+				if a.Name.Local == "prefix" && a.Name.Space == "" {
+					prefix = prefixes(a.Value)
+				}
+			}
+			continue
+		}
 		if ok && se.Name.Local == "meta" && se.Name.Space != dcNS {
-			var name, content string
+			var name, content, property string
 			for _, a := range se.Attr {
 				switch a.Name.Local {
 				case "name":
 					name = a.Value
 				case "content":
 					content = a.Value
+				case "property":
+					property = a.Value
 				}
 			}
 			if name == "cover" {
 				coverID = content
+			}
+			if p, term, ok := strings.Cut(property, ":"); ok && prefix[p] != "" && prefix[p]+term == aiTranslated {
+				var s string
+				if err := d.DecodeElement(&s, &se); err != nil {
+					return m, err
+				}
+				m.AI = strings.TrimSpace(s) == "true"
 			}
 			continue
 		}

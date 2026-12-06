@@ -143,6 +143,7 @@ type CatalogueBookDetails struct {
 	Publisher     string
 	Subjects      []string
 	Summary       string
+	AI            bool // translated by AI (opds.AITranslated): Translation, By AI, the first row
 	Here          bool // in the library: Read
 	Share         int  // downloading: how much has come; -1 not
 	// the downloads' sizes (2026-12-03), and a narrated copy when the feed gives one (the open-access EPUB link with
@@ -187,7 +188,11 @@ func DrawCatalogueBook(d CatalogueBookDetails, fonts *blitz.Fonts, w int) *Panel
 	if d.Lang != "" {
 		lang = langName(d.Lang)
 	}
-	for _, r := range [][2]string{{word("language"), lang}, {word("published"), d.Year}, {word("publisher"), d.Publisher},
+	ai := ""
+	if d.AI {
+		ai = word("by-ai")
+	}
+	for _, r := range [][2]string{{word("translation"), ai}, {word("language"), lang}, {word("published"), d.Year}, {word("publisher"), d.Publisher},
 		{word("subjects"), joinSubjects(d.Subjects)}, {word("narration"), d.Narration}} {
 		if r[1] != "" {
 			rows = append(rows, r)

@@ -330,6 +330,7 @@ type BookDetails struct {
 	Size                              int64 // bytes
 	Copies                            int   // its files (identical copies, one book); 1 or 0: one
 	Narrated, Opened, Finished        bool
+	AI                                bool // translated by AI (library.Book.AI): Translation, By AI, the first row
 	Picture, Words                    bool // it has a cover picture; its cover of words chosen in its place
 	Read                              int  // percent read; -1 when not known
 	Added, LastRead                   time.Time
@@ -356,13 +357,17 @@ func DrawBookDetails(d BookDetails, fonts *blitz.Fonts, w int) *Panel {
 		read = "—"
 	}
 	yes := map[bool]string{true: word("yes"), false: word("no")}
-	rows := [][2]string{ // first what a tile no longer marks (2026-11-23): the share read, narrated
+	var rows [][2]string
+	if d.AI { // said first, on an AI-translated book alone (2026-12-06)
+		rows = append(rows, [2]string{word("translation"), word("by-ai")})
+	}
+	rows = append(rows, [][2]string{ // then what a tile no longer marks (2026-11-23): the share read, narrated
 		{word("read-share"), read},
 		{word("narrated"), yes[d.Narrated]},
 		{word("last-read"), date(d.LastRead)},
 		{word("added"), date(d.Added)},
 		{word("language"), lang},
-	}
+	}...)
 	if d.Year != "" { // off the covers since 4 by 3 (2026-11-24): too small to read there
 		rows = append(rows, [2]string{word("published"), d.Year})
 	}

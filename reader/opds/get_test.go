@@ -7,6 +7,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -288,4 +289,39 @@ func list(t *testing.T, dir string) string {
 		names = append(names, e.Name())
 	}
 	return strings.Join(names, " ")
+}
+
+// A book translated by AI as FarsiEPUB's feed marks it (2026-12-06): a category of its own scheme with the term
+// ai-translated, a subject the reader does not list; a subject of another scheme with that term, or the label alone,
+// is not it.
+func TestAITranslated(t *testing.T) {
+	const feed = `<feed xmlns="http://www.w3.org/2005/Atom">
+  <id>urn:test</id><title>Test</title>
+  <entry><id>urn:test:ai</id><title>AI</title>
+    <contributor><name>AI (Claude), translator</name></contributor>
+    <category scheme="https://farsiepub.org/opds/terms" term="ai-translated" label="AI translated"/>
+    <category term="Fiction"/>
+  </entry>
+  <entry><id>urn:test:other</id><title>Other scheme</title>
+    <category scheme="https://example.org/terms" term="ai-translated" label="AI translated"/>
+  </entry>
+  <entry><id>urn:test:plain</id><title>Plain</title><category term="Fiction"/></entry>
+</feed>`
+	base, _ := url.Parse("https://example.org/opds")
+	f, err := ParseOPDS1(strings.NewReader(feed), base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]bool{"AI": true, "Other scheme": false, "Plain": false}
+	for i := range f.Publications {
+		m := &f.Publications[i]
+		if got := AITranslated(m); got != want[m.Metadata.Title()] {
+			t.Errorf("%s: AITranslated %v, want %v", m.Metadata.Title(), got, want[m.Metadata.Title()])
+		}
+		for _, s := range m.Metadata.Subjects {
+			if IsTerm(s) != (s.Scheme == TermsScheme) {
+				t.Errorf("%s: IsTerm(%+v)", m.Metadata.Title(), s)
+			}
+		}
+	}
 }

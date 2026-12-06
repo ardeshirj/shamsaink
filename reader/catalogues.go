@@ -430,7 +430,7 @@ func (rd *reader) catalogueView(c *catalogues) ui.CatalogueView {
 }
 
 // catalogueBook is book i's dialog (DrawCatalogueBook) as the feed gives it: its title, author, first language, year,
-// publisher, first subjects and summary (its HTML as plain text), its copies' sizes and its narration's length (a
+// publisher, first subjects and summary (its HTML as plain text), whether it was translated by AI (opds.AITranslated), its copies' sizes and its narration's length (a
 // narrated copy, opds.Narrated), and what can be done: Read when it is here (and Add audio when the copy here is
 // the plain one), how much has come while it downloads, else its downloads.
 func (rd *reader) catalogueBook(c *catalogues, i int) ui.CatalogueBookDetails {
@@ -451,10 +451,11 @@ func (rd *reader) catalogueBook(c *catalogues, i int) ui.CatalogueBookDetails {
 		d.Publisher = md.Publishers[0].Name()
 	}
 	for _, s := range md.Subjects {
-		if n := strings.TrimSpace(s.Name()); n != "" && len(d.Subjects) < 4 {
+		if n := strings.TrimSpace(s.Name()); n != "" && len(d.Subjects) < 4 && !opds.IsTerm(s) { // a term: its own row
 			d.Subjects = append(d.Subjects, n)
 		}
 	}
+	d.AI = opds.AITranslated(m)
 	if l := opds.EPUB(m); l != nil {
 		d.Size = int64(l.Size)
 	}

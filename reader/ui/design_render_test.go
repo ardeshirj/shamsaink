@@ -651,6 +651,10 @@ var designRenders = map[string][]renderCase{
 		return rel(DrawCatalogueBook(testCatalogueBook(true, false), f, w))
 	}}, {"test-narrated-here", en, func(f *blitz.Fonts, w, h int) rendered { // the same, its narrated copy here: Read
 		return rel(DrawCatalogueBook(testCatalogueBook(true, true), f, w))
+	}}, {"ai-translated", en, func(f *blitz.Fonts, w, h int) rendered { // a book the feed marks translated by AI: Translation, By AI first (2026-12-06)
+		return rel(DrawCatalogueBook(CatalogueBookDetails{Title: "سفر به ماه", Author: "نویسنده‌ای شکیبا", RTL: true, Lang: "fa", Year: "1902",
+			Publisher: "FarsiEPUB", AI: true, Share: -1, Size: 248885,
+			Summary: "A Journey to the Moon. Translated from the Russian by AI."}, f, w))
 	}}, {"farsi-read", en, func(f *blitz.Fonts, w, h int) rendered { // planned: a right-to-left book, here already: Read; no publisher or summary
 		return rel(DrawCatalogueBook(CatalogueBookDetails{Title: "رود کم‌آب", Author: "مارا الیس", RTL: true, Lang: "fa", Year: "1921", Here: true, Share: -1}, f, w))
 	}}},
@@ -663,6 +667,9 @@ var designRenders = map[string][]renderCase{
 	}}, {"picture", en, func(f *blitz.Fonts, w, h int) rendered { // a book with a cover picture: Cover, Picture or Words (no test book has one: not walked)
 		return rel(DrawBookDetails(BookDetails{Title: "A Long Voyage", Author: "An Author", Lang: "en", Source: "a folder", File: "a-long-voyage.epub",
 			Size: 3 << 20, Narrated: true, Opened: true, Read: 42, Added: designDay(2), LastRead: designDay(30), Picture: true}, f, w))
+	}}, {"ai-translated", en, func(f *blitz.Fonts, w, h int) rendered { // its EPUB declares it translated by AI: Translation, By AI first (2026-12-06)
+		return rel(DrawBookDetails(BookDetails{Title: "سفر به ماه", Author: "نویسنده‌ای شکیبا", RTL: true, Lang: "fa", Source: "farsiepub", File: "safar.epub",
+			Size: 248885, AI: true, Read: -1, Added: designDay(2), Year: "1902"}, f, w))
 	}}, {"finished", en, func(f *blitz.Fonts, w, h int) rendered {
 		return rel(DrawBookDetails(BookDetails{Title: "رود کم‌آب", Author: "مارا الیس", RTL: true, Lang: "fa", File: "rud.epub",
 			Size: 2 << 20, Opened: true, Finished: true, Read: 100, Added: designDay(2), LastRead: designDay(30)}, f, w))
