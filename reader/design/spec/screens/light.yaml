@@ -3,12 +3,15 @@ layer: panel
 templates: [light.html]
 buttons: panel
 status: built
-purpose: The light's level and warmth, and a full refresh to clean the screen.
+purpose: "The light's level and warmth, and a full refresh to clean the screen. Planned (2026-12-06, cleaning): under that button its automatic version, the page turns between cleanings in light mode and in dark, from Reading settings (which goes, with a book's menu)."
+planned: [cleaning]
 enter: [{gesture: tap, control: topbar-light, from: topbar}]
 controls:
   - {id: light, component: slider, action: act, does: set the level}
   - {id: warmth, component: slider, action: act, does: set the warmth, requires: [warmth]}
   - {id: dark, component: button, action: act, does: "dark mode on or off (filled when on): the whole screen inverted, with a full refresh; the choice kept from then on (until chosen, each start follows the device: the Kindle's Dark Mode, light on the Kobo)", emits: "dark mode (on|off)", undo: dark}
   - {id: clean, component: button, action: act, does: a full refresh}
+  - {id: clean-light, component: stepper, action: act, does: "planned: page turns between cleanings of the screen in light mode, or never", walk: "never: planned, not in the reader yet"}
+  - {id: clean-dark, component: stepper, action: act, does: "planned: page turns between cleanings of the screen in dark mode, or never", walk: "never: planned, not in the reader yet"}
 dismiss: tap-outside
-words: [light, warmth, screen, dark-mode, clean-screen]
+words: [light, warmth, screen, dark-mode, clean-screen, clean-auto, in-light-mode, in-dark-mode, every-pages, never]

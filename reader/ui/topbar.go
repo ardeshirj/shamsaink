@@ -23,7 +23,10 @@ type TopBar struct {
 	Charging, Full    bool   // on the charger: the charging glyph, charging or full
 	Battery           int    // percent, drawn as a box filled to it (its button "topbar-battery" shows the number: DrawBattery); < 0 hides it
 	Menu              bool   // the menu's button "topbar-menu" at the end (the library)
-	Shelf             string // the library's bar: in place of the title, the choice of Library and Catalogues, this one chosen ("library", "catalogues"); "" for the title
+	// planned (2026-12-06, not used by the reader yet): a book's way back to the library, "topbar-close" (×) at the end in
+	// the menu's place, so the bar is the same on both screens; no "topbar-start" then
+	Close bool
+	Shelf string // the library's bar: in place of the title, the choice of Library and Catalogues, this one chosen ("library", "catalogues"); "" for the title
 }
 
 // DevMode is set when the reader runs in dev mode (main.go): dev/ beside it (the development tools, make kobo-dev-ssh;

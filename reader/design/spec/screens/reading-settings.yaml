@@ -3,7 +3,7 @@ layer: panel
 templates: [reading-settings.html]
 buttons: panel
 status: built
-purpose: "Reading settings, in a book, in the menu's place: what acts on reading and does not need the page showing behind it (the Text sheet in the dock does). Now: the screen cleaned on its own (the automatic Clean screen: a full refresh, with its flash) every N page turns, light mode and dark apart. A tap applies it at once."
+purpose: "Reading settings, in a book, in the menu's place: what acts on reading and does not need the page showing behind it (the Text sheet in the dock does). Now: the screen cleaned on its own (the automatic Clean screen: a full refresh, with its flash) every N page turns, light mode and dark apart. A tap applies it at once. Planned (2026-12-06): to go, with a book's menu, its steppers moved to the Light panel under Clean screen (light's cleaning)."
 enter: [{gesture: tap, control: reading-settings, from: menu}]
 controls:
   - {id: clean-light, component: stepper, action: act, does: "page turns between cleanings of the screen in light mode, or never", values: ["0", "3", "5", "10", "20"]}

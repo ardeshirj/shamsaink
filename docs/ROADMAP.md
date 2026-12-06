@@ -97,6 +97,16 @@ keyboard first ("Now").
 - Layers: the page buffers hold the engine's pixels only, the clock and highlights over them
 - Interface language, "Follow book language" (built 2026-10-31, `DESIGN.md` "The reader's panels"): tried on the
   Kobo, the Farsi wording reviewed by the maintainer
+- **Language chosen for the whole reader** (decided 2026-12-06, planned renders on `design/system.html`): Settings'
+  Language, English or فارسی, in place of Follow book language; the words and the frame of every screen, the library
+  and catalogues included, never changing with the open book (rule "The interface's frame, the content's direction").
+  Left to build: the setting and its default (English); the library's, catalogues' and settings' words in Farsi (the
+  catalogues' 40-odd still English only); the walks in Farsi over the library
+- **The book's bars** (decided 2026-12-06, planned renders): no headphones in the bar; no menu in a book: Close (×)
+  in its place, back to the library, in place of the back arrow, so the bar's end is the same on both; the dock's tools
+  named under their icons, Listen showing headphones connected and opening Connect when none are (the Sound panel's
+  place); Reading settings' cleaning moved to the Light panel under Clean screen; later a Font tab in Text, with More
+  fonts
 - The interface in the other right-to-left languages (Arabic, Hebrew and more; today English laid out right to
   left): promised as "planned" on FarsiEPUB's ShamsaInk page (2026-11-12)
 - A book with no stated direction, read right to left (`ur-basics`, 2026-11-13: its pages turn right to left but its

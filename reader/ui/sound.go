@@ -8,6 +8,7 @@ type Sound struct {
 	Volume    int    // the narration's volume, per cent
 	Paired    bool   // a pair to connect (the one used last); none: a line saying to pair one
 	State     string // while not connected: "" (Connect alone), "connecting" or "failed"
+	Listen    bool   // planned (2026-12-06): opened by the dock's Listen with no headphones, a line saying why over Connect
 }
 
 // DrawSound draws the Sound panel directly under the bar (under px from the top): connected, the narration's volume as
@@ -19,4 +20,16 @@ func DrawSound(s Sound, under int, fonts *blitz.Fonts, w int) *Panel {
 		VolumeShare float64
 	}{s, float64(s.Volume) / 100})
 	return drawPanel(html, ids, fonts, w, 600).SetY(under) // at most: cut to its buttons
+}
+
+// DrawListenSound draws the Sound panel as Listen opens it (planned, 2026-12-06: the bar's headphones gone), at the
+// bottom of a screen h px high in the dock's place: with no headphones connected, a line saying so over Connect; the
+// narration starts once they are.
+func DrawListenSound(s Sound, fonts *blitz.Fonts, w, h int) *Panel {
+	s.Listen = true
+	html, ids := render("sound.html", struct {
+		Sound
+		VolumeShare float64
+	}{s, float64(s.Volume) / 100})
+	return atBottom(drawPanel(html, ids, fonts, w, 600), h)
 }

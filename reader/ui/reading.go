@@ -77,6 +77,9 @@ type Progress struct {
 	Ticks       []float64
 	RTL         bool
 	Narrated    bool // it can be read aloud: the dock's Listen
+	// planned (2026-12-06, not used by the reader yet): each tool named under its icon, and Phones (headphones
+	// connected) shown as small headphones beside Listen's name, the bar's headphones gone
+	Named, Phones bool
 }
 
 const dockHeight = 700 // px, at most
@@ -86,7 +89,7 @@ type dockData struct {
 	Chapter, Page, Back, Left string // Back: the way back's label, "" for none
 	Dir, Side, Width          string // the book's direction and the side it starts from (left, right), its filled share in per cent
 	Ticks                     []string
-	Narrated                  bool
+	Narrated, Named, Phones   bool
 }
 
 // DrawDock draws the dock at the bottom of a screen h px high, opened with the bar: where the reader is, a bar to tap
@@ -95,7 +98,7 @@ type dockData struct {
 func DrawDock(p Progress, fonts *blitz.Fonts, w, h int) *Panel {
 	pct := func(f float64) string { return fmt.Sprintf("%.1f", 100*min(max(f, 0), 1)) }
 	d := dockData{Chapter: p.Chapter, Page: word("dock-page", p.Page),
-		Dir: "ltr", Side: "left", Width: pct(p.Share), Narrated: p.Narrated}
+		Dir: "ltr", Side: "left", Width: pct(p.Share), Narrated: p.Narrated, Named: p.Named, Phones: p.Phones}
 	if p.Total > 0 {
 		d.Page = word("dock-page-of", p.Page, p.Total)
 	}
@@ -148,16 +151,25 @@ func DrawDock(p Progress, fonts *blitz.Fonts, w, h int) *Panel {
 // (a flash), in light mode and in dark (0: off).
 type ReadingSettings struct{ CleanLight, CleanDark int }
 
+// cleanEvery is how often st cleans the screen, in dark mode or light, as the steppers show it ("" for no st).
+func cleanEvery(st *ReadingSettings, dark bool) string {
+	if st == nil {
+		return ""
+	}
+	n := st.CleanLight
+	if dark {
+		n = st.CleanDark
+	}
+	if n <= 0 {
+		return word("never")
+	}
+	return word("every-pages", num(n))
+}
+
 // DrawReadingSettings draws the Reading settings panel, directly under the bar (under px from the top), in place of the
 // menu it was opened from, inside a book: the screen cleaned every so many pages, light mode and dark apart, each a stepper
 // (clean-light-dec, clean-light-inc, clean-dark-dec, clean-dark-inc).
 func DrawReadingSettings(st ReadingSettings, under int, fonts *blitz.Fonts, w int) *Panel {
-	every := func(n int) string {
-		if n <= 0 {
-			return word("never")
-		}
-		return word("every-pages", num(n))
-	}
-	html, ids := render("reading-settings.html", struct{ Light, Dark string }{every(st.CleanLight), every(st.CleanDark)})
+	html, ids := render("reading-settings.html", struct{ Light, Dark string }{cleanEvery(&st, false), cleanEvery(&st, true)})
 	return drawPanel(html, ids, fonts, w, 600).SetY(under) // at most: cut to its last row
 }

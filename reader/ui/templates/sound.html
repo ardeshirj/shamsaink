@@ -4,13 +4,15 @@ same connected or not (Connect switches Bluetooth on if it is off). Connected: t
 louder), a gain on our own sound, as the headphones' volume cannot be set from the Kobo, and under it Disconnect, where
 Connect is when they are not: one button that turns. Not connected: Connect, for
 the pair used last (pairing, and choosing another pair, stay in the device's own settings), and beside it, while it
-connects or once it failed, a few words saying so; no pair yet, a line saying to pair one. Any tap off it closes it. */ -}}
+connects or once it failed, a few words saying so; no pair yet, a line saying to pair one. Any tap off it closes it.
+Planned (2026-12-06): the bar's headphones gone, the panel opened by the dock's Listen with no headphones connected, in
+the dock's place (DrawListenSound), a line saying why over Connect. */ -}}
 {{template "head" ""}}</head><body>
 {{- if .Connected}}
 {{template "slider" slide (t "volume") "volume" "" .VolumeShare "speaker-low" "speaker-high" false}}
 <div class="row"><span class="b" id="{{id "disconnect"}}">{{icon "bluetooth"}} {{t "disconnect"}}</span></div>
 {{- else if .Paired}}
-<div class="row"><span class="b" id="{{id "connect"}}">{{icon "bluetooth"}} {{t "connect"}}</span>
+{{if .Listen}}<p>{{t "listen-connect-first"}}</p>{{end}}<div class="row"><span class="b" id="{{id "connect"}}">{{icon "bluetooth"}} {{t "connect"}}</span>
 {{- if eq .State "connecting"}}<span id="panel-end">{{t "connecting"}}</span>{{else if eq .State "failed"}}<span id="panel-end">{{t "connect-failed"}}</span>{{end}}</div>
 {{- else}}
 <p id="panel-end">{{t "pair-first"}}</p>

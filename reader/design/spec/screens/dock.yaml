@@ -3,7 +3,9 @@ layer: dock
 templates: [dock.html]
 buttons: panel
 status: built
-purpose: Where the reader is, a bar to go anywhere in the book, the way back after a jump, and the tools.
+purpose: "Where the reader is, a bar to go anywhere in the book, the way back after a jump, and the tools. Planned (2026-12-06): each tool named under its icon (named), Listen showing small headphones while they are connected (named-headphones), the bar's headphones gone; Listen with none connected opens the Sound panel in the dock's place (sound's listen-connect); in Farsi the row mirrored as the rest of the frame."
+planned: [named, named-headphones, named-plain]
+words: [listen]
 enter: [{gesture: tap-top-tenth, from: reading}]
 controls:
   - {id: chapter-prev, component: icon-button, action: act, does: the previous chapter, emits: "went to document", undo: back, closes: true}

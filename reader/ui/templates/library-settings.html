@@ -11,6 +11,9 @@ stepper between switches split them). */ -}}
 <div class="set">{{template "stepper" step (t "sleep-after") "sleep" .Sleep (t "sleep-after-about")}}
 {{- /* what the sleep screen shows (2026-12-02): Custom, the sleep folder's screens, or the book's Cover; a grey line per choice */}}
 <span class="name">{{t "sleep-screen"}}<span class="sub">{{t "sleep-custom-about"}}</span><span class="sub">{{t "sleep-cover-about"}}</span></span><span class="sw">{{template "segments" list (pick "sleep-custom" (t "sleep-custom") (not .SleepCover)) (pick "sleep-cover" (t "sleep-cover") .SleepCover)}}</span>
-{{template "switch" pick "lang-follow" (t "follow-book") .Follow (t "follow-book-about")}}
+{{- /* planned (2026-12-06): the interface's language chosen, English or Farsi, each named in itself, in place of Follow
+book language: the whole reader's words and frame, the library's too; a book keeps its own direction */}}
+{{if .Language}}<span class="name">{{t "language"}}<span class="sub">{{t "ui-language-about"}}</span></span><span class="sw">{{template "segments" reg .Langs}}</span>
+{{else}}{{template "switch" pick "lang-follow" (t "follow-book") .Follow (t "follow-book-about")}}{{end}}
 {{if .HasButtons}}{{template "switch" pick "buttons-reverse" (t "reverse-buttons") .ReverseButtons (t "reverse-buttons-about")}}{{end}}</div>
 {{with .Version}}<div class="set upd" id="panel-end"><span class="name">{{t "updates"}}<span class="sub">{{t "version"}} <span dir="ltr">{{.}}</span></span></span><span class="sw">{{template "button" (btn "update-check" (t "check"))}}</span></div>{{end}}</body></html>

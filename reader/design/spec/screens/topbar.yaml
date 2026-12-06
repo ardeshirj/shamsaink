@@ -4,13 +4,15 @@ templates: [topbar.html]
 buttons: panel
 status: built
 order: [battery-full, book, battery-medium, battery-low, battery-warning, battery-charging, battery-open, sound-open]
-purpose: Over the page's top, the same in the library and a book.
+purpose: "Over the page's top, the same in the library and a book. Planned (2026-12-06, shared): the headphones gone from the bar, the Sound panel reached from the dock's Listen (sound's listen-connect); no menu in a book: in its place, Close (×), back to the library, the start the title alone (the back arrow gone), so the end is the same on both screens, the corner the way between them: the menu in the library (library's no-headphones), Close in a book. A back arrow belongs at the start, the side it points to; a close button at the end, as Apple's sheets and cards (Material's full-screen dialog has its × at the start: not followed, the corner kept the library's menu's)."
+planned: [shared]
 enter: [{gesture: tap-top-tenth, from: reading}]
 controls:
   - {id: topbar-light, component: icon-button, action: goto, to: light, requires: [light]}
   - {id: topbar-start, component: icon-button, action: goto, to: library}
   - {id: topbar-phones, component: icon-button, action: goto, to: sound, requires: [sound]}
   - {id: topbar-menu, component: icon-button, action: goto, to: menu}
+  - {id: topbar-close, component: icon-button, action: goto, to: library, walk: "never: planned, not in the reader yet"}
   - {id: topbar-battery, component: button, action: goto, to: battery}
 internal: [topbar-title, topbar-title-text]
 dismiss: tap-outside

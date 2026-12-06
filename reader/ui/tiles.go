@@ -169,8 +169,8 @@ func whoFont(w int) int { return max(26, coverFont(w)*8/10) }
 // then).
 func newTiles(ts []tile, pic func(i int) picture, cols, rows, bar int, head *Panel, fonts *blitz.Fonts, w, h int) *List {
 	per := cols * rows
-	v := &List{head: head, fonts: fonts, w: w, h: h, docs: map[int]*blitz.Book{}}
-	pager := v.drawPager(0, 2) // its height does not depend on the count
+	v := &List{head: head, rtl: RTL(), fonts: fonts, w: w, h: h, docs: map[int]*blitz.Book{}} // the pager in the frame's direction
+	pager := v.drawPager(0, 2)                                                                // its height does not depend on the count
 	lh := h - head.img.Rect.Dy() - pager.img.Rect.Dy()
 	v.opts = blitz.Options{Width: w, Height: lh, Margin: tileMargin, FontSize: 44}
 	v.img = image.NewGray(image.Rect(0, 0, w, lh))

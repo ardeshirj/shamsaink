@@ -167,6 +167,8 @@
   "connect-failed": "Couldn't connect. Are the headphones on?",
   "pair-first": "Pair headphones in the device's Bluetooth settings first.",
   "highlight": "Highlight",
+  "listen": "Listen",
+  "listen-connect-first": "Headphones are not connected. Connect them and the narration starts.",
   "listen-here": "Listen from here",
   "listen-not-here": "Listening is not possible on this device.",
   "listen-no-narration": "This book has no narration.",
@@ -191,5 +193,6 @@
   "update-cut": "The download stopped before it finished. Nothing was changed.",
   "update-unverified": "The download could not be verified, so it was not installed. Nothing was changed.",
   "update-undone": "The update did not start, so the previous version was put back.",
-  "update-not-here": "Updates over Wi-Fi are not on this device yet: install new versions with a computer."
+  "update-not-here": "Updates over Wi-Fi are not on this device yet: install new versions with a computer.",
+  "ui-language-about": "The reader's menus and layout; a book keeps its own direction"
 }

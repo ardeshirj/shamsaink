@@ -3,7 +3,7 @@ layer: panel
 templates: [library-menu.html]
 buttons: panel
 status: built
-purpose: "A narrow list hanging from the bar's menu button: in the library Settings (in dev mode Developer under it) and Leave to the device's interface, the only way out (the leaving screen after it); in a book Reading settings."
+purpose: "A narrow list hanging from the bar's menu button: in the library Settings (in dev mode Developer under it) and Leave to the device's interface, the only way out (the leaving screen after it); in a book Reading settings. Planned (2026-12-06): in the library alone, where it is now; a book has no menu (Reading settings' cleaning goes to the Light panel, light's cleaning)."
 enter: [{gesture: tap, control: topbar-menu, from: topbar}, {gesture: tap, control: topbar-menu, from: library}]
 controls:
   - {id: settings, component: menu-item, action: replace, to: library-settings, when: "in the library"}

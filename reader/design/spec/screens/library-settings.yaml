@@ -4,7 +4,8 @@ templates: [library-settings.html]
 buttons: ring
 status: built
 english: true   # the library: English only, its words in en.json alone
-purpose: "Settings, rows with no title: Sleep after with a stepper, Sleep screen (Custom or Cover, a grey line for each), then the switches (Follow book language, and on a device with page buttons Reverse page buttons); under them Updates, its own row (2026-11-20, the maintainer: not a button on the version line, not in the menu): the version running as its grey second line, Check at the row's end. A tap applies it at once."
+purpose: "Settings, rows with no title: Sleep after with a stepper, Sleep screen (Custom or Cover, a grey line for each), then the switches (Follow book language, and on a device with page buttons Reverse page buttons); under them Updates, its own row (2026-11-20, the maintainer: not a button on the version line, not in the menu): the version running as its grey second line, Check at the row's end. A tap applies it at once. Planned (2026-12-06, language): Language, English or فارسی (each named in itself), in place of Follow book language: the whole reader's words and frame, the library's included, never changing with a book (a book's own parts keep the book's direction); the screen then shown in both languages."
+planned: [language]
 enter: [{gesture: tap, control: settings, from: menu}]
 controls:
   - {id: lang-follow, component: toggle, action: act, does: "interface language follows the book's, or English only", emits: "interface language: (follows the book|English only)", undo: lang-follow}
@@ -13,6 +14,8 @@ controls:
   # what the sleep screen shows (2026-12-02; The cover sleeps whole)
   - {id: sleep-custom, component: segments, action: act, does: "one of the sleep screens of the sleep folder's .yml files at random while the device sleeps (couplets, titles, pictures)", emits: "sleep screen: custom", walk: "never: chosen at the start, so pressing it changes nothing; the undo of Cover, which the walk presses after it"}
   - {id: sleep-cover, component: segments, action: act, does: "the open book's cover while the device sleeps, in the library the last book read's (made to the screen's size when the book opens, or when Cover is chosen); a book with no cover picture, its cover set to Words, or none made yet: its cover of words, as the library's", emits: "sleep screen: (cover|custom)", undo: sleep-custom}
+  - {id: lang-en, component: segments, action: act, does: "planned: the interface in English, the whole reader", walk: "never: planned, not in the reader yet"}
+  - {id: lang-fa, component: segments, action: act, does: "planned: the interface in Farsi, the whole reader, its frame right to left", walk: "never: planned, not in the reader yet"}
   - {id: update-check, component: button, action: act, does: "checks for a newer version (roadmap step 2, built 2026-11-20; updates.go): Wi-Fi off, asks first (wifi-ask); then up to date (notice), or update-available; on a device without Wi-Fi of ours, not on this device yet (notice; none now: the Kindle has it since 2026-11-20)", walk: "never: reaches the network"}
 dismiss: tap-outside
-words: [sleep-screen, sleep-custom-about, sleep-cover-about, sleep-custom, sleep-cover, follow-book, sleep-after, min, reverse-buttons, version, updates, check, sleep-after-about, follow-book-about, reverse-buttons-about]
+words: [sleep-screen, sleep-custom-about, sleep-cover-about, sleep-custom, sleep-cover, follow-book, sleep-after, min, reverse-buttons, version, updates, check, sleep-after-about, follow-book-about, reverse-buttons-about, language, ui-language-about]

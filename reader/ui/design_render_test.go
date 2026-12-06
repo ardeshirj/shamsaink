@@ -353,6 +353,8 @@ var designRenders = map[string][]renderCase{
 		return pr(DrawTopBar(TopBar{Start: "arrow-left", Title: chapter(), Time: "20:48", Phones: renderHas("sound"), Battery: 82, BatteryOn: true, Menu: true}, f, w))
 	}}, {"sound-open", en, func(f *blitz.Fonts, w, h int) rendered { // the headphones filled while the Sound panel is open
 		return pr(DrawTopBar(TopBar{Start: "arrow-left", Title: chapter(), Time: "20:48", Phones: renderHas("sound"), PhonesOn: true, Battery: 82, Menu: true}, f, w))
+	}}, {"shared", en, func(f *blitz.Fonts, w, h int) rendered { // planned: a book's bar, the headphones gone (to the dock's Listen), Close (×) in the menu's place
+		return pr(DrawTopBar(TopBar{Title: chapter(), Time: "20:48", Battery: 82, Close: true}, f, w))
 	}}},
 	"dock": {{"narrated", enFa, func(f *blitz.Fonts, w, h int) rendered {
 		return pr(DrawDock(Progress{Chapter: chapter(), At: 3, Of: 12, Page: 40, Total: 300, Share: 0.25, Back: 7,
@@ -364,9 +366,19 @@ var designRenders = map[string][]renderCase{
 			Narrated: true, RTL: true}, f, w, h))
 	}}, {"jumped", enFa, func(f *blitz.Fonts, w, h int) rendered { // a book with no narration after a jump: Back, where to tap it
 		return pr(DrawDock(Progress{Chapter: chapter(), At: 3, Of: 12, Page: 40, Share: 0.6, Back: 7, RTL: RTL()}, f, w, h))
+	}}, {"named", en, func(f *blitz.Fonts, w, h int) rendered { // planned: each tool named, no headphones connected
+		return pr(DrawDock(Progress{Chapter: chapter(), At: 3, Of: 12, Page: 40, Total: 300, Share: 0.25,
+			Ticks: []float64{0.2, 0.5}, Narrated: true, RTL: RTL(), Named: true}, f, w, h))
+	}}, {"named-headphones", en, func(f *blitz.Fonts, w, h int) rendered { // planned: headphones connected, shown by Listen
+		return pr(DrawDock(Progress{Chapter: chapter(), At: 3, Of: 12, Page: 40, Total: 300, Share: 0.25,
+			Ticks: []float64{0.2, 0.5}, Narrated: true, RTL: RTL(), Named: true, Phones: true}, f, w, h))
+	}}, {"named-plain", en, func(f *blitz.Fonts, w, h int) rendered { // planned: a book with no narration, Listen light
+		return pr(DrawDock(Progress{Chapter: chapter(), At: 3, Of: 12, Page: 40, Share: 0.6, RTL: RTL(), Named: true}, f, w, h))
 	}}},
 	"light": {{"panel", enFa, func(f *blitz.Fonts, w, h int) rendered {
 		return pr(DrawLight(40, 7, 10, false, barHeight(f, w), f, w))
+	}}, {"cleaning", en, func(f *blitz.Fonts, w, h int) rendered { // planned: the automatic cleaning under the button
+		return pr(DrawLightCleaning(40, 7, 10, false, &ReadingSettings{CleanLight: 0, CleanDark: 5}, barHeight(f, w), f, w))
 	}},
 		{"dark", en, func(f *blitz.Fonts, w, h int) rendered {
 			return pr(DrawLight(40, 7, 10, true, barHeight(f, w), f, w))
@@ -381,6 +393,8 @@ var designRenders = map[string][]renderCase{
 		return pr(DrawSound(Sound{Paired: true, State: "failed"}, barHeight(f, w), f, w))
 	}}, {"unpaired", enFa, func(f *blitz.Fonts, w, h int) rendered {
 		return pr(DrawSound(Sound{}, barHeight(f, w), f, w))
+	}}, {"listen-connect", en, func(f *blitz.Fonts, w, h int) rendered { // planned: Listen tapped with no headphones, in the dock's place
+		return pr(DrawListenSound(Sound{Paired: true}, f, w, h))
 	}}},
 	"reading-settings": {{"settings", enFa, func(f *blitz.Fonts, w, h int) rendered {
 		return pr(DrawReadingSettings(ReadingSettings{CleanLight: 0, CleanDark: 5}, barHeight(f, w), f, w))
@@ -440,6 +454,12 @@ var designRenders = map[string][]renderCase{
 		defer lib.Close()
 		img := screenOf(w, h, lib.Draw).SubImage(image.Rect(0, 0, w, lib.EntryBox(0).Max.Y+24)).(*image.Gray)
 		return rendered{img: img, boxes: lib.Boxes(), placement: "screen"}
+	}}, {"farsi", []string{"fa"}, func(f *blitz.Fonts, w, h int) rendered { // planned (2026-12-06): the library with the interface in Farsi, the bar without headphones
+		head := LibraryHead(TopBar{Time: "20:48", Battery: 82, Menu: true}, LibraryView{Counts: [4]int{4, 6, 1, 10}}, f, w)
+		return tiles(designTiles(), head, 0, f, w, h)
+	}}, {"no-headphones", en, func(f *blitz.Fonts, w, h int) rendered { // planned (2026-12-06): the bar without headphones (to the dock's Listen)
+		head := LibraryHead(TopBar{Time: "20:48", Battery: 82, Menu: true}, LibraryView{Counts: [4]int{4, 6, 1, 10}}, f, w)
+		return tiles(designTiles(), head, 0, f, w, h)
 	}}, {"page-2", en, func(f *blitz.Fonts, w, h int) rendered { // its second page: new books
 		return tiles(designTiles(), libraryHead(f, w), 1, f, w, h)
 	}}, {"new", en, func(f *blitz.Fonts, w, h int) rendered { // the New filter: when each was added, under it
@@ -471,6 +491,10 @@ var designRenders = map[string][]renderCase{
 		// the sleep screen on Cover (the others: Custom)
 		{"sleep-cover", en, func(f *blitz.Fonts, w, h int) rendered {
 			return pr(DrawLibrarySettings(LibrarySettings{Follow: true, SleepMin: 10, HasButtons: renderHas("buttons"), Version: "v0.0.1", SleepCover: true}, barHeight(f, w), f, w))
+		}},
+		// planned (2026-12-06): the interface's language chosen in place of Follow book language, in English and in Farsi
+		{"language", enFa, func(f *blitz.Fonts, w, h int) rendered {
+			return pr(DrawLibrarySettings(LibrarySettings{Language: Language(), SleepMin: 10, HasButtons: renderHas("buttons"), Version: "v0.0.1"}, barHeight(f, w), f, w))
 		}}},
 	"library-developer": {{"on", en, func(f *blitz.Fonts, w, h int) rendered { // an address from the documentation range
 		return pr(DrawDeveloper(Developer{WiFiOn: true, WiFi: "on: 192.0.2.10", SSH: "SSH on: 192.0.2.10, port 2222"}, barHeight(f, w), f, w))
