@@ -57,7 +57,6 @@ func (b TopBar) BatteryIcon() string {
 type topBarData struct {
 	TopBar
 	Dir     string
-	Two     bool     // a book's title too long for one line: on two, smaller, before it is cut
 	Even    bool     // a book's title short enough to be centred on the screen, clear of the clock and the light
 	Shelves []button // the choice in place of the title (Shelf): segments, an icon each
 }
@@ -85,7 +84,8 @@ func DrawTopBar(b TopBar, fonts *blitz.Fonts, w int) *Panel {
 		return drawPanel(html, ids, fonts, w, 300) // at most: cut to its buttons
 	}
 	p := draw()
-	// the engine does not clip text: a title wider than its room is cut to the most letters that fit, then "…"
+	// the engine does not clip text: a title wider than its room is cut to the most letters that fit, then "…", on one
+	// line so the bar's items stay in line (2026-12-07, the maintainer; until then two smaller lines first)
 	fits := func() bool { return p.buttons["topbar-title-text"].Dx() <= p.buttons["topbar-title"].Dx() }
 	if b.Close && fits() { // a book's title, drawn between the clock and the light: centred on the screen if it fits there
 		room, text := p.buttons["topbar-title"], p.buttons["topbar-title-text"]
@@ -93,13 +93,6 @@ func DrawTopBar(b TopBar, fonts *blitz.Fonts, w int) *Panel {
 			d.Even = true
 			p = draw()
 		}
-	}
-	if !fits() && b.Close { // a book's title (in the middle): on two lines first, smaller, so it stays centred (2026-12-06, the maintainer)
-		one := p.buttons["topbar-title-text"].Dy() // one line at the bar's size
-		d.Two = true
-		p = draw()
-		// the title's box, all its lines: two small lines are about 1.2 times one line at the bar's size, three 1.8
-		fits = func() bool { return 2*p.buttons["topbar-title"].Dy() <= 3*one }
 	}
 	if !fits() {
 		title := []rune(b.Title)

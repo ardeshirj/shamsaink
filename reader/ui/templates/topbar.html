@@ -18,14 +18,11 @@ div.topbar .shelf .g > span { display: flex; align-items: center; justify-conten
 div.topbar .shelf .g span.si { display: flex; padding: 0; border: 0; }
 /* a book's (Close): the title centred in the room between the clock and the light, the same gap on both sides
    (2026-12-06, the maintainer: a long title sat by the light, far from the clock); one short enough (Even, DrawTopBar)
-   centred on the screen, the outer columns as wide as each other; longer, on two lines, then cut by DrawTopBar */
+   centred on the screen, the outer columns as wide as each other; longer, cut by DrawTopBar with "…", on one line so
+   it stays in line with the clock and the icons (2026-12-07, the maintainer; two smaller lines before) */
 div.topbar.centred { grid-template-columns: max-content minmax(0, 1fr) max-content; }
 div.topbar.centred.even { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
 div.topbar.centred .title { width: auto; min-width: 0; text-align: center; }
-/* a title too long for one line (Two): two lines, smaller, as tall together as the bar's buttons, so the bar keeps its
-   height and the icons their places; longer still, cut after the second line */
-div.topbar.centred .title.two { white-space: normal; font-size: 0.8em; line-height: 1.15; }
-div.topbar.centred .title.two > span { display: block; }
 div.topbar .end { display: flex; align-items: center; justify-content: flex-end; gap: 0.55em; }
 /* the status (the time, the battery) a little smaller than the buttons; the time larger in Farsi, whose digits in
    Parastoo are small for their size (the battery the same size in both) */
@@ -39,7 +36,7 @@ div.topbar .end > span:not(.tb), div.topbar .time { font-size: 0.94em; }
 .batt.on .i { color: var(--paper); }
 </style></head><body>
 {{if .Close}}<div class="topbar centred{{if .Even}} even{{end}}"><div class="lead"><span class="time">{{.Time}}</span></div>
-<div class="title{{if .Two}} two{{end}}" id="{{id "topbar-title"}}"><span id="{{id "topbar-title-text"}}" dir="auto"{{textlang .Title}}>{{.Title}}</span></div><span class="end">
+<div class="title" id="{{id "topbar-title"}}"><span id="{{id "topbar-title-text"}}" dir="auto"{{textlang .Title}}>{{.Title}}</span></div><span class="end">
 {{- else}}<div class="topbar"><div class="lead">{{if .Start}}{{template "iconbutton" ibtn "topbar-start" .Start false}}{{end}}{{if .Shelves}}<div class="shelf">{{template "segments" reg .Shelves}}</div>{{else}}<div class="title" id="{{id "topbar-title"}}"><span id="{{id "topbar-title-text"}}" dir="auto"{{textlang .Title}}>{{.Title}}</span></div>{{end}}</div>
 <span class="time">{{.Time}}</span><span class="end">{{end}}
 {{template "iconbutton" ibtn "topbar-light" "sun" .LightOn -}}

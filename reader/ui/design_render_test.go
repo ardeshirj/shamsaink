@@ -367,11 +367,9 @@ var designRenders = map[string][]renderCase{
 		return pr(DrawTopBar(TopBar{Title: "Chapter one", Time: "20:48", Close: true, Battery: 82}, f, w))
 	}}, {"farsi-book", enFa, func(f *blitz.Fonts, w, h int) rendered { // the same over a Farsi book
 		return pr(DrawTopBar(TopBar{Title: "فصل یکم", Time: "20:48", Close: true, Battery: 82}, f, w))
-	}}, {"long-title", enFa, func(f *blitz.Fonts, w, h int) rendered { // a long Farsi title: on two lines, smaller
-		return pr(DrawTopBar(TopBar{Title: "بخش یکم: مرده‌خورها و باران از صبح", Time: "20:48", Close: true, Battery: 82}, f, w))
-	}}, {"longer-title", enFa, func(f *blitz.Fonts, w, h int) rendered { // longer still: two lines, cut with "…" at the second's end
+	}}, {"long-title", enFa, func(f *blitz.Fonts, w, h int) rendered { // a long Farsi title: on one line, cut with "…"
 		return pr(DrawTopBar(TopBar{Title: "بخش یکم: مرده‌خورها و باران از صبح تا شب در کوچهٔ خالی، و آنچه پس از آن در شهر کهنه گذشت", Time: "20:48", Close: true, Battery: 82}, f, w))
-	}}, {"long-english-title", enFa, func(f *blitz.Fonts, w, h int) rendered { // a long English title on two lines
+	}}, {"long-english-title", enFa, func(f *blitz.Fonts, w, h int) rendered { // a long English title, cut the same
 		return pr(DrawTopBar(TopBar{Title: "The Remarkably Long and Winding Account", Time: "20:48", Close: true, Battery: 82}, f, w))
 	}}},
 	"dock": {{"narrated", enFa, func(f *blitz.Fonts, w, h int) rendered {
