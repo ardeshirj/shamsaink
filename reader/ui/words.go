@@ -42,6 +42,16 @@ func SetLanguage(code string) {
 	lang = code
 }
 
+// InLanguage runs draw with the language code (as SetLanguage) in place of the interface's, then puts it back: the
+// dock's tabs and what they open are drawn in the open book's language (2026-12-06, the maintainer), the bar and the
+// library in the interface's.
+func InLanguage(code string, draw func()) {
+	was := lang
+	SetLanguage(code)
+	defer func() { lang = was }()
+	draw()
+}
+
 // Interface names the interface's language, for the log: "en" or "fa" (the design system's renders are kept under the
 // same names).
 func Interface() string { return lang }

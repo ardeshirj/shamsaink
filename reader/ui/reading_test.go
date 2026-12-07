@@ -71,7 +71,7 @@ var textIDs = []string{"tab-text", "tab-page", "size-dec", "size-inc", "lines-de
 var pageIDs = []string{"tab-text", "tab-page", "dir-", "dir-rtl", "dir-ltr", "reset"}
 var dockIDs = []string{"chapter-prev", "progress", "chapter-next", "back"}
 
-// The dock's Progress tab has its buttons, found on it, at the bottom of the screen; the way back only after a jump.
+// The dock's Navigation tab has its buttons, found on it, at the bottom of the screen; the way back only after a jump.
 func TestDock(t *testing.T) {
 	var fonts *blitz.Fonts
 	if d := os.Getenv("FONTS"); d != "" {

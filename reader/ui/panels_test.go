@@ -167,23 +167,23 @@ func TestPanels(t *testing.T) {
 	defer SetLanguage("en")
 	for _, code := range []string{"en", "fa"} {
 		SetLanguage(code)
-		if code == "en" { // the library, and its Settings, are English only
+		if code == "en" { // the library and its Settings, drawn once (their Farsi: the design renders)
 			v := view
 			v.MenuOn = true
 			topBar := TopBar{Time: "20:48", Battery: 82, Menu: true}
 			lib := NewLibrary(books, ".adds/shamsaink/books", LibraryHead(topBar, v, fonts, w), fonts, w, h)
-			for _, follow := range []bool{true, false} {
+			{
 				img := image.NewGray(image.Rect(0, 0, w, h))
 				lib.Draw(img)
-				p := DrawLibrarySettings(LibrarySettings{Follow: follow, SleepMin: 10, HasButtons: true, Version: "v0.0.1"}, lib.TopBarHeight(), fonts, w)
+				p := DrawLibrarySettings(LibrarySettings{SleepMin: 10, HasButtons: true, Version: "v0.0.1"}, lib.TopBarHeight(), fonts, w)
 				p.Over(img)
-				save(fmt.Sprintf("library-settings-%s-follow%v", code, follow), img)
-				save(fmt.Sprintf("library-settings-%s-follow%v-panel", code, follow), p.img)
-				r, ok := p.buttons["lang-follow"]
+				save(fmt.Sprintf("library-settings-%s", code), img)
+				save(fmt.Sprintf("library-settings-%s-panel", code), p.img)
+				r, ok := p.buttons["buttons-reverse"]
 				if !ok || r.Empty() || !r.In(p.img.Bounds()) {
-					t.Errorf("%s: switch %v (found %v)", code, r, ok)
+					t.Errorf("%s: Reverse page buttons' switch %v (found %v)", code, r, ok)
 				} else if r.Max.X <= w-60 || r.Min.X <= w/2 {
-					t.Errorf("%s: switch at %v, not at the row's far end", code, r)
+					t.Errorf("%s: Reverse page buttons' switch at %v, not at the row's far end", code, r)
 				}
 				if p.y0 != lib.TopBarHeight() {
 					t.Errorf("%s: panel at %d, want %d", code, p.y0, lib.TopBarHeight())

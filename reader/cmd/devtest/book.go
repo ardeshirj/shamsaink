@@ -12,7 +12,8 @@ import (
 type book struct {
 	d         *dev
 	lib       *boxes
-	lang      string // the interface as the reader logs it ("en", "fa"): the renders its screens are held against
+	lang      string // the interface as the reader logs it ("en", "fa"): the renders its bar and panels are held against
+	dockLang  string // the dock's language as the reader logs it, the book's (2026-12-06): the renders of the dock's tabs
 	rtl       bool
 	doc, page int
 	file      string // the book's file name, as the opening line starts (holmes.epub)
@@ -21,7 +22,7 @@ type book struct {
 	bar, dock *boxes
 }
 
-var reOpened = regexp.MustCompile(`(?:^|\s)(\S+): document (\d+) page (\d+) shown in .*right to left (true|false)(?:.*interface ([a-z-]+))?`)
+var reOpened = regexp.MustCompile(`(?:^|\s)(\S+): document (\d+) page (\d+) shown in .*right to left (true|false)(?:.*interface ([a-z-]+))?(?:, dock ([a-z-]+))?`)
 
 // openFirst taps the library's first row (the book read last) and waits for it: its place and its direction.
 func (d *dev) openFirst(lib *boxes) (*book, error) {
@@ -62,10 +63,14 @@ func (d *dev) opened(lib *boxes) (*book, error) {
 	if b.lang == "" { // a reader from before the interface was logged: a right-to-left book's was Farsi
 		b.lang = map[bool]string{true: "fa", false: "en"}[b.rtl]
 	}
+	b.dockLang = m[6]
+	if b.dockLang == "" { // a reader from before the dock took the book's language: the interface's
+		b.dockLang = b.lang
+	}
 	b.bar, _ = d.boxes("topbar-book-" + b.lang)
-	b.dock, _ = d.boxes("dock-narrated-" + b.lang)
+	b.dock, _ = d.boxes("dock-narrated-" + b.dockLang)
 	if b.bar == nil || b.dock == nil {
-		return nil, fmt.Errorf("no kept renders for a book in %s", b.lang)
+		return nil, fmt.Errorf("no kept renders for a book in %s (its dock in %s)", b.lang, b.dockLang)
 	}
 	return b, d.settle("")
 }

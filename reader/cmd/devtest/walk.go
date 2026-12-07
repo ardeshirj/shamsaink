@@ -311,7 +311,7 @@ func (p *player) walk(args []string) (string, error) {
 	}
 	// into a book: the library's first row
 	before := d.fbHash()
-	b, err := d.openFirst(p.lib)
+	b, err := d.openFirst(p.lib())
 	if err != nil {
 		return "", fmt.Errorf("library ›e0› reading: %v", err)
 	}
@@ -506,7 +506,7 @@ func (w *walker) gesture(e edge) error {
 		w.placed[e.to] = [2]int{x, y}
 		return nil
 	case "hold-row":
-		lib, _ := d.boxes("library-reading-en")
+		lib, _ := d.boxes("library-reading-" + d.uiLang())
 		b, ok := box(lib, "e0")
 		if !ok {
 			return fmt.Errorf("no first row in the library's kept render")
@@ -547,7 +547,7 @@ func (w *walker) expectPlaced(screen string) error {
 	x, _ := strconv.Atoi(m[3])
 	y, _ := strconv.Atoi(m[4])
 	w.placed[screen] = [2]int{x, y}
-	w.told[screen] = screen + "-" + m[2] + "-" + w.lang // the case the reader drew: its labels differ, not its ink
+	w.told[screen] = screen + "-" + m[2] + "-" + w.langOf(screen) // the case the reader drew: its labels differ, not its ink
 	return nil
 }
 
@@ -557,18 +557,24 @@ func (w *walker) relative(screen string) bool {
 	return r != nil && r.Placement != "screen"
 }
 
+// langOf is the language a screen is held against: the library's and the bar's the interface's, the dock's the book's
+// (renderLang).
+func (w *walker) langOf(screen string) string {
+	if screen == w.entry || w.p.b == nil {
+		return w.p.d.uiLang()
+	}
+	return renderLang(screen, w.lang, w.p.b.dockLang)
+}
+
 // render is the kept render of a screen for where the walk is: its case for the library or a book when it has one
-// (the menu), else the one with the most buttons, in the walk's language (the library's renders are English).
+// (the menu), else the one with the most buttons, in its language (langOf).
 func (w *walker) render(screen string) (*boxes, string) {
 	if name := w.shown[screen]; name != "" {
 		if r, err := w.p.d.boxes(name); err == nil {
 			return r, name
 		}
 	}
-	lang := w.lang
-	if screen == w.entry {
-		lang = "en"
-	}
+	lang := w.langOf(screen)
 	ctx := map[bool]string{true: "library", false: "book"}[w.base == w.entry]
 	if r, err := w.p.d.boxes(screen + "-" + ctx + "-" + lang); err == nil {
 		return r, screen + "-" + ctx + "-" + lang
@@ -587,16 +593,13 @@ func (w *walker) match(screen string, shot *screen) string {
 		}
 	}
 	ctx := map[bool]string{true: "library", false: "book"}[w.base == w.entry]
-	if name := screen + "-" + ctx + "-" + w.lang; screen != w.entry {
+	if name := screen + "-" + ctx + "-" + w.langOf(screen); screen != w.entry {
 		if _, err := w.p.d.boxes(name); err == nil {
 			return name // a case for where the walk is (the library's menu): only it, so a wrong one is said as such
 		}
 	}
 	pref, prefName := w.render(screen)
-	lang := w.lang
-	if screen == w.entry {
-		lang = "en"
-	}
+	lang := w.langOf(screen)
 	files, _ := filepath.Glob(filepath.Join("reader", "design", "golden", w.p.d.name, screen+"-*-"+lang+".json"))
 	best, bestMiss, bestN := prefName, 1<<30, 0
 	if pref != nil {

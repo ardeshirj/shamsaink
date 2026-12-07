@@ -97,8 +97,8 @@ func (rd *reader) choose(t time.Time, splash *ui.Opening) (string, error) {
 	s.view, _ = library.LoadView(rd.dir)
 	s.filter = library.StartFilter(s.view, library.Counts(s.all))
 	s.sp = sliderPanel{rd: rd, set: s.set}
-	// the library is always in English; a book's language applies inside the book (lang.go)
-	ui.SetLanguage("en")
+	// the interface's language, Settings' (lang.go)
+	ui.SetLanguage(s.set.lang())
 	rd.phonesNow(s.set) // the pair connected, remembered for Connect (the bar's headphones went to a book's Listen)
 	s.topBar = ui.TopBar{Time: shownNow().Format("03:04"), Battery: rd.dev.Battery(), Charging: rd.dev.Charging(), Full: rd.dev.Full(), Menu: true}
 	s.cat = rd.catalogues(s.view.Catalogue)
@@ -114,7 +114,7 @@ func (rd *reader) choose(t time.Time, splash *ui.Opening) (string, error) {
 		max(float64(time.Until(rd.splashUntil).Milliseconds()), 0))
 	time.Sleep(time.Until(rd.splashUntil)) // the opening screen seen for SplashFor at the start (nothing later)
 	s.showAll(device.WfGC16, true)
-	fmt.Printf("library: %d books, %d rows, %d pages, shown in %.0f ms\n", len(s.all), len(s.items), s.v.Pages(), ms(t))
+	fmt.Printf("library: %d books, %d rows, %d pages, shown in %.0f ms (interface %s)\n", len(s.all), len(s.items), s.v.Pages(), ms(t), ui.Language())
 	if u := update.Reached(rd.dir); u != "" { // a new version's first start reached the library: launch.sh keeps it
 		fmt.Printf("update: %s reached the library: kept\n", u)
 	}

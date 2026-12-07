@@ -25,7 +25,10 @@ type TopBar struct {
 	// a book's way back to the library (2026-12-06): "topbar-close" (×) at the end, in the place the library's menu has,
 	// so the bar is the same on both screens and its corner the way between them (the headphones went to the dock's Listen)
 	Close bool
-	Shelf string // the library's bar: in place of the title, the choice of Library and Catalogues, this one chosen ("library", "catalogues"); "" for the title
+	// planned (2026-12-06, the maintainer: a Farsi title in the top left corner looked off): a book's title in the
+	// middle of the bar, in its own direction, the time at the start in its place; the end as it is
+	Centred bool
+	Shelf   string // the library's bar: in place of the title, the choice of Library and Catalogues, this one chosen ("library", "catalogues"); "" for the title
 }
 
 // DevMode is set when the reader runs in dev mode (main.go): dev/ beside it (the development tools, make kobo-dev-ssh;

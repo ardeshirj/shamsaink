@@ -265,34 +265,27 @@ func DrawMenu(under int, fonts *blitz.Fonts, w int) *Panel {
 	return drawPanelIn(html, ids, "menu-list", fonts, w, 600).SetY(under) // at most: cut to the list
 }
 
-// LibrarySettings is what the Settings panel shows: the interface follows the book's language, the sleep timeout in
-// minutes, whether the device has page buttons, and whether they are reversed.
+// LibrarySettings is what the Settings panel shows: the interface's language, the sleep timeout in minutes, whether the
+// device has page buttons, and whether they are reversed.
 type LibrarySettings struct {
-	Follow         bool
 	SleepMin       int
 	HasButtons     bool
 	ReverseButtons bool
 	Version        string // the reader's build: Updates' second line, small and grey (no Updates row when empty)
 	SleepCover     bool   // the sleep screen: the book's cover (Cover), else the sleep screens (Custom)
-	// planned (2026-12-06, not used by the reader yet): the interface's language chosen, "en" or "fa", in place of
-	// Follow book language: the words and the frame of the whole reader, the library's included; "": Follow's switch
-	Language string
 }
 
 // DrawLibrarySettings draws the Settings panel, directly under the bar (under px from the top), in place of the menu it
 // was opened from: no title, rows with the setting's name at the start and its switch or stepper at the far end:
-// "Sleep after" (sleep-dec and sleep-inc), "Sleep screen" (sleep-custom, sleep-cover), then the switches: "Follow book language" (lang-follow), on a device with
+// "Sleep after" (sleep-dec and sleep-inc), "Sleep screen" (sleep-custom, sleep-cover), and on a device with
 // page buttons "Reverse page buttons" (buttons-reverse); under them Updates, the version as its second line, and Check
 // (update-check) at the row's end.
 func DrawLibrarySettings(st LibrarySettings, under int, fonts *blitz.Fonts, w int) *Panel {
 	sleep := word("min", num(st.SleepMin))
-	// each language named in itself, in its own direction (not the interface's words)
-	langs := []button{{ID: "lang-en", Label: "English", Dir: "ltr", On: st.Language == "en"}, {ID: "lang-fa", Label: "فارسی", Dir: "rtl", On: st.Language == "fa"}}
 	html, ids := render("library-settings.html", struct {
 		LibrarySettings
 		Sleep string
-		Langs []button
-	}{st, sleep, langs})
+	}{st, sleep})
 	return drawPanel(html, ids, fonts, w, 900).SetY(under) // at most (600 overflowed with the Sleep screen row): cut to its last row
 }
 

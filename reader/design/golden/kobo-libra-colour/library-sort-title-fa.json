@@ -1,0 +1,9 @@
+{
+ "placement": "screen",
+ "boxes": {
+  "sort-added": [43, 465, 339, 539],
+  "sort-author": [338, 465, 634, 539],
+  "sort-recent": [928, 465, 1221, 539],
+  "sort-title": [633, 465, 929, 539]
+ }
+}

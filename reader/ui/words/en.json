@@ -125,7 +125,6 @@
   "author": "Author",
   "added": "Added",
   "settings": "Settings",
-  "follow-book": "Follow book language",
   "dock-page": "%d",
   "dock-page-of": "%d/%d",
   "pages-left": "%d pages left in this part",
@@ -137,7 +136,6 @@
   "px": "%s px",
   "min": "%s min",
   "sleep-after-about": "Untouched this long, the device sleeps",
-  "follow-book-about": "Menus in a book's language; off: always English",
   "reverse-buttons-about": "Swap which button turns forward",
   "clean-auto-about": "A full refresh clears faint traces of earlier pages",
   "sleep-after": "Sleep after",
@@ -171,7 +169,7 @@
   "play": "Play",
   "highlight": "Highlight",
   "listen": "Listen",
-  "progress-tab": "Progress",
+  "navigation-tab": "Navigation",
   "listen-connect-first": "Headphones are not connected. Connect them to listen.",
   "listen-here": "Listen from here",
   "listen-not-here": "Listening is not possible on this device.",
@@ -197,6 +195,5 @@
   "update-cut": "The download stopped before it finished. Nothing was changed.",
   "update-unverified": "The download could not be verified, so it was not installed. Nothing was changed.",
   "update-undone": "The update did not start, so the previous version was put back.",
-  "update-not-here": "Updates over Wi-Fi are not on this device yet: install new versions with a computer.",
-  "ui-language-about": "The reader's menus and layout; a book keeps its own direction"
+  "update-not-here": "Updates over Wi-Fi are not on this device yet: install new versions with a computer."
 }

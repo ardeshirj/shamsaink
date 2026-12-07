@@ -165,15 +165,6 @@ func (s *libraryScreen) tapOpen(e device.Event, id string) (path string, done, o
 	case s.kind == "settings" && id == "update-check":
 		fmt.Println("update: check asked for")
 		s.updateCheck()
-	case s.kind == "settings" && id == "lang-follow":
-		set.EnglishOnly = !set.EnglishOnly
-		set.save(rd.dir)
-		fmt.Println("interface language:", map[bool]string{true: "English only", false: "follows the book"}[set.EnglishOnly])
-		s.build() // the head drawn with the menu button still on
-		s.panel = ui.DrawLibrarySettings(settingsView(set, rd.dev), s.v.TopBarHeight(), rd.fonts, scr.W)
-		s.v.Draw(rd.over)
-		s.panel.Over(rd.over)
-		s.showAll(device.WfREAGL, false)
 	case s.kind == "settings" && id == "buttons-reverse":
 		set.ReverseButtons = !set.ReverseButtons
 		set.save(rd.dir)

@@ -7,20 +7,19 @@ import (
 	"github.com/readium/go-toolkit/pkg/manifest"
 
 	"shamsainkreader/library"
-	"shamsainkreader/ui"
 )
 
-// The interface's language (menus, panels): the setting "Follow book language", on unless settings.english_only is
-// set. On: the language of the book open, when the interface has words in it (ui.Languages: "en", "fa"), else English.
-// The library is always in English (the maintainer, 2026-10-31: the language is for reading a book). Off: English everywhere.
+// The interface's language (menus, panels, the library and the bar over a book): one for the whole reader, chosen in
+// Settings (Language: English or Farsi, settings.Language), never changed by the book open (2026-12-06; before,
+// "Follow book language" set it from each book's, the library always in English). A book keeps its own direction, and
+// its dock is in its language (session.dockLang).
 
-// languageCode is the language code for ui.SetLanguage: bookCode (a book's language, "" for none) when the interface
-// follows the book and has a table for it, else "en".
-func languageCode(englishOnly bool, bookCode string) string {
-	if englishOnly || !slices.Contains(ui.Languages(), bookCode) {
-		return "en"
+// lang is the interface's language code for ui.SetLanguage: "fa" or "en".
+func (set *settings) lang() string {
+	if set.Language == "fa" {
+		return "fa"
 	}
-	return bookCode
+	return "en"
 }
 
 // bookLanguage is the language of a book from its metadata (languages in BCP 47, as the metadata gives them) and its

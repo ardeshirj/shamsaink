@@ -16,13 +16,15 @@ FarsiEPUB's ShamsaInk page.
   line's end (Unicode's rule L1, a Parley patch: `engine/patches/parley-trailing-whitespace.patch`, 2026-11-13). A
   paragraph marked `dir="auto"` takes its direction from its first strong letter, as in a browser (`engine/src/lib.rs`,
   `OUR_UA_CSS`, 2026-11-13; before, it took the book's).
-- **The interface** has words in English and Farsi. A Farsi book's menus are in Farsi, right to left; every other
-  book's in English, left to right, a right-to-left book's own parts (its pages, the dock's progress row, its
-  contents) in its direction (since 2026-11-22; before, English mirrored). The library is
-  always in English, each book's title and author in their own direction (a right-to-left language's from the right,
-  since 2026-11-22; before, Farsi's only), the share read or a tag at every row's right in one column (since
-  2026-11-23; before, a right-to-left row's at its left: the principle "The interface's frame, the content's
-  direction", `reader/design/spec/principles.yaml`). Settings → "Follow book language" off: English, left to right, everywhere.
+- **The interface** has words in English and Farsi: the library, the catalogues and the bar over a book in English
+  (no setting since 2026-12-06; Settings → Language was built and dropped that day, `settings.json`'s `language` kept
+  as a developer's switch; before, "Follow book language" set it from each book and the library was always English).
+  English is left to right, Farsi right to left; the open book never changes it. A book's own parts take its direction whatever the interface: its pages, the
+  dock's progress row, its contents (since 2026-11-22; before, English mirrored). In the library each book's title and
+  author are in their own direction (a right-to-left language's from the right, since 2026-11-22; before, Farsi's
+  only), the share read or a tag in one column (since 2026-11-23: the principle "The interface's frame, the content's
+  direction", `reader/design/spec/principles.yaml`). **The dock is in the book's language** (its tabs, Navigation's row,
+  Contents, Text, Listen; English for a book in a language with no words of ours), its tabs in the same places in both.
 - **Read-along** (EPUB media overlays) does not depend on the language: words are highlighted by the SMIL's ids and
   times. On the Kobo only (the Kindle has no sound of ours yet).
 

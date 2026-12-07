@@ -363,6 +363,12 @@ var designRenders = map[string][]renderCase{
 		return pr(DrawTopBar(TopBar{Title: chapter(), Time: "20:48", Close: true, Battery: 45, Charging: true}, f, w))
 	}}, {"battery-open", enFa, func(f *blitz.Fonts, w, h int) rendered {
 		return pr(DrawTopBar(TopBar{Title: chapter(), Time: "20:48", Close: true, Battery: 82, BatteryOn: true}, f, w))
+	}}, {"centred-english-book", enFa, func(f *blitz.Fonts, w, h int) rendered { // planned: the title in the middle, an English book's
+		return pr(DrawTopBar(TopBar{Title: "Chapter one", Time: "20:48", Close: true, Battery: 82, Centred: true}, f, w))
+	}}, {"centred-farsi-book", enFa, func(f *blitz.Fonts, w, h int) rendered { // planned: the same over a Farsi book
+		return pr(DrawTopBar(TopBar{Title: "فصل یکم", Time: "20:48", Close: true, Battery: 82, Centred: true}, f, w))
+	}}, {"centred-long", enFa, func(f *blitz.Fonts, w, h int) rendered { // planned: a long Farsi title, cut with "…" before the icons
+		return pr(DrawTopBar(TopBar{Title: "بخش یکم: مرده‌خورها و باران از صبح تا شب در کوچهٔ خالی", Time: "20:48", Close: true, Battery: 82, Centred: true}, f, w))
 	}}},
 	"dock": {{"narrated", enFa, func(f *blitz.Fonts, w, h int) rendered {
 		return overTabs("progress", true, f, w, h, func(h int) *Panel {
@@ -412,6 +418,19 @@ var designRenders = map[string][]renderCase{
 		cv := NewContents(entries, 1, RTL(), bookBar(f, w), DrawTabs("contents", true, f, w, h), f, w, h)
 		defer cv.Close()
 		return rendered{img: screenOf(w, h, cv.Draw), boxes: cv.Boxes(), placement: "screen"}
+	}}, {"book-language", enFa, func(f *blitz.Fonts, w, h int) rendered { // a book in the other language: the bar in the interface's, the list, its pager and the tabs in the book's (2026-12-06)
+		bar, book := bookBar(f, w), map[bool]string{true: "en", false: "fa"}[RTL()]
+		var r rendered
+		InLanguage(book, func() {
+			entries := []Entry{{Title: "Chapter one"}, {Title: "Chapter two", Depth: 1}, {Title: "Chapter three"}, {Title: "Chapter four"}}
+			if book == "fa" {
+				entries = []Entry{{Title: "دیباچه"}, {Title: "بخش یکم: مرده‌خورها"}, {Title: "باران از صبح", Depth: 1}, {Title: "کوچهٔ خالی", Depth: 1}}
+			}
+			cv := NewContents(entries, 1, book == "fa", bar, DrawTabs("contents", true, f, w, h), f, w, h)
+			defer cv.Close()
+			r = rendered{img: screenOf(w, h, cv.Draw), boxes: cv.Boxes(), placement: "screen"}
+		})
+		return r
 	}}, {"rtl-book", en, func(f *blitz.Fonts, w, h int) rendered { // a Hebrew book, the interface English: its list right to left
 		cv := NewContents([]Entry{{Title: "פרק ראשון"}, {Title: "פרק שני", Depth: 1}, {Title: "פרק שלישי"}, {Title: "פרק רביעי"}}, 1, true, bookBar(f, w), DrawTabs("contents", false, f, w, h), f, w, h)
 		defer cv.Close()
@@ -430,8 +449,8 @@ var designRenders = map[string][]renderCase{
 	}}, {"low", enFa, func(f *blitz.Fonts, w, h int) rendered {
 		return pr(DrawBattery(12, BatteryState(12, false, false), barHeight(f, w), batteryBox(f, w), f, w))
 	}}},
-	"menu": {{"library", en, func(f *blitz.Fonts, w, h int) rendered { return pr(DrawMenu(barHeight(f, w), f, w)) }}},
-	"library": {{"reading", en, func(f *blitz.Fonts, w, h int) rendered { // a mixed shelf: progress, finished, narrated, no author, no year, long titles
+	"menu": {{"library", enFa, func(f *blitz.Fonts, w, h int) rendered { return pr(DrawMenu(barHeight(f, w), f, w)) }}},
+	"library": {{"reading", enFa, func(f *blitz.Fonts, w, h int) rendered { // a mixed shelf: progress, finished, narrated, no author, no year, long titles
 		bs := designTiles()
 		for i := range bs { // the Reading filter: the share read beside the covers of the books being read
 			bs[i].Bar = bs[i].Read > 0 && !bs[i].Finished
@@ -453,7 +472,7 @@ var designRenders = map[string][]renderCase{
 		defer lib.Close()
 		img := screenOf(w, h, lib.Draw).SubImage(image.Rect(0, 0, w, lib.EntryBox(0).Max.Y+24)).(*image.Gray)
 		return rendered{img: img, boxes: lib.Boxes(), placement: "screen"}
-	}}, {"farsi", []string{"fa"}, func(f *blitz.Fonts, w, h int) rendered { // planned (2026-12-06): the library with the interface in Farsi (Settings, Language)
+	}}, {"farsi", []string{"fa"}, func(f *blitz.Fonts, w, h int) rendered { // the library with the interface in Farsi (Settings, Language; 2026-12-06)
 		head := LibraryHead(TopBar{Time: "20:48", Battery: 82, Menu: true}, LibraryView{Counts: [4]int{4, 6, 1, 10}}, f, w)
 		return tiles(designTiles(), head, 0, f, w, h)
 	}}, {"page-2", en, func(f *blitz.Fonts, w, h int) rendered { // its second page: new books
@@ -478,30 +497,27 @@ var designRenders = map[string][]renderCase{
 			defer lib.Close()
 			return rendered{img: screenOf(w, h, lib.Draw), boxes: lib.Boxes(), placement: "screen"}
 		}}},
-	"library-settings": {{"follow", en, func(f *blitz.Fonts, w, h int) rendered {
-		return pr(DrawLibrarySettings(LibrarySettings{Follow: true, SleepMin: 10, HasButtons: renderHas("buttons"), Version: "v0.0.1"}, barHeight(f, w), f, w))
+	// the interface's language (2026-12-06, in place of Follow book language), in English and in Farsi
+	"library-settings": {{"plain", enFa, func(f *blitz.Fonts, w, h int) rendered {
+		return pr(DrawLibrarySettings(LibrarySettings{SleepMin: 10, HasButtons: renderHas("buttons"), Version: "v0.0.1"}, barHeight(f, w), f, w))
 	}},
-		{"english", en, func(f *blitz.Fonts, w, h int) rendered {
+		{"buttons", en, func(f *blitz.Fonts, w, h int) rendered { // the page buttons reversed, the longest sleep
 			return pr(DrawLibrarySettings(LibrarySettings{SleepMin: 60, HasButtons: renderHas("buttons"), ReverseButtons: true, Version: "v0.0.1"}, barHeight(f, w), f, w))
 		}},
 		// the sleep screen on Cover (the others: Custom)
 		{"sleep-cover", en, func(f *blitz.Fonts, w, h int) rendered {
-			return pr(DrawLibrarySettings(LibrarySettings{Follow: true, SleepMin: 10, HasButtons: renderHas("buttons"), Version: "v0.0.1", SleepCover: true}, barHeight(f, w), f, w))
-		}},
-		// planned (2026-12-06): the interface's language chosen in place of Follow book language, in English and in Farsi
-		{"language", enFa, func(f *blitz.Fonts, w, h int) rendered {
-			return pr(DrawLibrarySettings(LibrarySettings{Language: Language(), SleepMin: 10, HasButtons: renderHas("buttons"), Version: "v0.0.1"}, barHeight(f, w), f, w))
+			return pr(DrawLibrarySettings(LibrarySettings{SleepMin: 10, HasButtons: renderHas("buttons"), Version: "v0.0.1", SleepCover: true}, barHeight(f, w), f, w))
 		}}},
-	"library-developer": {{"on", en, func(f *blitz.Fonts, w, h int) rendered { // an address from the documentation range
+	"library-developer": {{"on", enFa, func(f *blitz.Fonts, w, h int) rendered { // an address from the documentation range
 		return pr(DrawDeveloper(Developer{WiFiOn: true, WiFi: "on: 192.0.2.10", SSH: "SSH on: 192.0.2.10, port 2222"}, barHeight(f, w), f, w))
 	}},
 		{"off", en, func(f *blitz.Fonts, w, h int) rendered {
 			return pr(DrawDeveloper(Developer{WiFi: "off", SSH: "SSH off"}, barHeight(f, w), f, w))
 		}}},
-	"library-sort": {{"title", en, func(f *blitz.Fonts, w, h int) rendered {
+	"library-sort": {{"title", enFa, func(f *blitz.Fonts, w, h int) rendered {
 		return pr(DrawLibrarySort(slicesIndex(library.Sorts, "title"), libraryHead(f, w).img.Rect.Dy(), f, w))
 	}}},
-	"catalogue": {{"books", en, func(f *blitz.Fonts, w, h int) rendered {
+	"catalogue": {{"books", enFa, func(f *blitz.Fonts, w, h int) rendered {
 		// invented books as tiles: one to download, one coming, one here, a title too long for its cover; more to read: a pager
 		c := NewCatalogueTiles(CatalogueView{Name: "FarsiEPUB", More: true, Books: []CatalogueBook{
 			{Title: "رود کم‌آب", Author: "مارا الیس", RTL: true},
@@ -567,7 +583,7 @@ var designRenders = map[string][]renderCase{
 	}}, {"no-funnel", en, func(f *blitz.Fonts, w, h int) rendered { // nothing to choose (one page, no sections): neither icon
 		return funnelCatalogue(CatalogueHeadView{Name: "FarsiEPUB"}, false, f, w, h)
 	}}},
-	"catalogue-filters": {{"browse", en, func(f *blitz.Fonts, w, h int) rendered { // Browse's page (the list icon): the places, a row each, the one shown ticked
+	"catalogue-filters": {{"browse", enFa, func(f *blitz.Fonts, w, h int) rendered { // Browse's page (the list icon): the places, a row each, the one shown ticked
 		return filtersScreen(FiltersView{Browse: &designBrowse, Clear: true}, 0, f, w, h)
 	}}, {"filter", en, func(f *blitz.Fonts, w, h int) rendered { // Filter's page (the funnel): the facets as chips, those in force under the title, removable
 		return filtersScreen(FiltersView{Groups: designFacets(), Books: 214, Clear: true, Picked: []Picked{{Label: "Newest"}, {Label: "French"}}}, 0, f, w, h)
@@ -600,7 +616,7 @@ var designRenders = map[string][]renderCase{
 	}}, {"test-language", en, func(f *blitz.Fonts, w, h int) rendered { // its By language: a section of sections
 		return filtersScreen(FiltersView{Clear: true, Open: &FilterGroup{Name: "By language", Choices: []FilterChoice{{Label: "English", Count: 1}, {Label: "Farsi", Count: 1}}}}, 0, f, w, h)
 	}}},
-	"shelf-name": {{"library", en, func(f *blitz.Fonts, w, h int) rendered {
+	"shelf-name": {{"library", enFa, func(f *blitz.Fonts, w, h int) rendered {
 		tb := libraryTopBar()
 		tb.Shelf = "library"
 		return pr(DrawShelfName("library", barHeight(f, w), DrawTopBar(tb, f, w).Box("shelf-library"), f, w))
@@ -609,11 +625,11 @@ var designRenders = map[string][]renderCase{
 		tb.Shelf = "catalogues"
 		return pr(DrawShelfName("catalogues", barHeight(f, w), DrawTopBar(tb, f, w).Box("shelf-catalogues"), f, w))
 	}}},
-	"catalogue-menu": {{"two", en, func(f *blitz.Fonts, w, h int) rendered {
+	"catalogue-menu": {{"two", enFa, func(f *blitz.Fonts, w, h int) rendered {
 		// hung from the dropdown itself, over the section's heading (libraryview.go)
 		return pr(DrawCatalogueMenu([]string{"FarsiEPUB", "Project Gutenberg"}, 0, catalogueHead(f, w, true).Box("catalogue-choose"), f, w))
 	}}},
-	"catalogue-book": {{"get", en, func(f *blitz.Fonts, w, h int) rendered { // planned: a held tile, what the feed gives, Download
+	"catalogue-book": {{"get", enFa, func(f *blitz.Fonts, w, h int) rendered { // planned: a held tile, what the feed gives, Download
 		return rel(DrawCatalogueBook(CatalogueBookDetails{Title: "Lettres de la côte", Author: "Une Autrice", Lang: "fr", Year: "1897",
 			Publisher: "Ebooksgratuits", Subjects: []string{"Romans", "Littérature française"}, Share: -1,
 			Summary: "Une jeune femme écrit à sa sœur, depuis un village de pêcheurs de la côte du Nord, les lettres d'un hiver entier : la mer, les phares, les gens du port et ce qu'elle apprend d'elle-même loin de la ville. Un court roman épistolaire, publié d'abord en feuilleton, puis en volume."}, f, w))
@@ -654,7 +670,7 @@ var designRenders = map[string][]renderCase{
 	}}, {"farsi-read", en, func(f *blitz.Fonts, w, h int) rendered { // planned: a right-to-left book, here already: Read; no publisher or summary
 		return rel(DrawCatalogueBook(CatalogueBookDetails{Title: "رود کم‌آب", Author: "مارا الیس", RTL: true, Lang: "fa", Year: "1921", Here: true, Share: -1}, f, w))
 	}}},
-	"library-book-details": {{"new", en, func(f *blitz.Fonts, w, h int) rendered {
+	"library-book-details": {{"new", enFa, func(f *blitz.Fonts, w, h int) rendered {
 		return rel(DrawBookDetails(BookDetails{Title: "Tales of a Small Town", Author: "Another Author", Lang: "en", File: "tales.epub",
 			Size: 1 << 20, Read: -1, Added: designDay(2), Year: "1923"}, f, w))
 	}}, {"opened", en, func(f *blitz.Fonts, w, h int) rendered {
@@ -670,7 +686,7 @@ var designRenders = map[string][]renderCase{
 		return rel(DrawBookDetails(BookDetails{Title: "رود کم‌آب", Author: "مارا الیس", RTL: true, Lang: "fa", File: "rud.epub",
 			Size: 2 << 20, Opened: true, Finished: true, Read: 100, Added: designDay(2), LastRead: designDay(30)}, f, w))
 	}}},
-	"library-book-remove": {{"ask", en, func(f *blitz.Fonts, w, h int) rendered { return rel(DrawBookRemove("A Long Voyage", false, 1, f, w)) }}},
+	"library-book-remove": {{"ask", enFa, func(f *blitz.Fonts, w, h int) rendered { return rel(DrawBookRemove("A Long Voyage", false, 1, f, w)) }}},
 	"notice": {{"listen", enFa, func(f *blitz.Fonts, w, h int) rendered { return rel(DrawNotice("listen-not-here", "", f, w)) }},
 		{"no-narration", enFa, func(f *blitz.Fonts, w, h int) rendered { return rel(DrawNotice("listen-no-narration", "", f, w)) }}, // Listen tapped in a book with no narration
 		{"wifi-no-network", enFa, func(f *blitz.Fonts, w, h int) rendered { return rel(DrawNotice("wifi-no-network", "wifi-slash", f, w)) }},

@@ -1,0 +1,7 @@
+{
+ "placement": "relative",
+ "boxes": {
+  "book-remove-no": [646, 289, 796, 361],
+  "book-remove-yes": [815, 289, 1019, 361]
+ }
+}

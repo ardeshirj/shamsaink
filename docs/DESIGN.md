@@ -151,10 +151,14 @@ flowchart LR
 - Why not in Rust (askama, Dioxus): the panels' data and logic are Go's; a Rust interface would need them across the C
   API or moved, for no measured cost today. `dioxus-native-dom` was tried (14: identical drawings, 1.3–1.7 ms either
   way, +0.7 MB), so the panels stay Go templates, and their HTML and CSS carry over if the reader ever moves to Rust.
-- **Interface language** (2026-10-31): **one switch, "Follow book language"**, on by default, global
-  (`settings.json`'s `english_only`; absent: following), in the library's ≡ › Settings only, applied at once. On: menus
-  and panels in the book's language when it has a table (`ui/words/en.json`, `fa.json`: whole sentences with `%s`
-  slots, a test checks the tables have the same keys), else English; the library is always English. Farsi digits,
+- **Interface language** (2026-12-06; from 2026-10-31 a switch, "Follow book language", that took each book's): **the
+  library, the catalogues and the bar in English**, the open book never changing them; no setting (Settings › Language,
+  English or Farsi, was built and dropped the same day, the maintainer). `settings.json`'s `language`, `"fa"`, set by
+  hand, is a developer's switch: the whole interface in Farsi, for the walks and renders in Farsi. **The dock is the book's** (2026-12-06,
+  the maintainer): its tabs and what they open (Navigation's row, Contents, Text, Listen) in the open book's language when
+  the interface has words in it, else English (`ui.InLanguage`, `session.dockLang`), the bar and the Light panel in the
+  interface's; the tabs in one order, left to right, in every language. Its words
+  in `ui/words/en.json` and `fa.json` (whole sentences with `%s` slots, a test checks the tables have the same keys). Farsi digits,
   `dir` and `lang` on each panel, pointing icons mirrored (`.flip`). **A right-to-left book with no table** (Hebrew,
   Arabic, Urdu, ...): the interface in English, **left to right** as for any book; the book's own parts take the
   book's direction: its pages and page turns, the dock's progress row (filled from the book's start, its chapter arrows

@@ -1,0 +1,10 @@
+{
+ "placement": "screen",
+ "boxes": {
+  "sleep-cover": [1063, 423, 1193, 497],
+  "sleep-custom": [900, 423, 1064, 497],
+  "sleep-dec": [775, 260, 849, 332],
+  "sleep-inc": [1110, 260, 1186, 332],
+  "update-check": [1031, 568, 1196, 641]
+ }
+}

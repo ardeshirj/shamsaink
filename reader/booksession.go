@@ -38,7 +38,7 @@ type session struct {
 	rest  bool       // documents still to paginate
 
 	mn                        *ui.Panel    // the highlight's menu by the words, while open
-	nav, sheet                *ui.Panel    // the dock's Progress tab, or its Text or Listen tab, each over the tabs, while open
+	nav, sheet                *ui.Panel    // the dock's Navigation tab, or its Text or Listen tab, each over the tabs, while open
 	tabs                      *ui.Panel    // the dock's tabs, at the bottom while the dock is open
 	dockTab                   string       // the dock's tab shown: "progress", "contents", "text" or "listen"
 	tab                       string       // the Text tab's view: "text" or "page"
@@ -136,8 +136,8 @@ func (rd *reader) open(path string, t time.Time) (*session, error) {
 	} else {
 		s.showPage(device.WfGC16, true) // a clean page over KOReader's
 	}
-	fmt.Printf("%s: document %d page %d shown in %.0f ms (cache %v, right to left %v; text %g px, lines %g, margin %d; interface %s)\n",
-		filepath.Base(path), s.r.doc, s.r.at, ms(t), s.r.restored, s.r.rtl, s.o.FontSize, s.o.LineHeight, s.o.Margin, ui.Interface())
+	fmt.Printf("%s: document %d page %d shown in %.0f ms (cache %v, right to left %v; text %g px, lines %g, margin %d; interface %s, dock %s)\n",
+		filepath.Base(path), s.r.doc, s.r.at, ms(t), s.r.restored, s.r.rtl, s.o.FontSize, s.o.LineHeight, s.o.Margin, ui.Interface(), s.dockLang())
 	s.ahead, s.rest = true, !s.r.restored
 	s.readCues()
 	rd.makeSleepCover(path, s.sleepBook())

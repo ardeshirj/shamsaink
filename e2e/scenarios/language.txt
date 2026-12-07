@@ -1,0 +1,16 @@
+# The interface's languages (2026-12-06, the maintainer): the library and the bar in English, a book's dock (its tabs in
+# one order, and what they open) in the book's language. Our own Farsi book (e2e/books/fa-basics, its fixture the last
+# book read): its bar in English, its dock in Farsi; back in the library, English. The library's controls are tapped by
+# their kept renders in English, the dock's in Farsi (devtest follows both from the reader's log). On the simulator only
+# snapped: on the Kobo the bar's clock and battery change.
+on: sim kobo
+refs: images fa                     # our own book: its pages committed as pictures (e2e/refs/)
+book fa-basics
+open
+tap page-top                       # the bar in English, the dock in the book's Farsi
+expect menu drawn in .*the bar, in en; the dock, in fa\)
+snap dock-farsi
+tap dock text                      # the Text tab, in Farsi
+expect dock: text
+tap topbar topbar-close            # back to the library, in English
+expect library: .* shown in .*\(interface en\)

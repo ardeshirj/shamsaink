@@ -86,7 +86,6 @@ const topRows = 60
 
 type player struct {
 	d          *dev
-	lib, menu  *boxes
 	b          *book
 	out, refs  string
 	target     string // refs.sum's TARGET: sim, kobo or kindle
@@ -128,16 +127,10 @@ func scenario(name, path string, save bool) bool {
 		fmt.Printf("skip %s: on %s only\n", path, strings.Join(s.on, " "))
 		return true
 	}
-	lib, err := d.boxes("library-reading-en")
-	if err != nil {
-		fmt.Println("FAIL the kept boxes of the library:", err)
-		return false
-	}
-	menu, _ := d.boxes("menu-library-en")
 	base := strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
 	// the simulator's and the Kindle's snapshots and references apart from the Kobo's (docs/TESTING.md, section 4); perf's
 	// scenarios in perf/out
-	p := &player{d: d, lib: lib, menu: menu, out: outDir(path, place, d.name, base), save: save, target: place, scenario: base, images: s.images}
+	p := &player{d: d, out: outDir(path, place, d.name, base), save: save, target: place, scenario: base, images: s.images}
 	p.refs = filepath.Join(p.out, "refs")
 	// what this run sees as it fails goes in failure.new, which replaces failure/ only if it does fail: a run that passes
 	// leaves the last failure's folder alone (a rare failure was lost to the reruns that chased it, 2026-11-13)
@@ -223,18 +216,48 @@ func truncate(s string, n int) string {
 	return s
 }
 
-// render is the kept render of a screen, for the book being read (its direction; the library's in English, as it is
-// always drawn), with the boxes of its controls.
+// lib and menu are the kept boxes of the library and its menu, in the interface's language (nil if none kept).
+func (p *player) lib() *boxes {
+	b, _ := p.d.boxes("library-reading-" + p.d.uiLang())
+	return b
+}
+
+func (p *player) menu() *boxes {
+	b, _ := p.d.boxes("menu-library-" + p.d.uiLang())
+	return b
+}
+
+// render is the kept render of a screen in the interface's language (Settings', the same in the library and a book),
+// or, for the dock's tabs and what they open, the open book's (renderLang), with the boxes of its controls.
 func (p *player) render(screen string) (*boxes, string, error) {
-	lang := "en"
-	if p.b != nil && !strings.HasPrefix(screen, "library") { // the library is always in English (libraryview.go)
-		lang = p.b.lang
+	ui, dock := p.d.uiLang(), p.d.uiLang()
+	if p.b != nil {
+		dock = p.b.dockLang
 	}
+	if screen == "contents" && dock != ui { // the bar in the interface's language, the rest in the book's
+		name := "contents-book-language-" + ui
+		if r, err := p.d.boxes(name); err == nil {
+			return r, name, nil
+		}
+	}
+	lang := renderLang(screen, ui, dock)
 	name, r := p.d.bestRenderIn(screen, lang)
 	if r == nil {
 		return nil, "", fmt.Errorf("no kept render of %s in %s", screen, lang)
 	}
 	return r, name, nil
+}
+
+// dockScreens are the screens drawn in the open book's language: the dock's tabs and what they open (2026-12-06, the
+// maintainer: the bar and the library the same in every book, the dock the book's). The contents: its own case.
+var dockScreens = map[string]bool{"dock": true, "text": true, "sound": true, "tabs": true}
+
+// renderLang is the language a screen's renders are kept in: the dock's (the book's) for its screens, else the interface's.
+func renderLang(screen, ui, dock string) string {
+	if sc, _, _ := strings.Cut(screen, ":"); dockScreens[sc] {
+		return dock
+	}
+	return ui
 }
 
 func (p *player) step(a []string) (string, error) {
@@ -267,7 +290,7 @@ func (p *player) step(a []string) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		b, err := d.openFirst(p.lib)
+		b, err := d.openFirst(p.lib())
 		if err != nil {
 			return "", err
 		}
@@ -302,7 +325,7 @@ func (p *player) step(a []string) (string, error) {
 			return "", err
 		}
 		p.b = nil
-		if err := d.leave(p.lib, p.menu); err != nil {
+		if err := d.leave(p.lib(), p.menu()); err != nil {
 			return "", err
 		}
 		p.stop = nil
@@ -340,7 +363,7 @@ func (p *player) step(a []string) (string, error) {
 			return name, err
 		}
 		if a[1] == "library" && regexp.MustCompile(`^e\d+$`).MatchString(a[2]) { // a row: its book opened, held as open's
-			b, err := d.openedRow(p.lib)
+			b, err := d.openedRow(p.lib())
 			if err != nil {
 				return name, err
 			}
@@ -560,7 +583,7 @@ func (p *player) step(a []string) (string, error) {
 		p.stop = stop
 		return line, err
 	case "leave":
-		menu := p.menu
+		menu := p.menu()
 		if strings.Contains(" "+d.env+" ", " SHAMSAINK_DEV=1 ") {
 			// dev mode's menu has Developer under Settings: Leave a row lower than the kept render has it
 			s, ok1 := box(menu, "settings")
@@ -571,7 +594,7 @@ func (p *player) step(a []string) (string, error) {
 			row := s[3] - s[1]
 			menu = &boxes{Placement: menu.Placement, Boxes: map[string][]int{"leave": {l[0], l[1] + row, l[2], l[3] + row}}}
 		}
-		if err := d.leave(p.lib, menu); err != nil {
+		if err := d.leave(p.lib(), menu); err != nil {
 			return "", err
 		}
 		p.stop = nil

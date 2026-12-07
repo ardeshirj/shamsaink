@@ -6,8 +6,8 @@ on: sim kobo kindle
 refs: images fa                     # our own book: its pages committed as pictures (e2e/refs/)
 book fa-basics
 open books/test/fa-basics.epub
-tap page-top                       # the bar and the dock, in Farsi
-expect menu drawn in .*, in fa\)  # not snapped: on a device the bar's clock and battery change (the walk holds the dock)
+tap page-top                       # the bar in English (the interface's default), the dock in the book's Farsi
+expect menu drawn in .*the bar, in en; the dock, in fa\)  # not snapped: on a device the bar's clock and battery change (the walk holds the dock)
 tap dock contents
 expect contents: 4 entries
 snap contents

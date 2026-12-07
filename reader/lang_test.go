@@ -8,21 +8,6 @@ import (
 	"github.com/readium/go-toolkit/pkg/manifest"
 )
 
-// The interface's language: following the book (a table for it, else English) or English only.
-func TestLanguageCode(t *testing.T) {
-	for _, c := range []struct {
-		englishOnly bool
-		book, want  string
-	}{
-		{false, "fa", "fa"}, {false, "en", "en"}, {false, "de", "en"}, {false, "", "en"},
-		{true, "fa", "en"}, {true, "en", "en"}, {true, "de", "en"}, {true, "", "en"},
-	} {
-		if got := languageCode(c.englishOnly, c.book); got != c.want {
-			t.Errorf("languageCode(%v, %q) = %q, want %q", c.englishOnly, c.book, got, c.want)
-		}
-	}
-}
-
 func TestBookLanguage(t *testing.T) {
 	for _, c := range []struct {
 		langs []string
@@ -39,23 +24,19 @@ func TestBookLanguage(t *testing.T) {
 	}
 }
 
-// A settings file from before the language switch, or without the key, follows the book; the choice is kept.
+// The interface's language: English with no setting (a file from before it, or one with the old english_only), Farsi
+// once chosen, kept.
 func TestLanguageSetting(t *testing.T) {
 	dir := t.TempDir()
-	os.WriteFile(filepath.Join(dir, "settings.json"), []byte(`{"font_size": 42, "margin": 70}`), 0o644)
+	os.WriteFile(filepath.Join(dir, "settings.json"), []byte(`{"font_size": 42, "margin": 70, "english_only": true}`), 0o644)
 	s := loadSettings(dir)
-	if s.EnglishOnly || s.FontSize != 42 {
+	if s.lang() != "en" || s.FontSize != 42 {
 		t.Errorf("old settings: %+v", s)
 	}
-	s.EnglishOnly = true
+	s.Language = "fa"
 	s.save(dir)
-	if s = loadSettings(dir); !s.EnglishOnly || s.FontSize != 42 {
-		t.Errorf("after saving English only: %+v", s)
-	}
-	s.EnglishOnly = false
-	s.save(dir)
-	if b, _ := os.ReadFile(filepath.Join(dir, "settings.json")); string(b) == "" || loadSettings(dir).EnglishOnly {
-		t.Errorf("following again: %s", b)
+	if s = loadSettings(dir); s.lang() != "fa" || s.FontSize != 42 {
+		t.Errorf("after choosing Farsi: %+v", s)
 	}
 }
 

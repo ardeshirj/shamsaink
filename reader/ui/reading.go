@@ -88,7 +88,7 @@ type dockData struct {
 	Ticks                     []string
 }
 
-// DrawDock draws the dock's Progress tab ending h px from the top of the screen (over the tabs, DrawTabs), opened
+// DrawDock draws the dock's Navigation tab ending h px from the top of the screen (over the tabs, DrawTabs), opened
 // with the bar: where the reader is, a bar to tap to go anywhere in the book between the chapters before and after, and
 // the way back after a jump. Its buttons: chapter-prev, progress, chapter-next, back (after a jump).
 func DrawDock(p Progress, fonts *blitz.Fonts, w, h int) *Panel {
@@ -146,7 +146,7 @@ func DrawDock(p Progress, fonts *blitz.Fonts, w, h int) *Panel {
 // The dock's tabs, in their places left to right in every language: the id each is tapped by, its icon and its
 // name's word. Listen's id is no-narration in a book with no narration.
 var dockTabs = []struct{ Tab, ID, Icon, Word string }{
-	{"progress", "dock-progress", "book-open", "progress-tab"},
+	{"progress", "dock-progress", "book-open", "navigation-tab"},
 	{"contents", "contents", "list-bullets", "contents"},
 	{"text", "text", "text-aa", "text"},
 	{"listen", "read-aloud", "play", "listen"},

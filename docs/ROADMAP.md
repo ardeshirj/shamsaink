@@ -95,13 +95,12 @@ keyboard first ("Now").
 
 **6. The layout** (`design/system.html`)
 - Layers: the page buffers hold the engine's pixels only, the clock and highlights over them
-- Interface language, "Follow book language" (built 2026-10-31, `DESIGN.md` "The reader's panels"): tried on the
-  Kobo, the Farsi wording reviewed by the maintainer
-- **Language chosen for the whole reader** (decided 2026-12-06, planned renders on `design/system.html`): Settings'
-  Language, English or فارسی, in place of Follow book language; the words and the frame of every screen, the library
-  and catalogues included, never changing with the open book (rule "The interface's frame, the content's direction").
-  Left to build: the setting and its default (English); the library's, catalogues' and settings' words in Farsi (the
-  catalogues' 40-odd still English only); the walks in Farsi over the library
+- **The interface's languages** (built 2026-12-06, in place of Follow book language): the library, the catalogues and
+  the bar in English, a book's dock (its tabs in one order, and what they open) in the book's language; Settings'
+  Language was built and dropped the same day (`settings.json`'s `language` a developer's switch). Planned: the book's
+  title in the middle of the bar, the time at the start (topbar's centred renders). Left: tried on the Kobo; the walks'
+  and scenarios' references kept anew on the devices (`walk-fa` with the interface in Farsi, `fixtures/fa-interface`;
+  the dock's tabs changed every dock snapshot)
 - **The book's bars** (decided 2026-12-06, planned renders): no headphones in the bar; no menu in a book: Close (×)
   in its place, back to the library, in place of the back arrow, so the bar's end is the same on both; the dock's tools
   named under their icons, Listen showing headphones connected and opening Connect when none are (the Sound panel's

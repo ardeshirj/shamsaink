@@ -1,0 +1,11 @@
+{
+ "placement": "screen",
+ "boxes": {
+  "buttons-reverse": [1114, 593, 1224, 655],
+  "sleep-cover": [1091, 423, 1221, 497],
+  "sleep-custom": [928, 423, 1092, 497],
+  "sleep-dec": [803, 260, 877, 332],
+  "sleep-inc": [1138, 260, 1214, 332],
+  "update-check": [1059, 732, 1224, 805]
+ }
+}

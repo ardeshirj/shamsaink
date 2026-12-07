@@ -50,7 +50,7 @@ func (s *session) compose(r image.Rectangle) *image.Gray {
 	over, page := s.rd.over, s.shown.img
 	r = r.Intersect(over.Rect)
 	if s.cv != nil {
-		s.cv.Draw(over)
+		ui.InLanguage(s.dockLang(), func() { s.cv.Draw(over) }) // its pager in the book's language, as the tabs
 		if s.list != nil {
 			s.list.Over(over)
 		}

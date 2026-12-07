@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"image"
+	"slices"
 	"strings"
 	"time"
 
@@ -11,7 +12,7 @@ import (
 	"shamsainkreader/ui"
 )
 
-// The menu over a book: the bar, the dock with its four tabs (Progress, Contents, Text, Listen), and the panels the bar
+// The menu over a book: the bar, the dock with its four tabs (Navigation, Contents, Text, Listen), and the panels the bar
 // opens.
 
 // where says where the reader is, for the dock.
@@ -61,25 +62,30 @@ func (s *session) ticks() []float64 {
 	return ts
 }
 
-// showMenu puts the bar and the dock, at its Progress tab, over the page shown.
+// showMenu puts the bar and the dock, at its Navigation tab, over the page shown.
 func (s *session) showMenu() {
 	t := time.Now()
 	s.list, s.sheet, s.dockTab = nil, nil, "progress"
 	s.drawMenu()
 	s.showPage(device.WfREAGL, false)
-	fmt.Printf("  menu drawn in %.0f ms (the dock, in %s)\n", ms(t), ui.Language()) // the language its panels are in
+	fmt.Printf("  menu drawn in %.0f ms (the bar, in %s; the dock, in %s)\n", ms(t), ui.Language(), s.dockLang()) // the languages they are in
 }
 
-// drawMenu draws the bar and the dock at its tab over the page, in the interface's language: the tab over the tabs, or
-// the contents between the bar and the tabs.
+// drawMenu draws the bar and the dock at its tab over the page: the bar in the interface's language, the dock (its tabs
+// and the tab shown over them, or the contents between the bar and the tabs) in the book's (dockLang).
 func (s *session) drawMenu() {
 	s.drawTopBar()
-	s.tabs = ui.DrawTabs(s.dockTab, s.narrated, s.rd.fonts, s.scr.W, s.scr.H)
 	s.nav, s.sheet = nil, nil
 	if s.cv != nil {
 		s.cv.Close()
 		s.cv = nil
 	}
+	ui.InLanguage(s.dockLang(), s.drawDock)
+}
+
+// drawDock draws the dock at its tab, in the language set (drawMenu's).
+func (s *session) drawDock() {
+	s.tabs = ui.DrawTabs(s.dockTab, s.narrated, s.rd.fonts, s.scr.W, s.scr.H)
 	switch s.dockTab {
 	case "contents":
 		t := time.Now()
@@ -95,11 +101,13 @@ func (s *session) drawMenu() {
 	}
 }
 
-// drawSheet draws the Text tab at its view, from the settings and the book, over the tabs.
+// drawSheet draws the Text tab at its view, from the settings and the book, over the tabs, in the book's language.
 func (s *session) drawSheet() {
 	set, r := s.set, s.r
-	s.sheet = ui.Stack(ui.DrawText(ui.Text{Tab: s.tab, FontSize: set.FontSize, LineHeight: set.LineHeight, Lines: r.book.LineSpacing(r.doc),
-		Margin: set.Margin, Dir: set.Direction[r.key]}, s.rd.fonts, s.scr.W, s.tabs.Rect().Min.Y), s.tabs)
+	ui.InLanguage(s.dockLang(), func() {
+		s.sheet = ui.Stack(ui.DrawText(ui.Text{Tab: s.tab, FontSize: set.FontSize, LineHeight: set.LineHeight, Lines: r.book.LineSpacing(r.doc),
+			Margin: set.Margin, Dir: set.Direction[r.key]}, s.rd.fonts, s.scr.W, s.tabs.Rect().Min.Y), s.tabs)
+	})
 }
 
 // dockRect is where the dock is on the screen: its tab over the tabs, or the whole screen for the contents.
@@ -133,14 +141,23 @@ func (s *session) listening() bool {
 // drawListen draws the Listen tab again, as the headphones and the volume are now, and refreshes it with waveform.
 func (s *session) drawListen(waveform uint32) {
 	old := s.sheet.Rect()
-	s.sheet = ui.Stack(s.sp.draw(0), s.tabs)
+	ui.InLanguage(s.dockLang(), func() { s.sheet = ui.Stack(s.sp.draw(0), s.tabs) })
 	s.refresh(old.Union(s.sheet.Rect()), waveform)
 }
 
-// applyLanguage sets the interface's language for this book and the settings (lang.go): the book's when it has words
-// and the interface follows the book, else English, which is left to right whatever the book (ui.SetLanguage).
+// applyLanguage sets the interface's language, the one chosen in Settings (lang.go), whatever the book.
 func (s *session) applyLanguage() {
-	ui.SetLanguage(languageCode(s.set.EnglishOnly, s.langCode))
+	ui.SetLanguage(s.set.lang())
+}
+
+// dockLang is the language the dock is drawn in: the book's, when the interface has words in it, else English
+// (2026-12-06, the maintainer: the bar and the library the same in every book, the dock the book's; its tabs in the
+// same order whatever the language, only their words translated).
+func (s *session) dockLang() string {
+	if slices.Contains(ui.Languages(), s.langCode) {
+		return s.langCode
+	}
+	return "en"
 }
 
 // drawTopBar draws the bar over the dock (docs/design/system.html): the book's title, the time, the light and the
@@ -390,10 +407,12 @@ func (s *session) over(x, y int) bool {
 	return false
 }
 
-// notice shows the notice of the interface's words key in the middle of the screen, over the dock.
+// notice shows the notice of words key in the middle of the screen, over the dock. Its notices answer the dock's
+// Listen, so they are in the dock's language (the book's, dockLang), as the tab tapped.
 func (s *session) notice(key string) {
 	fmt.Println("notice:", key)
-	s.list, s.kind = ui.DrawNotice(key, "", s.rd.fonts, s.scr.W), "notice"
+	ui.InLanguage(s.dockLang(), func() { s.list = ui.DrawNotice(key, "", s.rd.fonts, s.scr.W) })
+	s.kind = "notice"
 	s.list.SetY((s.scr.H - s.list.Rect().Dy()) / 2) // in the middle of the screen, as every dialog
 	s.refresh(s.list.Rect(), device.WfREAGL)
 }

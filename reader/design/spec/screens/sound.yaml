@@ -3,7 +3,7 @@ layer: dock
 templates: [sound.html, dock-tabs.html]
 buttons: panel
 status: built
-purpose: "The dock's Listen tab (2026-12-06; before, the Sound panel under the bar's headphones): connected, Play, the narration's volume and Disconnect; not connected, a line saying so and Connect, for the pair used last, Play once they are."
+purpose: "The dock's Listen tab (2026-12-06; before, the Sound panel under the bar's headphones): connected, Play and, at the same row's far end, Disconnect (2026-12-06, a row less, apart from Play), then the narration's volume; not connected, a line saying so and Connect, for the pair used last, Play once they are."
 enter: [{gesture: tap, control: read-aloud, from: dock}]
 controls:
   - {id: dock-progress, component: tabs, action: goto, to: dock}

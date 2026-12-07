@@ -15,6 +15,10 @@ div.topbar .shelf { flex: none; }
 /* each icon in the middle of its half, as the bar's icon buttons are in theirs */
 div.topbar .shelf .g > span { display: flex; align-items: center; justify-content: center; height: 1.9em; padding: 0 0.65em; }
 div.topbar .shelf .g span.si { display: flex; padding: 0; border: 0; }
+/* planned (Centred): the title in a middle column as wide as the screen's middle, the outer columns as wide as each other
+   so it is centred on the screen; a long title cut by DrawTopBar as at the start */
+div.topbar.centred { grid-template-columns: minmax(0, 1fr) 46% minmax(0, 1fr); }
+div.topbar.centred .title { width: 100%; text-align: center; }
 div.topbar .end { display: flex; align-items: center; justify-content: flex-end; gap: 0.55em; }
 /* the status (the time, the battery) a little smaller than the buttons; the time larger in Farsi, whose digits in
    Parastoo are small for their size (the battery the same size in both) */
@@ -27,8 +31,10 @@ div.topbar .end > span:not(.tb), div.topbar .time { font-size: 0.94em; }
 .batt.on { background: var(--ink); border-radius: var(--radius); }
 .batt.on .i { color: var(--paper); }
 </style></head><body>
-<div class="topbar"><div class="lead">{{if .Start}}{{template "iconbutton" ibtn "topbar-start" .Start false}}{{end}}{{if .Shelves}}<div class="shelf">{{template "segments" reg .Shelves}}</div>{{else}}<div class="title" id="{{id "topbar-title"}}"><span id="{{id "topbar-title-text"}}" dir="auto"{{textlang .Title}}>{{.Title}}</span></div>{{end}}</div>
-<span class="time">{{.Time}}</span><span class="end">
+{{if .Centred}}<div class="topbar centred"><div class="lead"><span class="time">{{.Time}}</span></div>
+<div class="title" id="{{id "topbar-title"}}"><span id="{{id "topbar-title-text"}}" dir="auto"{{textlang .Title}}>{{.Title}}</span></div><span class="end">
+{{- else}}<div class="topbar"><div class="lead">{{if .Start}}{{template "iconbutton" ibtn "topbar-start" .Start false}}{{end}}{{if .Shelves}}<div class="shelf">{{template "segments" reg .Shelves}}</div>{{else}}<div class="title" id="{{id "topbar-title"}}"><span id="{{id "topbar-title-text"}}" dir="auto"{{textlang .Title}}>{{.Title}}</span></div>{{end}}</div>
+<span class="time">{{.Time}}</span><span class="end">{{end}}
 {{template "iconbutton" ibtn "topbar-light" "sun" .LightOn -}}
 {{- if ge .Battery 0}}<span class="batt{{if .BatteryOn}} on{{end}}" id="{{id "topbar-battery"}}"><span class="i">{{icon .BatteryIcon}}</span></span>{{end -}}
 {{- if .Menu}}{{template "iconbutton" ibtn "topbar-menu" "list" .MenuOn}}{{end -}}

@@ -1,15 +1,19 @@
 {{/* The Listen sheet (DrawSound; docs/design/system.html): opened by the dock's Listen, in the dock's place (2026-12-06:
 the bar's headphones gone; before, the Sound panel hanging from them). Connected: Play, which starts the narration
 from the page shown, then its volume as a slider (a small speaker for quieter, a loud one for louder), a gain on our own
-sound, as the headphones' volume cannot be set from the Kobo, and Disconnect. Not connected: a line saying so, Connect
+sound, as the headphones' volume cannot be set from the Kobo; Disconnect in Play's row, at its far end (2026-12-06, the
+maintainer: a row less; apart from Play, as Apple's and Material's guidance keeps an action that undoes away from the
+main one: a slip costs a reconnection). Not connected: a line saying so, Connect
 for the pair used last (pairing, and choosing another pair, stay in the device's own settings), and beside it, while it
 connects or once it failed, a few words saying so; once connected, Play. No pair yet: a line saying to pair one. Any tap
 off it closes it, to the page. */ -}}
-{{template "head" ""}}</head><body>
+{{template "head" ""}}<style>
+/* Play at the start, Disconnect at the far end of the same row */
+.row.ends { justify-content: space-between; }
+</style></head><body>
 {{- if .Connected}}
-<div class="row"><span class="b" id="{{id "play"}}">{{icon "play"}} {{t "play"}}</span></div>
+<div class="row ends"><span class="b" id="{{id "play"}}">{{icon "play"}} {{t "play"}}</span><span class="b" id="{{id "disconnect"}}">{{icon "bluetooth"}} {{t "disconnect"}}</span></div>
 {{template "slider" slide (t "volume") "volume" "" .VolumeShare "speaker-low" "speaker-high" false}}
-<div class="row"><span class="b" id="{{id "disconnect"}}">{{icon "bluetooth"}} {{t "disconnect"}}</span></div>
 {{- else if .Paired}}
 <p>{{t "listen-connect-first"}}</p><div class="row"><span class="b" id="{{id "connect"}}">{{icon "bluetooth"}} {{t "connect"}}</span>
 {{- if eq .State "connecting"}}<span id="panel-end">{{t "connecting"}}</span>{{else if eq .State "failed"}}<span id="panel-end">{{t "connect-failed"}}</span>{{end}}</div>

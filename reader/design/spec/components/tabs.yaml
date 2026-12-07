@@ -1,5 +1,5 @@
 name: tabs
-purpose: "The parts of one place, one shown (the dock's Progress, Contents, Text and Listen, 2026-12-06): each its icon over its name, in equal columns under a grey hairline, the one shown inverted; in the same places in every language. Apple's tab bar and Material's navigation bar: three to five, always there, the selected one marked."
+purpose: "The parts of one place, one shown (the dock's Navigation, Contents, Text and Listen, 2026-12-06): each its icon over its name, in equal columns under a grey hairline, the one shown inverted; in the same places in every language. Apple's tab bar and Material's navigation bar: three to five, always there, the selected one marked."
 role: tab
 template: tabs
 helper: tab          # one tab per tab, gathered by list

@@ -3,8 +3,8 @@ layer: dock
 templates: [dock.html, dock-tabs.html]
 buttons: panel
 status: built
-purpose: "The dock, at its Progress tab, shown first: where the reader is, a bar to go anywhere in the book, and the way back after a jump; under a grey hairline the dock's four tabs, Progress, Contents, Text and Listen (2026-12-06; before, three tools that each opened a sheet in the dock's place), the one shown inverted, in the same places in every language."
-words: [progress-tab, contents, text, listen]
+purpose: "The dock, at its Navigation tab, shown first: where the reader is, a bar to go anywhere in the book, and the way back after a jump; under a grey hairline the dock's four tabs, Navigation, Contents, Text and Listen (2026-12-06; before, three tools that each opened a sheet in the dock's place), the one shown inverted, in the same places in every language."
+words: [navigation-tab, contents, text, listen]
 enter: [{gesture: tap-top-tenth, from: reading}]
 controls:
   - {id: chapter-prev, component: icon-button, action: act, does: the previous chapter, emits: "went to document", undo: back, closes: true}

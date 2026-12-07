@@ -35,26 +35,28 @@ If your device has page buttons, the lower one goes forward, whichever way you h
 
 Tap the top of the page to bring up the controls. Tap the page again to put them away.
 
-**The bar, at the top,** belongs to the device. From the left: back to your library, the chapter you are in, the time, Bluetooth headphones (tap them to connect, or to set the narration's volume), the light, the battery and the menu.
+**The bar, at the top,** belongs to the device. From the left: the book's title, the time, the light, the battery, and **×**, which closes the book and takes you back to your library.
 
 ![](topbar-book-en.png)
 
-**The dock, at the bottom,** belongs to the book: where you are, and how many pages are left in this part.
+**The dock, at the bottom,** belongs to the book. Its four tabs stay along the bottom while it is open; tap one to show it, and the one shown is filled in black.
 
 ![](dock-plain-en.png)
 
-- Tap anywhere on the progress bar to go there, or use the arrows to go to the previous or next chapter.
-- After a jump, "Back to page N" takes you back to where you were.
-- **Contents** (the list, bottom left) shows the book's chapters. Tap one to go there.
-- **Text** (Aa) changes how the book looks.
+- **Navigation** shows where you are and how many pages are left in this part. Tap anywhere on the progress bar to go there, or use the arrows to go to the previous or next chapter. After a jump, "Back to page N" takes you back to where you were.
+- **Contents** shows the book's chapters. Tap one to go there.
+- **Text** changes how the book looks.
+- **Listen** plays a narrated book aloud through Bluetooth headphones. In a book with no narration it is drawn light.
+
+The dock speaks the book's language: in a Farsi book its tabs and what they open are in Farsi, the tabs in the same places as in any book.
 
 # Text and page
 
-In the dock, tap **Aa**.
+In the dock, tap **Text**.
 
 ![](text-text-en.png)
 
-On the **Text** tab: text size, line spacing and margins. On the **Page** tab: which way the pages turn.
+Under **Text**: text size, line spacing and margins. Under **Page**: which way the pages turn.
 
 These settings are kept for each book separately. **Reset** puts this book's back to the defaults.
 
@@ -74,7 +76,7 @@ In the bar, tap the sun to set the light and, where your device has it, its warm
 
 ![](light-panel-en.png)
 
-**Dark mode** shows white text on black. **Clean screen** clears the grey shadows that e-ink leaves behind over time. In **Reading settings** (in the menu) you can have the screen cleaned on its own every few pages.
+**Dark mode** shows white text on black. **Clean screen** clears the grey shadows that e-ink leaves behind over time, and under it you can have the screen cleaned on its own every few pages, in light and in dark mode.
 
 Press the power button to put the device to sleep. If it is left untouched, it sleeps by itself after the time set in **Settings → Sleep after**.
 
@@ -95,8 +97,8 @@ You can find public-domain Farsi books, ready for e-ink, on FarsiEPUB.
 
 # Leaving
 
-In the library, tap the menu (the three lines), then **Leave**, to go back to your device's own screens. From a book, the
-arrow at the start of the bar takes you to the library first. Your place in each book is kept.
+In the library, tap the menu (the three lines), then **Leave**, to go back to your device's own screens. From a book,
+**×** at the end of the bar takes you to the library first. Your place in each book is kept.
 
 ![](menu-library-en.png){.small}
 

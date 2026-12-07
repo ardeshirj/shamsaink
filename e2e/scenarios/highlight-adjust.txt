@@ -6,7 +6,7 @@ refs: images fa
 book fa-basics
 open books/test/fa-basics.epub
 tap page-top
-expect menu drawn in .*, in fa\)
+expect menu drawn in .*the bar, in en; the dock, in fa\)
 tap dock contents
 expect contents: 4 entries
 tap contents e2                    # the third entry: the bridge

@@ -27,11 +27,11 @@ component has a `role` (button, slider, tab, menuitem, switch, ...): what a cont
 profile and language (the spec's screens each have cases in `designRenders`; a built screen without one fails
 `TestEveryScreen...`) and compared pixel by pixel with the render kept in `reader/design/golden/DEVICE/`. They are drawn
 with the fonts of `reader/fonts` (other fonts draw other letters), from invented books, never a real book's text.
-A case's languages follow where its screen shows (2026-11-22): **English only** for the library and its panels (with no
-book open the interface is English: the library, its menus, the catalogues); **English and Farsi** (`enFa`) for what
-also shows over a book (the bar, the dock, contents, notices, dialogs). English is never mirrored (2026-11-22; English
+A case's languages (2026-12-06, the interface's language chosen for the whole reader in Settings): **English and Farsi**
+(`enFa`) for each screen's first case at least, the library's and catalogues' included; further cases of a screen may be
+English only (`en`) where they show what the language does not change. English is never mirrored (2026-11-22; English
 mirrored, `en-rtl`, from 11-12): a right-to-left book in English has its own parts right to left, kept as cases of
-their own (the dock's and contents' `rtl-book`). A screen shown only in English says so (`english: true` in its spec), and its words are then in `en.json` alone.
+their own (the dock's and contents' `rtl-book`). Every screen's words are in both tables (`english: true`, a screen shown only in English, went on 2026-12-06).
 **Components are drawn too** (2026-11-23, `reader/ui/component_render_test.go`): each one made from `components.html`
 alone, in each of its states (`templates/samples.html`, English and Farsi), kept in `golden/DEVICE/components/` and
 compared like the screens; one with a template and no samples fails `TestEveryComponentIsRendered`. On the page the

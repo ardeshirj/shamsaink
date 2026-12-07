@@ -1,0 +1,7 @@
+{
+ "placement": "relative",
+ "boxes": {
+  "book-finish": [612, 635, 874, 708],
+  "book-remove": [857, 750, 1150, 823]
+ }
+}

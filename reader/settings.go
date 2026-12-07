@@ -26,9 +26,10 @@ type settings struct {
 	LeadMs     int               `json:"lead_ms"`             // read-along: the words underlined this much after the sound starts, for the headphones' own delay
 	Direction  map[string]string `json:"direction,omitempty"` // by book (its ID in the library): "rtl" or "ltr"
 	Cover      map[string]string `json:"cover,omitempty"`     // by book (its ID): "words" for its cover of words in place of its picture (its dialog, 2026-11-23)
-	// The interface's language (lang.go): the menus follow the book's language unless this is set ("Follow book language"
-	// off: English everywhere). Stored as the opposite so that a file from before it, without the key, follows the book.
-	EnglishOnly bool `json:"english_only,omitempty"`
+	// The interface's language (lang.go): "fa" for Farsi, else English. No setting since 2026-12-06 (the maintainer: the
+	// library and the bar in English, a book's dock in the book's language); set by hand in the file, a developer's
+	// switch, for the walks and renders in Farsi (e2e/fixtures/fa-interface), and kept for the setting's return.
+	Language string `json:"language,omitempty"`
 	// Minutes untouched before the device is put to sleep (device.SleepMinutes; one not among them, such as the 0 that
 	// was never until 2026-11-07, read as the default).
 	SleepMin int `json:"sleep_min"`
@@ -189,5 +190,5 @@ func (s *settings) stepClean(id string) bool {
 
 // settingsView is what the settings panel shows for set on dev.
 func settingsView(set *settings, dev *device.Device) ui.LibrarySettings {
-	return ui.LibrarySettings{Follow: !set.EnglishOnly, SleepMin: set.SleepMin, SleepCover: set.SleepCover, HasButtons: dev.HasButtons(), ReverseButtons: set.ReverseButtons, Version: version}
+	return ui.LibrarySettings{SleepMin: set.SleepMin, SleepCover: set.SleepCover, HasButtons: dev.HasButtons(), ReverseButtons: set.ReverseButtons, Version: version}
 }

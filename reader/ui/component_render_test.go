@@ -35,9 +35,9 @@ var componentRenders = map[string][]string{
 // (a catalogue, Settings' lines), and the values are invented. In Farsi, Farsi.
 var sampleText = map[string]map[string]string{
 	"en": {"dd-label": "Catalogue", "dd-value": "Standard Ebooks", "dd-short": "FarsiEPUB", "dd-long": "The Very Large Pu…", "chip": "French", "chip-n": "214", "chip-more": "More… (23)",
-		"step-about": "Minutes untouched before the reader sleeps", "bar-share": "42", "bar-side": "left", "switch-about": "Menus in a book's language; off: always English"},
+		"step-about": "Minutes untouched before the reader sleeps", "bar-share": "42", "bar-side": "left", "switch-about": "The lower button turns back, the upper forward"},
 	"fa": {"dd-label": "کاتالوگ", "dd-value": "کتاب‌های فارسی", "dd-short": "فارسی", "dd-long": "کتابخانه‌ی بسیار بزرگ آثار…", "chip": "فارسی", "chip-n": "۲۱۴", "chip-more": "بیشتر… (۲۳)",
-		"step-about": "چند دقیقه دست‌نخورده، پیش از آن‌که دستگاه بخوابد", "bar-share": "42", "bar-side": "right", "switch-about": "منوها به زبان کتاب؛ خاموش: همیشه انگلیسی"},
+		"step-about": "چند دقیقه دست‌نخورده، پیش از آن‌که دستگاه بخوابد", "bar-share": "42", "bar-side": "right", "switch-about": "دکمهٔ پایین به عقب، دکمهٔ بالا به جلو"},
 }
 
 // sampleRows are a contents' entries, invented, a part and its chapters (indented), in each language.
