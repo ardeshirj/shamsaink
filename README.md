@@ -22,8 +22,8 @@
 </tr>
 <tr>
 <td valign="top"><img src="docs/images/screen-library.png" alt="The library as a shelf of covers, four a row: Standard Ebooks' covers of The Adventures of Sherlock Holmes, Pride and Prejudice and The Time Machine beside Farsi, Arabic, Hebrew, Urdu and English books shown by their title and author in their own direction"></td>
-<td valign="top"><img src="docs/images/screen-catalogue.png" alt="FarsiEPUB's OPDS catalogue: Buried Alive and Three Drops of Blood by Sadegh Hedayat, each a cover of its title and author with a download button under it"></td>
-<td valign="top"><img src="docs/images/screen-farsi-dock.png" alt="A page of Buried Alive (FarsiEPUB) with the bar and the dock open, laid out right to left in Farsi"></td>
+<td valign="top"><img src="docs/images/screen-catalogue.png" alt="FarsiEPUB's OPDS catalogue: Buried Alive and Three Drops of Blood by Sadegh Hedayat and Thought by Leonid Andreyev, each a cover of its title and author, opened by a tap"></td>
+<td valign="top"><img src="docs/images/screen-farsi-dock.png" alt="A page of Buried Alive (FarsiEPUB) with the bar and the dock open, the dock right to left in the book's Farsi"></td>
 <td valign="top"><img src="docs/images/screen-english.png" alt="A page of The Adventures of Sherlock Holmes (Standard Ebooks) with the bar and the dock open"></td>
 </tr>
 </table>
