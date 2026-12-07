@@ -242,24 +242,36 @@ keyboard first ("Now").
 - Read-along smoother: more headphones, the player's screens (listening, paused)
 - Listen without read-along, like an audiobook (2026-11-09): no underline or page turns, the screen asleep, the
   place kept by the voice
-- A dictionary on a word held (2026-11-06), Farsi and English, the word panel's meaning: StarDict dictionaries, as
-  KOReader reads them, dropped in a folder by the reader. **Decided 2026-12-07 (the maintainer):**
+- A dictionary on a word held (2026-11-06), Farsi and English, the word panel's meaning. **Decided 2026-12-07 (the
+  maintainer), measured in `experiments/20-dictionaries` (NOTES.md):**
   - Same language first: fa→fa and en→en, the dictionary picked by the word's declared language (its element's
-    `lang`, else the book's), never guessed from its letters; fa↔en an extra. A Meaning entry in the highlight menu
-    when one word is chosen, until the word panel replaces that menu.
-  - One format for all: StarDict (`.ifo`, `.idx`, `.dict.dz`, `.syn`), read by our own Go code unless an existing
-    package fits; each dictionary's language declared by its folder (`fa-fa/`, `en-en/`, `fa-en/`), the `.ifo` having
-    no field for it. Farsi words normalised before the lookup (ZWNJ, Persian ی and ک, endings such as ‌ها ‌ی ‌ام); English
-    through WordNet's own endings rules.
-  - **Free sources only, for now:** WordNet (en→en) and Wiktionary (fa→fa from the Persian Wiktionary, fa→en from
-    the English one; CC BY-SA, credited, our StarDict files under the same licence), converted with existing tools
-    (PyGlossary, run, not shipped). Dehkhoda, Moein, Amid and the sites' digital copies (Vajehyab, Abadis) are not
-    openly licensed: credit is no permission. Not shipped, offered or linked unless their owners agree in writing
-    (the Dehkhoda Dictionary Institute first; the maintainer's to ask). A file a reader puts in the folder themselves
-    is theirs.
-  - A gloss of old Farsi words written for FarsiEPUB's books, ours, perhaps later on FarsiEPUB's page.
-  - First, measured: the files' sizes, a lookup's time on the Kobo, and how many words of FarsiEPUB's books Wiktionary
-    finds after normalising (its coverage of old words is thin).
+    `lang`, else the book's), never guessed from its letters; fa→en an extra. A Meaning entry in the highlight menu
+    when one word is chosen, its meaning in a panel by the word, until the word panel replaces that menu.
+  - **StarDict** (`.ifo`, `.idx`, `.syn`, `.dict.dz`), not ODict: on the Kobo it opens in 13–58 ms with 6–9 MB, ODict
+    in 0.1–1.2 s with 11–65 MB (it decompresses the whole dictionary); a lookup 1–2 ms. Read by our own lookup
+    (`reader/dict`, from the experiment's `cmd/stardict`, `go-dictzip` for the articles): `go-stardict` breaks on
+    Farsi letters (to report upstream). A dictionary's language, licence and credit as extra lines in its `.ifo`; a
+    reader's own file without them: its language asked once.
+  - **Farsi words taken apart before the lookup** (letters normalised, ZWNJ, endings, verb prefixes, verbs to their
+    infinitive): 64–69% of the books' words found as written, 85–88% so; the common forms also in each dictionary's
+    `.syn`.
+  - **The dictionaries are their own project, SoheilDict** (سهیل, Canopus; `soheildict`; this repository releases the
+    reader only): free sources pinned by version, a Go converter to StarDict, the Farsi word-form package (ShamsaInk
+    imports it), later the gloss of old words; StarDict files as GitHub release assets (not in git, not in R2), listed
+    in a `dictionaries.json` on farsiepub.org beside `latest.json` (FarsiEPUB's to publish), signed with the update key.
+    Plain StarDict, usable by KOReader or GoldenDict too; no JSON (the structure is the articles' HTML classes).
+  - **Getting them:** a Dictionaries panel in Settings, over Wi-Fi on demand, downloaded and checked as an update is
+    (nothing restarts), into `dictionaries/` (its place per device in `reader/device`); or copied there over USB.
+  - **Free sources only, for now:** Open English WordNet (en→en, CC BY 4.0), the English Wiktionary's Persian entries
+    (fa→en, CC BY-SA; 87–93% of the books' words), the Persian Wiktionary (fa→fa, CC BY-SA; 85–88%). Dehkhoda, Amid and
+    the sites' copies (Vajehyab, Abadis) are not openly licensed: credit is no permission; not offered unless their
+    owners agree in writing (the Dehkhoda Dictionary Institute first; the maintainer's to ask). **Open:** a third of
+    the Persian Wiktionary's entries are Moein's text; Moein died in 1971, which Wikisource reads as public domain in
+    Iran (authors dead before September 1980). Without them it finds a third of the books' words, and fa→en is the
+    better free Farsi source.
+  - A gloss of old Farsi words written for FarsiEPUB's classics, ours (Golestan: 77% of its distinct words found).
+  - Next: the experiment's run on the Kindle (its slow storage), then SoheilDict created (locally first), then
+    `reader/dict` and the Meaning panel tried with dictionaries copied over USB on both devices, then the download.
 - Tested on more than ours: Farsi and English, a picture-heavy book and a scan; a scenario for each feature
 - A month of daily use without a crash or a wrong page, memory flat over days
 - More devices: another Kobo model or firmware, read-along on the Kindle; each a tested line in the notes
