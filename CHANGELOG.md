@@ -4,6 +4,24 @@ ShamsaInk's versions, newest first. A version is a git tag `vX.Y.Z`; pushing one
 packages and puts them on GitHub's Releases page. A version's section here is its release's notes. How versions are numbered and released
 is at the end, under "Versions and releases".
 
+## 0.13.0-beta (2026-12-06)
+A new bar and dock in a book, the dock in the book's language, and highlights that stop at a sentence's end.
+- **One bar in a book:** the time at the start, the book's title in the middle, then the light, the battery and ×,
+  back to the library. A long title goes on two smaller lines. The headphones are gone from both bars; the library's
+  bar keeps its menu.
+- **The dock in four tabs:** Navigation (where you are, a bar to go anywhere, and Back after a jump), Contents, Text
+  and Listen, in the same places in every book. Text has two views, Text (size, line spacing, margins) and Page (which
+  way the pages turn); Listen has Play, the volume and Disconnect, or Connect first. Reading settings and the book's
+  menu are gone: everything is in the dock.
+- **The dock in the book's language:** a Farsi book's dock is in Farsi, an English book's in English; the library, the
+  catalogues and the bar are always in English. Settings' Language and "Follow book language" are gone.
+- **Cleaning the screen:** Clean screen and Dark mode are in the Light panel; how often the page turns clean the screen
+  on their own, in light mode and in dark, is in Settings, under Clean screen automatically.
+- **Highlights dragged onto the next page stop at a sentence's end:** the page turns and the highlight runs on to the
+  end of the sentence carried onto it (or back to the start of the previous page's last sentence), one page a drag.
+- **Books translated by AI say so** in their dialogs, the catalogue's and the library's, when the book or FarsiEPUB's
+  catalogue declares it.
+
 ## 0.12.2-beta (2026-12-04)
 A fix for the library's right edge.
 - **The covers end under the menu:** in the library and the catalogues, the last column of covers ended past the icons
