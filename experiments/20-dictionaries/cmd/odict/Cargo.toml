@@ -1,0 +1,12 @@
+[package]
+name = "odict-bench"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# ODict's crate (MIT on crates.io; its repository's LICENSE is GPL-3.0), at the commit its CLI was built from
+[dependencies]
+odict = { git = "https://github.com/TheOpenDictionary/odict", rev = "919fde3cae4f018e8f0445fad975bdae35981f74", default-features = false }
+
+[profile.release]
+opt-level = 3
