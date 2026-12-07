@@ -4,7 +4,7 @@ The code is under the Apache License 2.0 (`LICENSE`), which gives no rights to t
 section 6). This file says what those are and how they may be used.
 
 ## What the brand is
-- **The names** ShamsaInk and FarsiEPUB, and SoheilDict (ShamsaInk's dictionaries, a project of its own; 2026-12-07).
+- **The names** ShamsaInk and FarsiEPUB.
 - **ShamsaInk's mark:** an eight-pointed star of two squares, one turned 45°, a smaller star inside, and four round
   dots around a saffron one at its centre; one file, in colour (`mark.svg`), which a grey screen shows in grey: the near-black star stays black and the saffron dot turns mid-grey.
 - **ShamsaInk's logo, credited:** the mark, the name to its right ("Shamsa" in Vazirmatn regular, "Ink" in bold, in ink) and
