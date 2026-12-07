@@ -584,8 +584,9 @@ func (w *walker) render(screen string) (*boxes, string) {
 }
 
 // match is the kept render of a screen that the screen shows: of its cases (a menu's for a new, opened or finished
-// book; Text's tabs), the one with ink at every button and the most buttons; the walk's own choice (render) when it fits
-// as well. Its taps are then at that case's places.
+// book; Text's tabs), the one with ink at every button, then the fewest buttons shown only sometimes (optional: ink
+// where one would be may be the page's own, as the dock's Back after a jump over an English book's text), then the most
+// buttons; the walk's own choice (render) when it fits as well. Its taps are then at that case's places.
 func (w *walker) match(screen string, shot *screen) string {
 	if name := w.told[screen]; name != "" {
 		if _, err := w.p.d.boxes(name); err == nil {
@@ -601,9 +602,9 @@ func (w *walker) match(screen string, shot *screen) string {
 	pref, prefName := w.render(screen)
 	lang := w.langOf(screen)
 	files, _ := filepath.Glob(filepath.Join("reader", "design", "golden", w.p.d.name, screen+"-*-"+lang+".json"))
-	best, bestMiss, bestN := prefName, 1<<30, 0
+	best, bestMiss, bestOpt, bestN := prefName, 1<<30, 0, 0
 	if pref != nil {
-		bestMiss, bestN = w.misses(screen, pref, shot), len(pref.Boxes)
+		bestMiss, bestOpt, bestN = w.misses(screen, pref, shot), w.optionals(screen, pref), len(pref.Boxes)
 	}
 	for _, f := range files {
 		name := strings.TrimSuffix(filepath.Base(f), ".json")
@@ -614,11 +615,23 @@ func (w *walker) match(screen string, shot *screen) string {
 		if err != nil {
 			continue
 		}
-		if m := w.misses(screen, r, shot); m < bestMiss || m == bestMiss && len(r.Boxes) > bestN {
-			best, bestMiss, bestN = name, m, len(r.Boxes)
+		m, o := w.misses(screen, r, shot), w.optionals(screen, r)
+		if m < bestMiss || m == bestMiss && (o < bestOpt || o == bestOpt && len(r.Boxes) > bestN) {
+			best, bestMiss, bestOpt, bestN = name, m, o, len(r.Boxes)
 		}
 	}
 	return best
+}
+
+// optionals counts a render's buttons that are there only sometimes (optional).
+func (w *walker) optionals(screen string, r *boxes) int {
+	n := 0
+	for id := range r.Boxes {
+		if w.optional(screen, id) {
+			n++
+		}
+	}
+	return n
 }
 
 // misses counts a render's buttons with no ink on the screen, where the screen is placed.

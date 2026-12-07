@@ -70,6 +70,8 @@ import (
 //	catalogue-serve BOOK...   a catalogue of the test books named, served from this computer (catalogue.go)
 //	sim-wifi STATE            the simulated device's Wi-Fi from here on (device/wifi.go, simWiFi): off, "off no-network",
 //	                          "off no-address" (a connection asked for fails so), or on
+//	sim-headphones on|off     the simulated pair connected or not (device/headphones.go, askPhones): Listen's Play is
+//	                          there only when connected; on a device nothing (its own headphones, as they are)
 //	update-serve latest|broken, tap-dialog SCREEN CONTROL: updates over Wi-Fi (update.go); tap-dialog also taps a
 //	                          book's dialog in the library, where the reader placed it: tap-dialog library-book-details book-finish
 //	expect-nickel SECONDS     waits (SSH may drop and come back) for Kobo's interface, the reader gone: the reader closed
@@ -131,6 +133,11 @@ func scenario(name, path string, save bool) bool {
 	// the simulator's and the Kindle's snapshots and references apart from the Kobo's (docs/TESTING.md, section 4); perf's
 	// scenarios in perf/out
 	p := &player{d: d, out: outDir(path, place, d.name, base), save: save, target: place, scenario: base, images: s.images}
+	// the simulator with its battery set otherwise (CI's low-battery group): references of their own, the bar's battery
+	// drawn over Contents and the dock (2026-12-06)
+	if b := os.Getenv("SIM_BATTERY"); place == "sim" && b != "" && b != "80" {
+		p.target = "sim-battery" + b
+	}
 	p.refs = filepath.Join(p.out, "refs")
 	// what this run sees as it fails goes in failure.new, which replaces failure/ only if it does fail: a run that passes
 	// leaves the last failure's folder alone (a rare failure was lost to the reruns that chased it, 2026-11-13)
@@ -635,6 +642,19 @@ func (p *player) step(a []string) (string, error) {
 		st := strings.Join(a[1:], " ")
 		_, err := d.sh("mkdir -p "+d.a.Local+"/sim && echo '"+st+"' > "+d.a.Local+"/sim/wifi", nil)
 		return st, err
+	case "sim-headphones": // on or off: the simulated pair connected or not (device.askPhones); on a device its own
+		if err := need(1); err != nil {
+			return "", err
+		}
+		if d.a.Local == "" {
+			return "on a device: its own headphones, as they are", nil
+		}
+		cmd := "rm -f " + d.a.Local + "/sim/headphones"
+		if a[1] == "on" {
+			cmd = "mkdir -p " + d.a.Local + "/sim && touch " + d.a.Local + "/sim/headphones"
+		}
+		_, err := d.sh(cmd, nil)
+		return "headphones " + a[1], err
 	}
 	return "", fmt.Errorf("unknown step %q", a[0])
 }
@@ -680,7 +700,7 @@ func (p *player) snap(name string) (string, error) {
 		if err := os.WriteFile(ref, data, 0o644); err != nil {
 			return "", err
 		}
-		if p.images != "" && p.target == "sim" {
+		if p.images != "" && strings.HasPrefix(p.target, "sim") {
 			if err := writeRefImage(refImage(p.images, hash), s.w, s.h, s.pix); err != nil {
 				return "", err
 			}

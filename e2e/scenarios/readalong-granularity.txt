@@ -5,15 +5,19 @@
 # single box was the bug of 2026-11-05 (a bar only under its last line: the engine's find gave a block one box). The
 # paragraph begins on the chapter's second page: the narration turns the page to it. The reader logs each mark when
 # MARK_LOG is set, its page counted from the book's start (the bridge's pages are the book's 5 and 6, at the fixture's
-# settings, on the Kobo's screen). No headphones needed; the beeps can be heard on the Kobo. About 45 s.
+# settings, on the Kobo's screen). Listen's Play is there only with headphones connected (2026-12-06, the dock's Listen
+# tab): the simulator's pretend pair (sim-headphones), the Kobo's own connected before the run. About 45 s.
 #     make e2e SCENARIO=e2e/scenarios/readalong-granularity.txt
 on: sim kobo                       # the Kindle has no sound of ours yet
 book fa-basics
 env MARK_LOG=1
+sim-headphones on
 open
 tap page-top
 expect menu drawn
-tap dock:narrated read-aloud
+tap dock:narrated read-aloud      # the Listen tab
+expect dock: listen
+tap sound:panel play
 expect read aloud from word 0
 expect mark w1: document 3 page 5, 1 boxes
 expect-in 30 mark s2: document 3 page 5, 2 boxes      # the second sentence, over two lines

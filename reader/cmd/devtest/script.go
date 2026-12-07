@@ -275,6 +275,10 @@ func (s *script) check(d *dev) error {
 			if st := strings.Join(a[1:], " "); !slices.Contains([]string{"on", "off", "off no-network", "off no-address"}, st) {
 				fail(l, "sim-wifi on|off|off no-network|off no-address")
 			}
+		case "sim-headphones":
+			if args != 1 || a[1] != "on" && a[1] != "off" {
+				fail(l, "sim-headphones on|off")
+			}
 		case "update-serve":
 			if args != 1 || a[1] != "latest" && a[1] != "broken" {
 				fail(l, "update-serve latest|broken")
