@@ -131,9 +131,22 @@ For the Farsi sources, the open decision above (Moein): with it, the Persian Wik
 words; without, a third, and fa-en (87–93%, in English) is the better free Farsi source. Either way the lookup has to
 take Farsi's endings and prefixes off first (64–69% without).
 
-**On the Kindle:** to do (asleep on 2026-12-07). Its `/mnt/us` is FUSE and much slower than the Kobo's storage (09's
-NOTES.md), so a first open and the article reads are where a cost could show; smaller dictzip chunks or a
-memory-mapped `.idx` only if it does.
+**On the Kindle Paperwhite 11th gen** (firmware 5.19.2, two cores; `out/kindle.txt`): the dictionaries in its user
+storage (`/mnt/us/dict-test`, FUSE), the binaries in `/var/tmp`, both deleted after. Cold and warm are alike: reads
+through its FUSE storage cost the same either way (09's NOTES.md).
+
+| | StarDict open, cold / warm | memory (peak) | a word found: mean, p95 | ODict open, cold / warm | memory (peak) | a word found |
+|---|---|---|---|---|---|---|
+| en-en | 205 / 205 ms | 8.7 MB | 4.0 ms, 8.4 | 2,080 / 1,650 ms | 65 MB | 0.04 ms |
+| fa-fa | 174 / 172 ms | 7.1 MB | 3.1 ms, 6.3 | 1,292 / 1,037 ms | 41 MB | 0.06 ms |
+| fa-fa-open | 148 / 114 ms | 6.2 MB | 2.8 ms, 6.2 | 770 / 620 ms | 27 MB | 0.07 ms |
+| fa-en | 44 / 41 ms | 6.2 MB | 2.2 ms, 3.2 | 231 / 175 ms | 11 MB | 0.03 ms |
+
+- **The Kindle's storage shows, but nothing needs changing:** StarDict opens 3–4× slower than on the Kobo (the whole
+  `.idx` read through FUSE) and a word takes 2–4 ms (its chunk read and decompressed); ODict 1.5–2× slower, up to 2 s.
+- **No e-ink-specific format work:** a lookup stays far under the panel's drawing and refresh (~300 ms). The open is
+  paid once a session; the reader can open a book's dictionary in the background when the book opens, so a word held
+  never waits for it. Smaller dictzip chunks or a memory-mapped `.idx` would shave milliseconds no one sees.
 
 **Decided after (2026-12-07, the maintainer):** StarDict; the dictionaries a project of their own, **SoheilDict**
 (`docs/ROADMAP.md`, the dictionary item).
