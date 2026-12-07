@@ -270,8 +270,10 @@ keyboard first ("Now").
     Iran (authors dead before September 1980). Without them it finds a third of the books' words, and fa→en is the
     better free Farsi source.
   - A gloss of old Farsi words written for FarsiEPUB's classics, ours (Golestan: 77% of its distinct words found).
-  - Next: the experiment's run on the Kindle (its slow storage), then SoheilDict created (locally first), then
-    `reader/dict` and the Meaning panel tried with dictionaries copied over USB on both devices, then the download.
+  - On the Kindle's slow storage StarDict opens in 41–205 ms, a word in 2–4 ms: no format work for e-ink; a book's
+    dictionary opened in the background when the book opens.
+  - Next: SoheilDict created (locally first), then `reader/dict` and the Meaning panel tried with dictionaries copied
+    over USB on both devices, then the download.
 - Tested on more than ours: Farsi and English, a picture-heavy book and a scan; a scenario for each feature
 - A month of daily use without a crash or a wrong page, memory flat over days
 - More devices: another Kobo model or firmware, read-along on the Kindle; each a tested line in the notes
