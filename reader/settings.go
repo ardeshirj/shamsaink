@@ -44,7 +44,7 @@ type settings struct {
 	// The page buttons swapped (the lower goes back): off by default, the lower button forward.
 	ReverseButtons bool `json:"reverse_buttons,omitempty"`
 	// Clean the screen (a full refresh with its flash) every this many page turns, one count for light mode (none at first)
-	// and one for dark, where ghosting shows most (0: never). A choice of cleanSteps, set in the Reading settings.
+	// and one for dark, where ghosting shows most (0: never). A choice of cleanSteps, set in Settings.
 	CleanLight int `json:"clean_light"`
 	CleanDark  int `json:"clean_dark"`
 	// The front light (panellight.go), as last set in the reader's Light panel: its level (0 to 100) and warmth (0 to 10);
@@ -160,7 +160,7 @@ func (s *settings) cleanEvery(dark bool) int {
 	return s.CleanLight
 }
 
-// stepClean applies a Light panel cleaning stepper's button (clean-light-dec, clean-light-inc, clean-dark-dec, clean-dark-inc):
+// stepClean applies a Settings cleaning stepper's button (clean-light-dec, clean-light-inc, clean-dark-dec, clean-dark-inc):
 // that mode's count to the next or the previous of cleanSteps; false for any other id.
 func (s *settings) stepClean(id string) bool {
 	var p *int
@@ -190,5 +190,5 @@ func (s *settings) stepClean(id string) bool {
 
 // settingsView is what the settings panel shows for set on dev.
 func settingsView(set *settings, dev *device.Device) ui.LibrarySettings {
-	return ui.LibrarySettings{SleepMin: set.SleepMin, SleepCover: set.SleepCover, HasButtons: dev.HasButtons(), ReverseButtons: set.ReverseButtons, Version: version}
+	return ui.LibrarySettings{SleepMin: set.SleepMin, CleanLight: set.CleanLight, CleanDark: set.CleanDark, SleepCover: set.SleepCover, HasButtons: dev.HasButtons(), ReverseButtons: set.ReverseButtons, Version: version}
 }

@@ -1,9 +1,0 @@
-{
- "placement": "screen",
- "boxes": {
-  "clean-dark-dec": [643, 456, 717, 529],
-  "clean-dark-inc": [1138, 456, 1214, 529],
-  "clean-light-dec": [643, 360, 717, 433],
-  "clean-light-inc": [1138, 360, 1214, 433]
- }
-}

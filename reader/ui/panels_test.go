@@ -54,7 +54,7 @@ func TestPanels(t *testing.T) {
 	}
 	for _, code := range []string{"en", "fa"} { // the Light panel under the bar
 		SetLanguage(code)
-		save("light-"+code, DrawLight(Light{Level: 40, Warmth: 7, WarmMax: 10, CleanDark: 5}, 160, fonts, w).img)
+		save("light-"+code, DrawLight(Light{Level: 40, Warmth: 7, WarmMax: 10}, 160, fonts, w).img)
 	}
 	SetLanguage("en")
 	// the battery's level under the battery, in both languages: its edge under the battery's
@@ -376,10 +376,10 @@ func TestPanelEdges(t *testing.T) {
 	topBar := DrawTopBar(TopBar{Title: "Title", Time: "20:48", Battery: 50, Close: true}, fonts, w)
 	for name, m := range map[string]*Panel{"text": DrawText(Text{Tab: "text", FontSize: 50, Lines: 1.16, Margin: 60}, fonts, w, h),
 		"text-page": DrawText(Text{Tab: "page", FontSize: 50, Lines: 1.16, Margin: 60}, fonts, w, h),
-		"light":     DrawLight(Light{Level: 40, Warmth: 3, WarmMax: 10, CleanDark: 5}, 160, fonts, w), "light-fa": func() *Panel {
+		"light":     DrawLight(Light{Level: 40, Warmth: 3, WarmMax: 10}, 160, fonts, w), "light-fa": func() *Panel {
 			SetLanguage("fa")
 			defer SetLanguage("en")
-			return DrawLight(Light{Level: 40, Warmth: 3, WarmMax: 10, CleanDark: 5}, 160, fonts, w)
+			return DrawLight(Light{Level: 40, Warmth: 3, WarmMax: 10}, 160, fonts, w)
 		}(),
 		"highlight-menu": DrawHighlightMenu(false, true, fonts, w), "dock": DrawDock(p, fonts, w, h), "tabs": DrawTabs("progress", true, fonts, w, h), "contents": v.head, "topbar": topBar,
 		"library-head":        LibraryHead(TopBar{Time: "20:48", Battery: 50, Menu: true}, LibraryView{Counts: [4]int{1, 2, 3, 6}, SortOn: true}, fonts, w),

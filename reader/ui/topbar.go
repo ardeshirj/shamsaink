@@ -23,12 +23,11 @@ type TopBar struct {
 	Battery        int    // percent, drawn as a box filled to it (its button "topbar-battery" shows the number: DrawBattery); < 0 hides it
 	Menu           bool   // the menu's button "topbar-menu" at the end (the library)
 	// a book's way back to the library (2026-12-06): "topbar-close" (×) at the end, in the place the library's menu has,
-	// so the bar is the same on both screens and its corner the way between them (the headphones went to the dock's Listen)
+	// so the bar is the same on both screens and its corner the way between them (the headphones went to the dock's Listen).
+	// A book's bar has its title in the middle, in its own direction, and the time at the start (2026-12-06, the
+	// maintainer: a Farsi title in the top left corner looked off; as the Kindle's and Apple Books' readers)
 	Close bool
-	// planned (2026-12-06, the maintainer: a Farsi title in the top left corner looked off): a book's title in the
-	// middle of the bar, in its own direction, the time at the start in its place; the end as it is
-	Centred bool
-	Shelf   string // the library's bar: in place of the title, the choice of Library and Catalogues, this one chosen ("library", "catalogues"); "" for the title
+	Shelf string // the library's bar: in place of the title, the choice of Library and Catalogues, this one chosen ("library", "catalogues"); "" for the title
 }
 
 // DevMode is set when the reader runs in dev mode (main.go): dev/ beside it (the development tools, make kobo-dev-ssh;
@@ -58,6 +57,8 @@ func (b TopBar) BatteryIcon() string {
 type topBarData struct {
 	TopBar
 	Dir     string
+	Two     bool     // a book's title too long for one line: on two, smaller, before it is cut
+	Even    bool     // a book's title short enough to be centred on the screen, clear of the clock and the light
 	Shelves []button // the choice in place of the title (Shelf): segments, an icon each
 }
 
@@ -86,6 +87,20 @@ func DrawTopBar(b TopBar, fonts *blitz.Fonts, w int) *Panel {
 	p := draw()
 	// the engine does not clip text: a title wider than its room is cut to the most letters that fit, then "…"
 	fits := func() bool { return p.buttons["topbar-title-text"].Dx() <= p.buttons["topbar-title"].Dx() }
+	if b.Close && fits() { // a book's title, drawn between the clock and the light: centred on the screen if it fits there
+		room, text := p.buttons["topbar-title"], p.buttons["topbar-title-text"]
+		if half := min(w/2-room.Min.X, room.Max.X-w/2); text.Dx() <= 2*half {
+			d.Even = true
+			p = draw()
+		}
+	}
+	if !fits() && b.Close { // a book's title (in the middle): on two lines first, smaller, so it stays centred (2026-12-06, the maintainer)
+		one := p.buttons["topbar-title-text"].Dy() // one line at the bar's size
+		d.Two = true
+		p = draw()
+		// the title's box, all its lines: two small lines are about 1.2 times one line at the bar's size, three 1.8
+		fits = func() bool { return 2*p.buttons["topbar-title"].Dy() <= 3*one }
+	}
 	if !fits() {
 		title := []rune(b.Title)
 		lo, hi := 0, len(title) // the most letters kept: lo fits, hi does not

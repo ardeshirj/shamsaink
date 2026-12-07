@@ -273,20 +273,25 @@ type LibrarySettings struct {
 	ReverseButtons bool
 	Version        string // the reader's build: Updates' second line, small and grey (no Updates row when empty)
 	SleepCover     bool   // the sleep screen: the book's cover (Cover), else the sleep screens (Custom)
+	// page turns between automatic cleanings of the screen, in light mode and in dark (0: never; 2026-12-06, from the
+	// Light panel, which had them from Reading settings that morning)
+	CleanLight, CleanDark int
 }
 
 // DrawLibrarySettings draws the Settings panel, directly under the bar (under px from the top), in place of the menu it
 // was opened from: no title, rows with the setting's name at the start and its switch or stepper at the far end:
-// "Sleep after" (sleep-dec and sleep-inc), "Sleep screen" (sleep-custom, sleep-cover), and on a device with
+// "Sleep after" (sleep-dec and sleep-inc), "Sleep screen" (sleep-custom, sleep-cover), "Clean screen automatically", "In light mode" and "In dark mode" (clean-light-dec and -inc,
+// clean-dark-dec and -inc), and on a device with
 // page buttons "Reverse page buttons" (buttons-reverse); under them Updates, the version as its second line, and Check
 // (update-check) at the row's end.
 func DrawLibrarySettings(st LibrarySettings, under int, fonts *blitz.Fonts, w int) *Panel {
 	sleep := word("min", num(st.SleepMin))
 	html, ids := render("library-settings.html", struct {
 		LibrarySettings
-		Sleep string
-	}{st, sleep})
-	return drawPanel(html, ids, fonts, w, 900).SetY(under) // at most (600 overflowed with the Sleep screen row): cut to its last row
+		Sleep                 string
+		CleanLight, CleanDark string
+	}{st, sleep, cleanEvery(st.CleanLight), cleanEvery(st.CleanDark)})
+	return drawPanel(html, ids, fonts, w, 1500).SetY(under) // at most (600 overflowed with the Sleep screen row, 900 with the cleaning's): cut to its last row
 }
 
 // Developer is what the Developer panel shows (dev mode only): Wi-Fi's switch (WiFiOn: on or connecting) and its line

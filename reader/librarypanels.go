@@ -180,6 +180,11 @@ func (s *libraryScreen) tapOpen(e device.Event, id string) (path string, done, o
 		}
 		s.panel = ui.DrawLibrarySettings(settingsView(set, rd.dev), s.v.TopBarHeight(), rd.fonts, scr.W)
 		s.showOver(s.down(image.Rectangle{}), device.WfREAGL) // the panel's row only
+	case s.kind == "settings" && set.stepClean(id): // the page turns between cleanings, in light mode or dark
+		set.save(rd.dir)
+		fmt.Printf("%s: clean every %d pages in light mode, %d in dark\n", id, set.CleanLight, set.CleanDark)
+		s.panel = ui.DrawLibrarySettings(settingsView(set, rd.dev), s.v.TopBarHeight(), rd.fonts, scr.W)
+		s.showOver(s.down(image.Rectangle{}), device.WfREAGL) // the panel's row only
 	case s.kind == "settings" && (id == "sleep-dec" || id == "sleep-inc"):
 		set.SleepMin = nextSleep(set.SleepMin, id == "sleep-inc")
 		set.save(rd.dir)

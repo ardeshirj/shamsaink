@@ -1,15 +1,36 @@
 {{/* The settings panel under the bar (library.go), opened from the library menu's Settings: no title, a setting a row in one
-grid (div.set), each row as tall as the tallest, so the rows are evenly spaced whatever their control (2026-11-06, the
-maintainer: a switch's row was lower than a stepper's); the setting's name at the start, a switch at the far end (the
+grid (div.set), each row as tall as its content (2026-12-06: as tall as the tallest, from 2026-11-06, when a switch's row
+was lower than a stepper's, until every row had a grey line; Sleep screen's three lines then left a gap over Sleep after); the setting's name at the start, a switch at the far end (the
 right in English, the left in Farsi: the page's direction is the interface's), a stepper's minus, value and plus before it. Under them Updates, its own row
 (2026-11-20, the maintainer: not a button on the version line, not in the menu): the version running as its grey second
-line, Check at the row's end. Every setting has such a grey line, saying what it does (2026-11-22). Sleep after first, then Sleep screen, then the switches together (2026-11-11, the maintainer: a
+line, Check at the row's end. Every setting has such a grey line, saying what it does (2026-11-22), the cleaning's on its heading (2026-12-06). The cleaning is a group in a grid of its own, its rows as tall as their content: a heading with its grey line, then a
+stepper for light mode and one for dark, their names indented (2026-12-06). Sleep after first, then Sleep screen, then the switches together (2026-11-11, the maintainer: a
 stepper between switches split them). */ -}}
 {{template "head" ""}}<style>
+/* the cleaning's value is a phrase ("Every 5 pages"): the values' column wide enough for it, the same in every grid so
+the steppers line up */
+div.set { grid-template-columns: 1fr 2.4em 8.5em 2.4em; grid-auto-rows: auto; }
+/* no room over the first row but the panel's margin, as at its sides (2026-12-06, the maintainer: a gap over Sleep after) */
+body > div.set:first-child { margin-top: 0; }
+/* Sleep screen's name over the minus's column too (its choice needs less room than a stepper), so its grey lines keep to
+one each on the Kindle's narrower screen (2026-12-06, the maintainer: "at random" wrapped) */
+div.set > .name.wide { grid-column: 1 / 3; }
+div.set > .name.wide + .sw { grid-column: 3 / 5; }
+div.set > .v { white-space: nowrap; padding: 0 0.4em; }
+/* the cleaning: a grid of its own between the others, its rows as tall as their content so the two steppers stay under
+their heading (across the row), their names indented */
+div.set.clean { grid-auto-rows: auto; row-gap: 0.3em; }
+div.set.clean > .name.head { grid-column: 1 / 5; }
+div.set.clean > .name:not(.head) { padding-inline-start: 1em; }
 /* Updates: its own row after the others (in a grid of its own), the version running as its second line */
 </style></head><body>
 <div class="set">{{template "stepper" step (t "sleep-after") "sleep" .Sleep (t "sleep-after-about")}}
 {{- /* what the sleep screen shows (2026-12-02): Custom, the sleep folder's screens, or the book's Cover; a grey line per choice */}}
-<span class="name">{{t "sleep-screen"}}<span class="sub">{{t "sleep-custom-about"}}</span><span class="sub">{{t "sleep-cover-about"}}</span></span><span class="sw">{{template "segments" list (pick "sleep-custom" (t "sleep-custom") (not .SleepCover)) (pick "sleep-cover" (t "sleep-cover") .SleepCover)}}</span>
-{{if .HasButtons}}{{template "switch" pick "buttons-reverse" (t "reverse-buttons") .ReverseButtons (t "reverse-buttons-about")}}{{end}}</div>
+<span class="name wide">{{t "sleep-screen"}}<span class="sub">{{t "sleep-custom-about"}}</span><span class="sub">{{t "sleep-cover-about"}}</span></span><span class="sw">{{template "segments" list (pick "sleep-custom" (t "sleep-custom") (not .SleepCover)) (pick "sleep-cover" (t "sleep-cover") .SleepCover)}}</span>
+{{- /* the screen cleaned on its own every so many page turns, light mode and dark apart (2026-12-06, from the Light panel:
+crowded): one heading across the row with its grey line, then a stepper for each mode, named by it alone (the maintainer:
+"Clean screen" twice repeated itself) */}}
+</div><div class="set clean"><span class="name head">{{t "clean-auto"}}<span class="sub">{{t "clean-auto-about"}}</span></span>
+{{template "stepper" step (t "in-light-mode") "clean-light" .CleanLight}}{{template "stepper" step (t "in-dark-mode") "clean-dark" .CleanDark}}</div>
+{{if .HasButtons}}<div class="set">{{template "switch" pick "buttons-reverse" (t "reverse-buttons") .ReverseButtons (t "reverse-buttons-about")}}</div>{{end}}
 {{with .Version}}<div class="set upd" id="panel-end"><span class="name">{{t "updates"}}<span class="sub">{{t "version"}} <span dir="ltr">{{.}}</span></span></span><span class="sw">{{template "button" (btn "update-check" (t "check"))}}</span></div>{{end}}</body></html>

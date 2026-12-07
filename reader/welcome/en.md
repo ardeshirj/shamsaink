@@ -35,7 +35,7 @@ If your device has page buttons, the lower one goes forward, whichever way you h
 
 Tap the top of the page to bring up the controls. Tap the page again to put them away.
 
-**The bar, at the top,** belongs to the device. From the left: the book's title, the time, the light, the battery, and **×**, which closes the book and takes you back to your library.
+**The bar, at the top,** belongs to the device: the time at the start, the book's title in the middle, then the light, the battery, and **×**, which closes the book and takes you back to your library.
 
 ![](topbar-book-en.png)
 
@@ -76,7 +76,7 @@ In the bar, tap the sun to set the light and, where your device has it, its warm
 
 ![](light-panel-en.png)
 
-**Dark mode** shows white text on black. **Clean screen** clears the grey shadows that e-ink leaves behind over time, and under it you can have the screen cleaned on its own every few pages, in light and in dark mode.
+**Dark mode** shows white text on black. **Clean screen** clears the grey shadows that e-ink leaves behind over time. To have the screen cleaned on its own every few pages, in light and in dark mode, go to **Settings** in the library's menu.
 
 Press the power button to put the device to sleep. If it is left untouched, it sleeps by itself after the time set in **Settings → Sleep after**.
 

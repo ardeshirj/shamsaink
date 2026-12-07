@@ -1,5 +1,6 @@
-{{/* The top bar (topbar.go): the same at the top of the library and over a book. Three columns: the button at the start and
-the title; the time in the middle of the screen, away from the icons; at the end the light, the battery and the
+{{/* The top bar (topbar.go): the same at the top of the library and over a book. Three columns: in the library the
+button at the start and its choice, the time in the middle of the screen, away from the icons; in a book the time at the
+start and the book's title in the middle (2026-12-06, the maintainer: a Farsi title in the top left corner looked off); at the end the light, the battery and the
 library's menu, or in a book Close (×), its way back to the library, in the same place (2026-12-06: the end the same on
 both screens; the headphones went to the dock's Listen). In right to left it mirrors on its own.
 In the library the title is a choice instead, Library or Catalogues (Shelf): two segments, an icon each.
@@ -15,10 +16,16 @@ div.topbar .shelf { flex: none; }
 /* each icon in the middle of its half, as the bar's icon buttons are in theirs */
 div.topbar .shelf .g > span { display: flex; align-items: center; justify-content: center; height: 1.9em; padding: 0 0.65em; }
 div.topbar .shelf .g span.si { display: flex; padding: 0; border: 0; }
-/* planned (Centred): the title in a middle column as wide as the screen's middle, the outer columns as wide as each other
-   so it is centred on the screen; a long title cut by DrawTopBar as at the start */
-div.topbar.centred { grid-template-columns: minmax(0, 1fr) 46% minmax(0, 1fr); }
-div.topbar.centred .title { width: 100%; text-align: center; }
+/* a book's (Close): the title centred in the room between the clock and the light, the same gap on both sides
+   (2026-12-06, the maintainer: a long title sat by the light, far from the clock); one short enough (Even, DrawTopBar)
+   centred on the screen, the outer columns as wide as each other; longer, on two lines, then cut by DrawTopBar */
+div.topbar.centred { grid-template-columns: max-content minmax(0, 1fr) max-content; }
+div.topbar.centred.even { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+div.topbar.centred .title { width: auto; min-width: 0; text-align: center; }
+/* a title too long for one line (Two): two lines, smaller, as tall together as the bar's buttons, so the bar keeps its
+   height and the icons their places; longer still, cut after the second line */
+div.topbar.centred .title.two { white-space: normal; font-size: 0.8em; line-height: 1.15; }
+div.topbar.centred .title.two > span { display: block; }
 div.topbar .end { display: flex; align-items: center; justify-content: flex-end; gap: 0.55em; }
 /* the status (the time, the battery) a little smaller than the buttons; the time larger in Farsi, whose digits in
    Parastoo are small for their size (the battery the same size in both) */
@@ -31,8 +38,8 @@ div.topbar .end > span:not(.tb), div.topbar .time { font-size: 0.94em; }
 .batt.on { background: var(--ink); border-radius: var(--radius); }
 .batt.on .i { color: var(--paper); }
 </style></head><body>
-{{if .Centred}}<div class="topbar centred"><div class="lead"><span class="time">{{.Time}}</span></div>
-<div class="title" id="{{id "topbar-title"}}"><span id="{{id "topbar-title-text"}}" dir="auto"{{textlang .Title}}>{{.Title}}</span></div><span class="end">
+{{if .Close}}<div class="topbar centred{{if .Even}} even{{end}}"><div class="lead"><span class="time">{{.Time}}</span></div>
+<div class="title{{if .Two}} two{{end}}" id="{{id "topbar-title"}}"><span id="{{id "topbar-title-text"}}" dir="auto"{{textlang .Title}}>{{.Title}}</span></div><span class="end">
 {{- else}}<div class="topbar"><div class="lead">{{if .Start}}{{template "iconbutton" ibtn "topbar-start" .Start false}}{{end}}{{if .Shelves}}<div class="shelf">{{template "segments" reg .Shelves}}</div>{{else}}<div class="title" id="{{id "topbar-title"}}"><span id="{{id "topbar-title-text"}}" dir="auto"{{textlang .Title}}>{{.Title}}</span></div>{{end}}</div>
 <span class="time">{{.Time}}</span><span class="end">{{end}}
 {{template "iconbutton" ibtn "topbar-light" "sun" .LightOn -}}

@@ -363,12 +363,16 @@ var designRenders = map[string][]renderCase{
 		return pr(DrawTopBar(TopBar{Title: chapter(), Time: "20:48", Close: true, Battery: 45, Charging: true}, f, w))
 	}}, {"battery-open", enFa, func(f *blitz.Fonts, w, h int) rendered {
 		return pr(DrawTopBar(TopBar{Title: chapter(), Time: "20:48", Close: true, Battery: 82, BatteryOn: true}, f, w))
-	}}, {"centred-english-book", enFa, func(f *blitz.Fonts, w, h int) rendered { // planned: the title in the middle, an English book's
-		return pr(DrawTopBar(TopBar{Title: "Chapter one", Time: "20:48", Close: true, Battery: 82, Centred: true}, f, w))
-	}}, {"centred-farsi-book", enFa, func(f *blitz.Fonts, w, h int) rendered { // planned: the same over a Farsi book
-		return pr(DrawTopBar(TopBar{Title: "فصل یکم", Time: "20:48", Close: true, Battery: 82, Centred: true}, f, w))
-	}}, {"centred-long", enFa, func(f *blitz.Fonts, w, h int) rendered { // planned: a long Farsi title, cut with "…" before the icons
-		return pr(DrawTopBar(TopBar{Title: "بخش یکم: مرده‌خورها و باران از صبح تا شب در کوچهٔ خالی", Time: "20:48", Close: true, Battery: 82, Centred: true}, f, w))
+	}}, {"english-book", enFa, func(f *blitz.Fonts, w, h int) rendered { // the title in the middle, an English book's
+		return pr(DrawTopBar(TopBar{Title: "Chapter one", Time: "20:48", Close: true, Battery: 82}, f, w))
+	}}, {"farsi-book", enFa, func(f *blitz.Fonts, w, h int) rendered { // the same over a Farsi book
+		return pr(DrawTopBar(TopBar{Title: "فصل یکم", Time: "20:48", Close: true, Battery: 82}, f, w))
+	}}, {"long-title", enFa, func(f *blitz.Fonts, w, h int) rendered { // a long Farsi title: on two lines, smaller
+		return pr(DrawTopBar(TopBar{Title: "بخش یکم: مرده‌خورها و باران از صبح", Time: "20:48", Close: true, Battery: 82}, f, w))
+	}}, {"longer-title", enFa, func(f *blitz.Fonts, w, h int) rendered { // longer still: two lines, cut with "…" at the second's end
+		return pr(DrawTopBar(TopBar{Title: "بخش یکم: مرده‌خورها و باران از صبح تا شب در کوچهٔ خالی، و آنچه پس از آن در شهر کهنه گذشت", Time: "20:48", Close: true, Battery: 82}, f, w))
+	}}, {"long-english-title", enFa, func(f *blitz.Fonts, w, h int) rendered { // a long English title on two lines
+		return pr(DrawTopBar(TopBar{Title: "The Remarkably Long and Winding Account", Time: "20:48", Close: true, Battery: 82}, f, w))
 	}}},
 	"dock": {{"narrated", enFa, func(f *blitz.Fonts, w, h int) rendered {
 		return overTabs("progress", true, f, w, h, func(h int) *Panel {
@@ -390,9 +394,9 @@ var designRenders = map[string][]renderCase{
 		})
 	}}},
 	"light": {{"panel", enFa, func(f *blitz.Fonts, w, h int) rendered {
-		return pr(DrawLight(Light{Level: 40, Warmth: 7, WarmMax: 10, CleanDark: 5}, barHeight(f, w), f, w))
+		return pr(DrawLight(Light{Level: 40, Warmth: 7, WarmMax: 10}, barHeight(f, w), f, w))
 	}}, {"dark", en, func(f *blitz.Fonts, w, h int) rendered {
-		return pr(DrawLight(Light{Level: 40, Warmth: 7, WarmMax: 10, Dark: true, CleanDark: 5}, barHeight(f, w), f, w))
+		return pr(DrawLight(Light{Level: 40, Warmth: 7, WarmMax: 10, Dark: true}, barHeight(f, w), f, w))
 	}}},
 	"sound": {{"panel", enFa, func(f *blitz.Fonts, w, h int) rendered {
 		return overTabs("listen", true, f, w, h, func(h int) *Panel { return DrawSound(Sound{Connected: true, Volume: 70}, f, w, h) })
@@ -499,14 +503,14 @@ var designRenders = map[string][]renderCase{
 		}}},
 	// the interface's language (2026-12-06, in place of Follow book language), in English and in Farsi
 	"library-settings": {{"plain", enFa, func(f *blitz.Fonts, w, h int) rendered {
-		return pr(DrawLibrarySettings(LibrarySettings{SleepMin: 10, HasButtons: renderHas("buttons"), Version: "v0.0.1"}, barHeight(f, w), f, w))
+		return pr(DrawLibrarySettings(LibrarySettings{SleepMin: 10, CleanDark: 5, HasButtons: renderHas("buttons"), Version: "v0.0.1"}, barHeight(f, w), f, w))
 	}},
 		{"buttons", en, func(f *blitz.Fonts, w, h int) rendered { // the page buttons reversed, the longest sleep
-			return pr(DrawLibrarySettings(LibrarySettings{SleepMin: 60, HasButtons: renderHas("buttons"), ReverseButtons: true, Version: "v0.0.1"}, barHeight(f, w), f, w))
+			return pr(DrawLibrarySettings(LibrarySettings{SleepMin: 60, CleanLight: 10, CleanDark: 3, HasButtons: renderHas("buttons"), ReverseButtons: true, Version: "v0.0.1"}, barHeight(f, w), f, w))
 		}},
 		// the sleep screen on Cover (the others: Custom)
 		{"sleep-cover", en, func(f *blitz.Fonts, w, h int) rendered {
-			return pr(DrawLibrarySettings(LibrarySettings{SleepMin: 10, HasButtons: renderHas("buttons"), Version: "v0.0.1", SleepCover: true}, barHeight(f, w), f, w))
+			return pr(DrawLibrarySettings(LibrarySettings{SleepMin: 10, CleanDark: 5, HasButtons: renderHas("buttons"), Version: "v0.0.1", SleepCover: true}, barHeight(f, w), f, w))
 		}}},
 	"library-developer": {{"on", enFa, func(f *blitz.Fonts, w, h int) rendered { // an address from the documentation range
 		return pr(DrawDeveloper(Developer{WiFiOn: true, WiFi: "on: 192.0.2.10", SSH: "SSH on: 192.0.2.10, port 2222"}, barHeight(f, w), f, w))

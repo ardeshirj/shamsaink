@@ -8,16 +8,15 @@ import (
 	"shamsainkreader/ui"
 )
 
-// The Light panel (ui.DrawLight), opened by the bar's sun in the library and in a book: the screen cleaned now, how
-// many page turns between cleanings in light mode and dark (2026-12-06, from Reading settings), the light's level by 5,
+// The Light panel (ui.DrawLight), opened by the bar's sun in the library and in a book: the screen cleaned now, the light's level by 5,
 // its warmth by 1, or either where its track is tapped or its knob dragged to (where the finger is lifted: one refresh); kept in the settings (light, warmth) and set again when the reader
 // starts (main), so the reader's light is kept from one start to the next.
 
 // drawLight draws the Light panel under the bar (under px from the top), with the light and the settings as they are.
 func (rd *reader) drawLight(set *settings, under int) *ui.Panel {
 	level, warmth, _ := rd.dev.Light()
-	return ui.DrawLight(ui.Light{Level: level, Warmth: warmth, WarmMax: device.WarmthMax, Dark: rd.dev.Screen.Inverted(),
-		CleanLight: set.CleanLight, CleanDark: set.CleanDark}, under, rd.fonts, rd.dev.Screen.W)
+	return ui.DrawLight(ui.Light{Level: level, Warmth: warmth, WarmMax: device.WarmthMax, Dark: rd.dev.Screen.Inverted()},
+		under, rd.fonts, rd.dev.Screen.W)
 }
 
 // lightTap applies a tap on the Light panel p, on its button id at x: changed says the light changed (the panel to
@@ -25,11 +24,6 @@ func (rd *reader) drawLight(set *settings, under int) *ui.Panel {
 func (rd *reader) lightTap(set *settings, p *ui.Panel, id string, x int) (changed, clean bool) {
 	if id == "clean" {
 		return false, true
-	}
-	if set.stepClean(id) { // a stepper: the page turns between cleanings in that mode
-		set.save(rd.dir)
-		fmt.Printf("%s: clean every %d pages in light mode, %d in dark\n", id, set.CleanLight, set.CleanDark)
-		return true, false
 	}
 	if id == "dark" { // dark mode: every grey inverted from now on; the whole screen is drawn again with a flash
 		dark := !rd.dev.Screen.Inverted()

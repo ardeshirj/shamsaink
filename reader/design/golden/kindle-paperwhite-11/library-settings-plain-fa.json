@@ -1,10 +1,14 @@
 {
  "placement": "screen",
  "boxes": {
-  "sleep-cover": [43, 423, 131, 497],
-  "sleep-custom": [130, 423, 259, 497],
-  "sleep-dec": [387, 260, 461, 332],
-  "sleep-inc": [50, 260, 126, 332],
-  "update-check": [40, 568, 189, 641]
+  "clean-dark-dec": [487, 688, 561, 760],
+  "clean-dark-inc": [50, 688, 126, 760],
+  "clean-light-dec": [487, 604, 561, 676],
+  "clean-light-inc": [50, 604, 126, 676],
+  "sleep-cover": [43, 360, 131, 434],
+  "sleep-custom": [130, 360, 259, 434],
+  "sleep-dec": [487, 216, 561, 289],
+  "sleep-inc": [50, 216, 126, 289],
+  "update-check": [40, 798, 189, 871]
  }
 }
