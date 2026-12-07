@@ -34,7 +34,7 @@ expect selection: the screen cleaned after the drag   # a flash: A2's underline 
 expect highlight menu: a highlight
 expect brackets:
 snap longer
-drag-bracket end by 0 1100 rest 1000 # below the text, at the screen's edge, rested: the next page, the highlight run on
+drag-bracket end by 0 1100 rest 1000 # below the text, at the screen's edge, rested: the next page, the highlight run on to its first sentence's end
 expect bracket held: the end of highlight 1
 expect selection: turned to document 3 page 1
 expect highlight 1 changed
