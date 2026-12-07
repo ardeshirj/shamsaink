@@ -243,8 +243,23 @@ keyboard first ("Now").
 - Listen without read-along, like an audiobook (2026-11-09): no underline or page turns, the screen asleep, the
   place kept by the voice
 - A dictionary on a word held (2026-11-06), Farsi and English, the word panel's meaning: StarDict dictionaries, as
-  KOReader reads them, dropped in a folder by the reader (no licence of ours to find); an English one (WordNet's
-  licence is permissive) and a gloss of old Farsi words perhaps offered on FarsiEPUB's page
+  KOReader reads them, dropped in a folder by the reader. **Decided 2026-12-07 (the maintainer):**
+  - Same language first: fa→fa and en→en, the dictionary picked by the word's declared language (its element's
+    `lang`, else the book's), never guessed from its letters; fa↔en an extra. A Meaning entry in the highlight menu
+    when one word is chosen, until the word panel replaces that menu.
+  - One format for all: StarDict (`.ifo`, `.idx`, `.dict.dz`, `.syn`), read by our own Go code unless an existing
+    package fits; each dictionary's language declared by its folder (`fa-fa/`, `en-en/`, `fa-en/`), the `.ifo` having
+    no field for it. Farsi words normalised before the lookup (ZWNJ, Persian ی and ک, endings such as ‌ها ‌ی ‌ام); English
+    through WordNet's own endings rules.
+  - **Free sources only, for now:** WordNet (en→en) and Wiktionary (fa→fa from the Persian Wiktionary, fa→en from
+    the English one; CC BY-SA, credited, our StarDict files under the same licence), converted with existing tools
+    (PyGlossary, run, not shipped). Dehkhoda, Moein, Amid and the sites' digital copies (Vajehyab, Abadis) are not
+    openly licensed: credit is no permission. Not shipped, offered or linked unless their owners agree in writing
+    (the Dehkhoda Dictionary Institute first; the maintainer's to ask). A file a reader puts in the folder themselves
+    is theirs.
+  - A gloss of old Farsi words written for FarsiEPUB's books, ours, perhaps later on FarsiEPUB's page.
+  - First, measured: the files' sizes, a lookup's time on the Kobo, and how many words of FarsiEPUB's books Wiktionary
+    finds after normalising (its coverage of old words is thin).
 - Tested on more than ours: Farsi and English, a picture-heavy book and a scan; a scenario for each feature
 - A month of daily use without a crash or a wrong page, memory flat over days
 - More devices: another Kobo model or firmware, read-along on the Kindle; each a tested line in the notes
