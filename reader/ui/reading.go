@@ -39,7 +39,12 @@ func DrawText(x Text, fonts *blitz.Fonts, w, h int) *Panel {
 	if x.LineHeight > 0 {
 		lines, linesName = x.LineHeight, word("line-spacing")
 	}
-	html, ids := render("text.html", textData{Tab: x.Tab,
+	// opened for the first time, the Text view, its segment chosen (2026-12-06, the maintainer: neither was)
+	tab := x.Tab
+	if tab != "page" {
+		tab = "text"
+	}
+	html, ids := render("text.html", textData{Tab: tab,
 		Size: word("px", decimal(fmt.Sprintf("%g", x.FontSize))), LinesName: linesName, Lines: word("times", decimal(spacing(lines))),
 		Margin: word("px", num(x.Margin)), Dir: x.Dir,
 	})

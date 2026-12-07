@@ -190,3 +190,14 @@ func TestHighlightMenu(t *testing.T) {
 		}
 	}
 }
+
+// The Text tab opened for the first time (no view chosen yet) shows the Text view with its segment chosen, the same
+// pixels as when Text was tapped (2026-12-06: neither segment was filled).
+func TestTextFirstOpened(t *testing.T) {
+	const w, h = 1236, 1648
+	first := DrawText(Text{FontSize: 50, Lines: 1.16, Margin: 60}, nil, w, h)
+	text := DrawText(Text{Tab: "text", FontSize: 50, Lines: 1.16, Margin: 60}, nil, w, h)
+	if string(first.img.Pix) != string(text.img.Pix) {
+		t.Error("the Text tab first opened is not drawn as its Text view chosen")
+	}
+}
