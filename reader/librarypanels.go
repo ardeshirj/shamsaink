@@ -33,7 +33,7 @@ func (s *libraryScreen) open(menu bool) {
 // openLang shows the Settings panel in the menu's place.
 func (s *libraryScreen) openLang() {
 	old := s.panel.Rect()
-	s.panel = ui.DrawLibrarySettings(settingsView(s.set, s.rd.dev), s.v.TopBarHeight(), s.rd.fonts, s.scr.W)
+	s.panel = ui.DrawLibrarySettings(settingsView(s.set, s.rd), s.v.TopBarHeight(), s.rd.fonts, s.scr.W)
 	s.showOver(s.down(old), device.WfREAGL)
 }
 
@@ -135,6 +135,10 @@ func (s *libraryScreen) tapPanel(e device.Event, id string) (path string, done b
 func (s *libraryScreen) tapOpen(e device.Event, id string) (path string, done, ok bool) {
 	rd, scr, set := s.rd, s.scr, s.set
 	switch {
+	case s.kind == "dictionaries": // a screen of its own: a tap on nothing of it does nothing
+		s.dictTap(id)
+	case s.kind == "settings" && id == "dictionaries-open":
+		s.openDicts()
 	case s.kind == "catalogue" && (id == "catalogue-book-get" || id == "catalogue-book-get-narrated" || id == "catalogue-book-read"):
 		if p := s.catBookAct(id == "catalogue-book-get-narrated"); p != "" {
 			return p, true, true
@@ -169,7 +173,7 @@ func (s *libraryScreen) tapOpen(e device.Event, id string) (path string, done, o
 		set.ReverseButtons = !set.ReverseButtons
 		set.save(rd.dir)
 		rd.dev.SetReverseButtons(set.ReverseButtons)
-		s.panel = ui.DrawLibrarySettings(settingsView(set, rd.dev), s.v.TopBarHeight(), rd.fonts, scr.W)
+		s.panel = ui.DrawLibrarySettings(settingsView(set, rd), s.v.TopBarHeight(), rd.fonts, scr.W)
 		s.showOver(s.down(image.Rectangle{}), device.WfREAGL) // the panel's rows only
 	case s.kind == "settings" && (id == "sleep-custom" || id == "sleep-cover"):
 		set.SleepCover = id == "sleep-cover"
@@ -178,18 +182,18 @@ func (s *libraryScreen) tapOpen(e device.Event, id string) (path string, done, o
 		if last := lastRead(s.all); last != nil { // the last book read's cover, made now (a book opened makes its own)
 			rd.makeSleepCover(filepath.Join(rd.dir, last.Path), sleepOf(set, last.Book))
 		}
-		s.panel = ui.DrawLibrarySettings(settingsView(set, rd.dev), s.v.TopBarHeight(), rd.fonts, scr.W)
+		s.panel = ui.DrawLibrarySettings(settingsView(set, rd), s.v.TopBarHeight(), rd.fonts, scr.W)
 		s.showOver(s.down(image.Rectangle{}), device.WfREAGL) // the panel's row only
 	case s.kind == "settings" && set.stepClean(id): // the page turns between cleanings, in light mode or dark
 		set.save(rd.dir)
 		fmt.Printf("%s: clean every %d pages in light mode, %d in dark\n", id, set.CleanLight, set.CleanDark)
-		s.panel = ui.DrawLibrarySettings(settingsView(set, rd.dev), s.v.TopBarHeight(), rd.fonts, scr.W)
+		s.panel = ui.DrawLibrarySettings(settingsView(set, rd), s.v.TopBarHeight(), rd.fonts, scr.W)
 		s.showOver(s.down(image.Rectangle{}), device.WfREAGL) // the panel's row only
 	case s.kind == "settings" && (id == "sleep-dec" || id == "sleep-inc"):
 		set.SleepMin = nextSleep(set.SleepMin, id == "sleep-inc")
 		set.save(rd.dir)
 		rd.dev.SetSleepAfter(time.Duration(set.SleepMin) * time.Minute)
-		s.panel = ui.DrawLibrarySettings(settingsView(set, rd.dev), s.v.TopBarHeight(), rd.fonts, scr.W)
+		s.panel = ui.DrawLibrarySettings(settingsView(set, rd), s.v.TopBarHeight(), rd.fonts, scr.W)
 		s.showOver(s.down(image.Rectangle{}), device.WfREAGL) // the panel's row only
 	case s.kind == "developer" && id == "dev-wifi":
 		s.wifiSwitch()
@@ -229,7 +233,7 @@ func (s *libraryScreen) closeAll() {
 	if s.kind == "details" || s.kind == "remove" || s.kind == "catalogue" { // by its row: only its own box
 		r = s.panel.Rect()
 	}
-	s.panel, s.held, s.dialog = nil, -1, ""
+	s.panel, s.held, s.dialog, s.back = nil, -1, "", nil
 	s.setKind("")
 	s.setHead()
 	s.showOver(r, device.WfREAGL)

@@ -5,10 +5,11 @@
   "clean-dark-inc": [1110, 688, 1186, 760],
   "clean-light-dec": [675, 604, 749, 676],
   "clean-light-inc": [1110, 604, 1186, 676],
+  "dictionaries-open": [997, 818, 1196, 890],
   "sleep-cover": [1063, 360, 1193, 434],
   "sleep-custom": [900, 360, 1064, 434],
   "sleep-dec": [675, 216, 749, 289],
   "sleep-inc": [1110, 216, 1186, 289],
-  "update-check": [1031, 798, 1196, 871]
+  "update-check": [1031, 962, 1196, 1035]
  }
 }

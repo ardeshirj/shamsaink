@@ -80,6 +80,7 @@ type libraryScreen struct {
 	kind     string      // what is open over the list (setKind): a panel under the bar, or a book's dialog; "" none
 	dialog   string      // a dialog over it, or over the list (showDialog): "wifi-ask", an update's, "notice", "dev-notice"
 	upd      *updater    // an update asked for from Settings (updates.go)
+	back     *ui.Panel   // a screen of its own a dialog is over (the Dictionaries screen), drawn under it
 	sp       sliderPanel // the Light or Sound panel's state (panelsliders.go)
 	asking   *netWait    // Wi-Fi's question open: what asked for it (librarywifi.go)
 	netWaits []*netWait  // waiting for Wi-Fi: each served when the connection ends
@@ -131,6 +132,7 @@ func (rd *reader) choose(t time.Time, splash *ui.Opening) (string, error) {
 	}
 	s.events = events
 	beats := rd.dev.Beats()
+	dictsOut := rd.dictionaries().out // a dictionary's download, going on from an earlier visit too
 	if undone != "" {
 		fmt.Printf("update: %s was undone by the launcher\n", undone)
 		s.showUpdate(ui.DrawNotice("update-undone", "arrow-counter-clockwise", rd.fonts, s.scr.W, version), "notice")
@@ -151,6 +153,9 @@ func (rd *reader) choose(t time.Time, splash *ui.Opening) (string, error) {
 			continue
 		case m := <-s.cat.out:
 			s.catMessage(m)
+			continue
+		case m := <-dictsOut:
+			s.dictMessage(m)
 			continue
 		case m := <-s.upd.out:
 			if err := s.updMessage(m); err != nil {
@@ -366,6 +371,9 @@ func (s *libraryScreen) headChanged() {
 	}
 	tb.Time, tb.Battery, tb.Charging, tb.Full = now.Time, now.Battery, now.Charging, now.Full
 	s.setHead()
+	if s.kind == "dictionaries" && s.dialog == "" { // its own bar's time and battery
+		s.panel = s.dictPanel()
+	}
 	s.showOver(image.Rect(0, 0, s.scr.W, s.v.TopBarHeight()), device.WfREAGL)
 }
 
@@ -395,6 +403,9 @@ func (s *libraryScreen) coverMade(h string) {
 // showOver draws the list, the panel over it when one is open, and refreshes r of the screen with waveform wf.
 func (s *libraryScreen) showOver(r image.Rectangle, wf uint32) {
 	s.v.Draw(s.rd.over)
+	if s.back != nil {
+		s.back.Over(s.rd.over)
+	}
 	if s.panel != nil {
 		s.panel.Over(s.rd.over)
 	}
@@ -431,6 +442,9 @@ func (s *libraryScreen) showDialog(p *ui.Panel, label string) {
 		old = s.panel.Rect()
 	}
 	p.SetY((s.scr.H - p.Rect().Dy()) / 2)
+	if s.kind == "dictionaries" && s.dialog == "" { // the screen stays under the dialog
+		s.back = s.panel
+	}
 	fmt.Printf("library: %s at %d,%d\n", label, p.Rect().Min.X, p.Rect().Min.Y)
 	s.panel = p
 	s.showOver(image.Rect(0, 0, s.scr.W, s.scr.H).Intersect(old.Union(p.Rect())), device.WfREAGL)

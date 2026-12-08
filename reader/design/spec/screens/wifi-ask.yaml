@@ -10,4 +10,4 @@ controls:
   - {id: wifi-on, component: button, action: act, does: "turns Wi-Fi on as the device's own interface does, connects to a saved network, then turns it off again once done", emits: "wi-fi check: turn on", walk: "never: turns the device's Wi-Fi on"}
   - {id: wifi-cancel, component: button, action: act, does: "closes the question; Wi-Fi stays off", emits: "wi-fi check: cancelled"}
 dismiss: tap-outside
-words: [wifi-off-check, wifi-off-update, wifi-off-catalogue, turn-on, cancel]
+words: [wifi-off-check, wifi-off-update, wifi-off-catalogue, wifi-off-dictionaries, turn-on, cancel]

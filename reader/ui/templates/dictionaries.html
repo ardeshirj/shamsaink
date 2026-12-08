@@ -1,0 +1,21 @@
+{{/* The Dictionaries screen (dictionaries.go, DrawDictionaries; 2026-12-07), opened from Settings' Dictionaries
+row, under the bar (its title Dictionaries in the middle, × at the end, as a book's): SoheilDict's dictionaries, a row
+each as a setting's: its language as the name, a grey line with where its meanings come from, its licence and its size,
+and at the row's end what can be done: Download, how much has come while it downloads (as a catalogue's book), or
+Remove once here. Only those a book's language can use now (same-language: English, Farsi). SoheilDict out of reach: the
+ones here still listed, a line saying so with Try again. Loading… while the list is read (none read before). At the foot where they come from. */ -}}
+{{template "head" ""}}<style>
+div.set { grid-template-columns: 1fr auto; grid-auto-rows: auto; row-gap: 0.9em; margin-top: 0.2em; }
+div.set > .sw { grid-column: 2; }
+div.set > .sw .pc { padding: var(--pad); border: var(--line) solid transparent; }
+p.ld { margin: 0.6em 0 0; color: #444; }
+.off { margin: 1.2em 0 0; }
+.off p { margin: 0 0 0.5em; }
+p.from { margin: 1.4em 0 0; font-size: 0.75em; color: #444; line-height: 1.3; }
+.end { margin: 0; line-height: 1; } /* a line after a button: the engine's page ends at its last line of text */
+</style></head><body>
+<div class="set">
+{{- range .Rows}}<span class="name">{{.Name}}<span class="sub" dir="auto">{{.About}}</span></span><span class="sw">{{if .Percent}}<span class="pc">{{.Percent}}</span>{{else}}{{template "button" (btn .ID .Label)}}{{end}}</span>{{end}}</div>
+{{- with .Loading}}<p class="ld">{{.}}</p>{{end}}
+{{- with .Unreachable}}<div class="off"><p>{{.}}</p>{{template "button" (btn "dictionaries-retry" (t "catalogue-retry"))}}</div>{{end}}
+{{with .From}}<p class="from">{{.}}</p>{{end}}<p class="end">&nbsp;</p></body></html>

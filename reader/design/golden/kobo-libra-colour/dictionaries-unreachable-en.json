@@ -1,0 +1,10 @@
+{
+ "placement": "screen",
+ "boxes": {
+  "dictionaries-retry": [40, 466, 279, 546],
+  "dictionary-remove-0": [1007, 227, 1224, 307],
+  "topbar-battery": [1022, 40, 1114, 128],
+  "topbar-close": [1136, 40, 1224, 128],
+  "topbar-light": [912, 40, 1001, 128]
+ }
+}

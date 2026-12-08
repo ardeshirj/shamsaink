@@ -33,6 +33,8 @@ func (s *libraryScreen) updateClose() {
 	switch s.kind {
 	case "settings":
 		s.openLang()
+	case "dictionaries": // the screen it was over
+		s.drawDicts()
 	case "":
 		r := s.panel.Rect()
 		s.panel = nil

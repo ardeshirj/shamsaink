@@ -181,7 +181,7 @@ func Install(pkg, dir, device, version, launcher string) error {
 			return err
 		}
 	}
-	for _, d := range []string{"books", "sleep"} {
+	for _, d := range []string{"books", "sleep", "dictionaries"} {
 		os.MkdirAll(filepath.Join(dir, d), 0o755)
 	}
 	if newLauncher != nil {

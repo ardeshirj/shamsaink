@@ -57,8 +57,10 @@ type session struct {
 	nar       *narrator  // the narration, while it plays
 	snd       *sink      // the player, opened by the first reading aloud and kept until the book is left
 
-	sel  *selection // words chosen or a highlight tapped: while a finger drags, then while the highlight's menu is open
-	from blitz.Word // the first word chosen on the page, or the word a highlight was tapped on: where Listen from here starts
+	sel     *selection  // words chosen or a highlight tapped: while a finger drags, then while the highlight's menu is open
+	meaning *ui.Meaning // one word chosen: what the dictionaries have for it (nil: none), while its menu or meaning is open
+	mp      *ui.List    // its whole meaning on a page of its own (the Card's More), while open
+	from    blitz.Word  // the first word chosen on the page, or the word a highlight was tapped on: where Listen from here starts
 
 	left bool // the book left
 
@@ -101,6 +103,7 @@ func (rd *reader) open(path string, t time.Time) (*session, error) {
 			return
 		}
 		s.r = r
+		rd.dicts.Warm(r.lang) // the book's dictionaries read in now, so the first word held does not wait
 		t1 := time.Now()
 		s.narrated = narrated(r.pub)
 		s.toc = contents(r.pub.Manifest.TableOfContents, r.spine)
@@ -175,6 +178,9 @@ func (s *session) close() {
 	if s.snd != nil {
 		s.snd.close()
 		s.snd = nil
+	}
+	if s.mp != nil {
+		s.mp.Close()
 	}
 	s.r.close()
 }
@@ -283,6 +289,8 @@ func (s *session) input(e device.Event) {
 			s.list = s.sp.draw(s.topBar.Rect().Dy())
 			s.refresh(old.Union(s.list.Rect()), wf)
 		}
+	case s.mp != nil:
+		s.inMeaningPage(e.Gesture)
 	case s.cv != nil:
 		s.inContents(e.Gesture)
 	case e.Hold != device.NotHeld && s.listening(): // the volume's knob held and moved
@@ -311,6 +319,8 @@ func (s *session) button(b int, held bool) {
 		return
 	}
 	switch {
+	case s.mp != nil: // the meaning's pages, as a tap at the page's side turns them
+		s.inMeaningPage(s.buttonTap(b))
 	case s.cv != nil: // the contents' pages, as a swipe turns them
 		dx := -100
 		if s.r.rtl == (b > 0) {

@@ -1,0 +1,28 @@
+{{/* A word's meaning (meaning.go, DrawMeaning), in the highlight menu's place when its Meaning is tapped (2026-12-07):
+a box as wide as the page's text, hung by the word as the menu is, as high as the article (at most half the screen).
+The word as the dictionary has it, then the article as the dictionary wrote it (SoheilDict's classes: pos, senses,
+example, source), in its own direction and language, under the dictionary's name (one a language, 2026-12-07: the
+segments for several went). A tap off it closes it. An article longer than the Card is cut after the last meaning that fits,
+and a button under it says how many more there are (meaning-more, 2026-12-07): it opens the whole article on a page of
+its own (Page, NewMeaningPage), under the book's bar with the word as its title, turned as a book's page is. */ -}}
+{{template "head" ""}}<style>
+div.meaning { border: var(--line) solid var(--ink); border-radius: var(--radius); padding: 0.3em 0.7em 0.4em; }
+div.meaning p.w { margin: 0 0 0.2em; font-weight: bold; font-size: 1.15em; }
+div.meaning p.dn { margin: 0.2em 0 0; font-size: 0.8em; color: #444; }
+.art p { margin: 0; }
+.art p.pos { font-size: 0.85em; color: #444; }
+/* each list item's number written in by meaning.go (numbered), any dictionary's numbered list: Blitz draws a persian
+   list marker as boxes and has no counter() (2026-12-07) */
+.art ol { margin: 0.1em 0 0.2em; padding: 0; list-style: none; }
+.art ol span.n { font-weight: bold; }
+.art span.example { color: #444; }
+.art p.source { font-size: 0.75em; color: #444; }
+div.meaning p.more { margin: 0.4em 0 0.1em; }
+/* the whole article on its own page: no box, the word in the bar above it */
+div.meaning.page { border: 0; padding: 0; }
+</style></head><body>
+<div class="meaning{{if .Page}} page{{end}}" id="meaning">
+{{- if not .Page}}<p class="w"><bdi dir="{{.WordDir}}" lang="{{.WordLang}}">{{.Word}}</bdi></p>{{end}}
+{{- with .Entry}}<p class="dn"><bdi dir="auto">{{.Dict}}</bdi></p><div class="art" dir="{{.Dir}}" lang="{{.Lang}}">{{.Article}}</div>{{end}}
+{{- if .More}}<p class="more">{{template "button" btn "meaning-more" .More}}</p>{{end}}
+</div></body></html>

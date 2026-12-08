@@ -20,10 +20,12 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	blitz "shamsainkengine"
 	"shamsainkreader/device"
+	"shamsainkreader/dict"
 	"shamsainkreader/library"
 	"shamsainkreader/ui"
 	"shamsainkreader/update"
@@ -48,10 +50,14 @@ type reader struct {
 	dev   *device.Device
 	fonts *blitz.Fonts
 	dir   string
-	pages drawnPages
-	over  *image.Gray
-	lib   bool // books are opened from the library: a slow one shows the loading screen, not the opening one
-	quit  bool // the device asked the reader to end (device.Event.Leave): the library not shown again
+	dicts *dict.Shelf // the dictionaries in dir's dictionaries/ (reader/dict), looked up by a word held
+	dl    *dictGetter // SoheilDict's list and the downloads under way (librarydicts.go), made at its first use
+	// how many dictionaries are downloading: the catalogues' side, left, keeps Wi-Fi on for them
+	dictsGetting atomic.Int32
+	pages        drawnPages
+	over         *image.Gray
+	lib          bool // books are opened from the library: a slow one shows the loading screen, not the opening one
+	quit         bool // the device asked the reader to end (device.Event.Leave): the library not shown again
 
 	splashUntil time.Time           // the opening screen shown at the start stays at least until then (ui.SplashFor)
 	splash      *ui.Opening         // the opening screen, made once (opening): the same for the whole run
@@ -103,6 +109,8 @@ func main() {
 	ui.Build = version
 	exe, _ := os.Executable()
 	rd := &reader{dir: env("SHAMSAINK_DIR", filepath.Dir(exe))}
+	rd.dicts = dict.Load(filepath.Join(rd.dir, "dictionaries"))
+	fmt.Printf("dictionaries: %d\n", rd.dicts.Len())
 	switch os.Getenv("SHAMSAINK_DEV") {
 	case "": // dev mode while dev/ is there
 		ui.DevMode = isDir(filepath.Join(rd.dir, "dev"))

@@ -276,6 +276,9 @@ type LibrarySettings struct {
 	// page turns between automatic cleanings of the screen, in light mode and in dark (0: never; 2026-12-06, from the
 	// Light panel, which had them from Reading settings that morning)
 	CleanLight, CleanDark int
+	// Dictionaries' row (2026-12-07): the languages of those here (codes: "en"), its grey line, and Manage
+	// (dictionaries-open), which opens the Dictionaries screen
+	Dictionaries []string
 }
 
 // DrawLibrarySettings draws the Settings panel, directly under the bar (under px from the top), in place of the menu it
@@ -286,11 +289,20 @@ type LibrarySettings struct {
 // (update-check) at the row's end.
 func DrawLibrarySettings(st LibrarySettings, under int, fonts *blitz.Fonts, w int) *Panel {
 	sleep := word("min", num(st.SleepMin))
+	dicts := word("dictionaries-none")
+	if len(st.Dictionaries) > 0 {
+		var names []string
+		for _, c := range st.Dictionaries {
+			names = append(names, langName(c))
+		}
+		dicts = word("dictionaries-here", strings.Join(names, ", "))
+	}
 	html, ids := render("library-settings.html", struct {
 		LibrarySettings
 		Sleep                 string
 		CleanLight, CleanDark string
-	}{st, sleep, cleanEvery(st.CleanLight), cleanEvery(st.CleanDark)})
+		Dicts                 string
+	}{st, sleep, cleanEvery(st.CleanLight), cleanEvery(st.CleanDark), dicts})
 	return drawPanel(html, ids, fonts, w, 1500).SetY(under) // at most (600 overflowed with the Sleep screen row, 900 with the cleaning's): cut to its last row
 }
 

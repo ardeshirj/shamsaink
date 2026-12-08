@@ -185,6 +185,7 @@ func (s *settings) stepClean(id string) bool {
 }
 
 // settingsView is what the settings panel shows for set on dev.
-func settingsView(set *settings, dev *device.Device) ui.LibrarySettings {
-	return ui.LibrarySettings{SleepMin: set.SleepMin, CleanLight: set.CleanLight, CleanDark: set.CleanDark, SleepCover: set.SleepCover, HasButtons: dev.HasButtons(), ReverseButtons: set.ReverseButtons, Version: version}
+func settingsView(set *settings, rd *reader) ui.LibrarySettings {
+	return ui.LibrarySettings{SleepMin: set.SleepMin, CleanLight: set.CleanLight, CleanDark: set.CleanDark, SleepCover: set.SleepCover, HasButtons: rd.dev.HasButtons(), ReverseButtons: set.ReverseButtons, Version: version,
+		Dictionaries: rd.dictLangs()}
 }

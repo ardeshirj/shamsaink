@@ -178,7 +178,7 @@ func TestHighlightMenu(t *testing.T) {
 		want           []string
 	}{{false, false, []string{"hl-make"}}, {false, true, []string{"hl-make", "hl-listen"}},
 		{true, false, []string{"hl-remove"}}, {true, true, []string{"hl-remove", "hl-listen"}}} {
-		m := DrawHighlightMenu(c.made, c.narrated, fonts, 1236)
+		m := DrawHighlightMenu(c.made, c.narrated, nil, fonts, 1236)
 		if len(m.buttons) != len(c.want) {
 			t.Errorf("%+v: buttons %v", c, m.buttons)
 		}

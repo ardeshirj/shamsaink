@@ -33,4 +33,7 @@ crowded): one heading across the row with its grey line, then a stepper for each
 </div><div class="set clean"><span class="name head">{{t "clean-auto"}}<span class="sub">{{t "clean-auto-about"}}</span></span>
 {{template "stepper" step (t "in-light-mode") "clean-light" .CleanLight}}{{template "stepper" step (t "in-dark-mode") "clean-dark" .CleanDark}}</div>
 {{if .HasButtons}}<div class="set">{{template "switch" pick "buttons-reverse" (t "reverse-buttons") .ReverseButtons (t "reverse-buttons-about")}}</div>{{end}}
+{{- /* Dictionaries (2026-12-07): its own row before Updates, the languages here as its grey line, Manage at
+its end, which opens the Dictionaries screen */}}
+{{with .Dicts}}<div class="set upd"><span class="name">{{t "dictionaries"}}<span class="sub">{{.}}</span></span><span class="sw">{{template "button" (btn "dictionaries-open" (t "manage"))}}</span></div>{{end}}
 {{with .Version}}<div class="set upd" id="panel-end"><span class="name">{{t "updates"}}<span class="sub">{{t "version"}} <span dir="ltr">{{.}}</span></span></span><span class="sw">{{template "button" (btn "update-check" (t "check"))}}</span></div>{{end}}</body></html>

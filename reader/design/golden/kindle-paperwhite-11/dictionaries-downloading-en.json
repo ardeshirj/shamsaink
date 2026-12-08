@@ -1,0 +1,9 @@
+{
+ "placement": "screen",
+ "boxes": {
+  "dictionary-get-1": [941, 378, 1196, 458],
+  "topbar-battery": [994, 40, 1086, 128],
+  "topbar-close": [1108, 40, 1196, 128],
+  "topbar-light": [884, 40, 973, 128]
+ }
+}

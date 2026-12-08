@@ -262,6 +262,15 @@ func (v *List) ButtonAt(x, y int) string {
 	return ""
 }
 
+// Screen is the list's page shown now, with its header and pager, as a panel the size of the screen, its buttons where
+// they are drawn: a screen of one page put over another as a panel (the Dictionaries screen over the library).
+func (v *List) Screen() *Panel {
+	img := image.NewGray(image.Rect(0, 0, v.w, v.h))
+	v.Draw(img)
+	bs := v.Boxes()
+	return &Panel{img: img, buttons: bs}
+}
+
 // Boxes are where every button of the list is on the screen as it is drawn now: the header's, the pager's, the rows
 // (e0, e1, ...) of the page shown, and the buttons tracked on it (Track).
 func (v *List) Boxes() map[string]image.Rectangle {

@@ -49,6 +49,10 @@ func (s *session) relayer() { s.lay.p = nil }
 func (s *session) compose(r image.Rectangle) *image.Gray {
 	over, page := s.rd.over, s.shown.img
 	r = r.Intersect(over.Rect)
+	if s.mp != nil {
+		s.mp.Draw(over)
+		return over
+	}
 	if s.cv != nil {
 		ui.InLanguage(s.dockLang(), func() { s.cv.Draw(over) }) // its pager in the book's language, as the tabs
 		if s.list != nil {

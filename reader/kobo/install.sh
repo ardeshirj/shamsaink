@@ -26,7 +26,7 @@ $R "rm -rf $NEW && mkdir -p $NEW"
 $R "cat > $NEW/package.tgz" < "$PKG"
 $R "set -e; cd $NEW && tar -xzf package.tgz && rm package.tgz
   S=$NEW/mnt/onboard/.adds/shamsaink
-  mkdir -p $DIR/fonts $DIR/books $DIR/sleep $DIR/licenses
+  mkdir -p $DIR/fonts $DIR/books $DIR/sleep $DIR/dictionaries $DIR/licenses
   (cd $DIR/fonts && for f in *; do [ -e \"\$S/fonts/\$f\" ] || rm -f \"\$f\"; done)
   (cd $DIR/licenses && for f in *; do [ -e \"\$S/licenses/\$f\" ] || rm -f \"\$f\"; done)
   if [ -f \$S/launcher/Kobo.tgz ]; then

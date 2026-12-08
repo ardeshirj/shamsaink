@@ -9,4 +9,4 @@ internal: [notice-box]
 controls:
   - {id: notice-close, component: button, action: act, does: closes the notice}
 dismiss: tap-outside
-words: [listen-not-here, listen-no-narration, wifi-not-here, wifi-no-network, wifi-no-address, update-none, update-not-here, update-unreachable, update-cut, update-unverified, update-undone, catalogue-download-failed, catalogue-not-epub, close]
+words: [listen-not-here, listen-no-narration, wifi-not-here, wifi-no-network, wifi-no-address, update-none, update-not-here, update-unreachable, update-cut, update-unverified, update-undone, catalogue-download-failed, catalogue-not-epub, dictionary-failed, dictionary-unverified, close]

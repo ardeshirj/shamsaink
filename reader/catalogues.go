@@ -404,7 +404,7 @@ func (rd *reader) catalogueDownload(c *catalogues, book manifest.Manifest, narra
 func (rd *reader) catalogueLeave(c *catalogues) {
 	c.mu.Lock()
 	c.onShelf = false
-	release := len(c.shares) == 0
+	release := len(c.shares) == 0 && rd.dictsGetting.Load() == 0 // a dictionary downloading keeps it on
 	c.mu.Unlock()
 	if release && rd.dev.ReleaseWiFi() {
 		fmt.Println("catalogue: left: Wi-Fi off again")

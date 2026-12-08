@@ -63,10 +63,23 @@ func spacing(v float32) string {
 // atBottom puts a panel drawn by drawPanel at the bottom of a screen h px high, its line moved to its top edge.
 // DrawHighlightMenu draws the menu by words chosen on the page (templates/highlight-menu.html): Highlight (hl-make),
 // or Remove highlight (hl-remove) when made is a highlight held; Listen from here (hl-listen) when the book is
-// narrated. Hang puts it by the words.
-func DrawHighlightMenu(made, narrated bool, fonts *blitz.Fonts, w int) *Panel {
-	html, ids := render("highlight-menu.html", struct{ Made, Narrated bool }{made, narrated})
-	return drawPanelIn(html, ids, "highlight-menu", fonts, w, 400) // at most: cut to the list
+// narrated; with word (one word chosen), the word and its first meaning at the top, and Meaning (hl-meaning), or, when
+// no meaning was found (WordSense.None), the word and a grey line saying why. Hang puts it by the words.
+func DrawHighlightMenu(made, narrated bool, word *WordSense, fonts *blitz.Fonts, w int) *Panel {
+	note := ""
+	if word != nil {
+		note = word.note()
+	}
+	html, ids := render("highlight-menu.html", struct {
+		Made, Narrated bool
+		Word           *WordSense
+		Note           string
+	}{made, narrated, word, note})
+	h := 400 // at most: cut to the list
+	if word != nil {
+		h = 900 // the word and its meaning (at most three lines, dict.FirstSense) over the entries
+	}
+	return drawPanelIn(html, ids, "highlight-menu", fonts, w, h)
 }
 
 // drawPanel draws a panel over the top of the page from html, as high as its buttons need (at most h px; the last

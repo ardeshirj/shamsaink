@@ -353,6 +353,10 @@ func (s *session) inMenu(g device.Gesture) {
 		s.relayer()
 		s.showPage(device.WfREAGL, false)
 		fmt.Printf("highlight %d removed\n", i+1)
+	case id == "hl-meaning" && s.meaning != nil && s.sel != nil:
+		s.showMeaning()
+	case id == "meaning-more" && s.meaning != nil:
+		s.openMeaningPage()
 	case id == "hl-listen":
 		from := s.from
 		s.closeMark()

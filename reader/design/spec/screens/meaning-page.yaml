@@ -1,0 +1,12 @@
+name: meaning-page
+layer: screen
+templates: [topbar.html, meaning.html]
+buttons: list
+status: built
+purpose: "A word's whole meaning, from the Card's More when its article is longer than the Card (2026-12-07): a page of its own under the book's own bar, the word its title in the middle and × at its end closing the page back to the book (as the book's × closes the book: × closes what is open), then the dictionary's name and the article, paged when it is longer than the screen, turned as a book's page is, a tap at its side or a swipe, with no pager (2026-12-07, the maintainer). The same level as the Card, larger: not a third (Kindle's full definition)."
+enter: [{gesture: tap, control: meaning-more, from: meaning}]
+controls:
+  - {id: topbar-close, component: icon-button, action: goto, to: reading, does: "closes the page, back to the book's page"}
+  - {id: topbar-light, component: icon-button, action: act, does: "nothing here yet: the book's bar drawn whole, its panels from the book's page", walk: "never: does nothing here"}
+  - {id: topbar-battery, component: button, action: act, does: "nothing here yet, as the light", walk: "never: does nothing here"}
+dismiss: topbar-close

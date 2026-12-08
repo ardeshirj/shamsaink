@@ -1,9 +1,21 @@
 {{/* The highlight's menu (reading.go, DrawHighlightMenu), by the words: under them, over them when there is no room
 (Panel.Hang). For words just chosen (a finger held on a word, dragged and lifted, the words underlined): Highlight;
-for a highlight held: Remove highlight. Listen from here when the book is narrated. A narrow list centred on the words, never
-past the page's margins (Panel.Centre), an entry a row with its icon, as the library's menus. A tap off
-it closes it, the words left as they were. */ -}}
-{{template "head" ""}}</head><body>
-<ul class="menu end" id="highlight-menu">
+for a highlight held: Remove highlight. One word chosen that a dictionary has (reader/dict): the word as the dictionary
+has it and its first meaning at the top, and Meaning, which puts the whole of it in the menu's place (meaning.html;
+2026-12-07); one it hasn't, or with no dictionary for its language, the word and a grey line saying so, "Not found in the
+dictionary" (2026-12-07). Listen from here when the book is narrated. A narrow list centred on the words, never past the page's
+margins (Panel.Centre), an entry a row with its icon, as the library's menus. A tap off it closes it, the words left as
+they were. */ -}}
+{{template "head" ""}}<style>
+ul.menu.with-word { max-width: 22em; }
+.menu li.def { display: block; padding-block: 0.3em 0.4em; }
+.menu li.def p { margin: 0; }
+.menu li.def p.w { font-weight: bold; }
+.menu li.def p.s { font-size: 0.9em; }
+.menu li.def p.none { font-size: 0.85em; color: #444; }
+</style></head><body>
+<ul class="menu end{{if .Word}} with-word{{end}}" id="highlight-menu">
+{{- with .Word}}<li class="def"><p class="w"><bdi dir="{{.WordDir}}" lang="{{.WordLang}}">{{.Word}}</bdi></p>{{if .None}}<p class="none" dir="auto">{{$.Note}}</p></li>{{else}}<p class="s" dir="{{.Dir}}" lang="{{.Lang}}">{{.Sense}}</p></li>
+{{- template "menuitem" mi "hl-meaning" "book-open-text" (t "meaning")}}{{end}}{{end}}
 {{- if .Made}}{{template "menuitem" mi "hl-remove" "trash" (t "remove-highlight")}}{{else}}{{template "menuitem" mi "hl-make" "highlighter-circle" (t "highlight")}}{{end}}
 {{- if .Narrated}}{{template "menuitem" mi "hl-listen" "play" (t "listen-here")}}{{end}}</ul></body></html>

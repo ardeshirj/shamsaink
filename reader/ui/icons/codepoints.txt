@@ -48,3 +48,4 @@ books e758
 cloud-arrow-down e1ac
 funnel e266
 book-open e0e6
+book-open-text e8f2

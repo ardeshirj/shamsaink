@@ -506,7 +506,17 @@ var designRenders = map[string][]renderCase{
 		// the sleep screen on Cover (the others: Custom)
 		{"sleep-cover", en, func(f *blitz.Fonts, w, h int) rendered {
 			return pr(DrawLibrarySettings(LibrarySettings{SleepMin: 10, CleanDark: 5, HasButtons: renderHas("buttons"), Version: "v0.0.1", SleepCover: true}, barHeight(f, w), f, w))
+		}},
+		// the Dictionaries row before Updates, English here (the others: none yet)
+		{"dictionaries", en, func(f *blitz.Fonts, w, h int) rendered {
+			return pr(DrawLibrarySettings(LibrarySettings{SleepMin: 10, CleanDark: 5, HasButtons: renderHas("buttons"), Version: "v0.0.1", Dictionaries: []string{"en"}}, barHeight(f, w), f, w))
 		}}},
+	// SoheilDict's dictionaries (2026-12-07), none here, English downloading, English here, and out of reach
+	"dictionaries": {
+		{"none", en, func(f *blitz.Fonts, w, h int) rendered { return dictionaries(-1, -1, false, false, f, w, h) }},
+		{"downloading", en, func(f *blitz.Fonts, w, h int) rendered { return dictionaries(-1, 42, false, false, f, w, h) }},
+		{"here", en, func(f *blitz.Fonts, w, h int) rendered { return dictionaries(-1, -1, true, false, f, w, h) }},
+		{"unreachable", en, func(f *blitz.Fonts, w, h int) rendered { return dictionaries(-1, -1, true, true, f, w, h) }}},
 	"library-developer": {{"on", en, func(f *blitz.Fonts, w, h int) rendered { // an address from the documentation range
 		return pr(DrawDeveloper(Developer{WiFiOn: true, WiFi: "on: 192.0.2.10", SSH: "SSH on: 192.0.2.10, port 2222"}, barHeight(f, w), f, w))
 	}},
@@ -712,12 +722,25 @@ var designRenders = map[string][]renderCase{
 	}}},
 	"update-progress": {{"downloading", en, func(f *blitz.Fonts, w, h int) rendered { return rel(DrawUpdateProgress("v0.4.0-beta", 40, f, w)) }},
 		{"restarting", en, func(f *blitz.Fonts, w, h int) rendered { return rel(DrawUpdateProgress("v0.4.0-beta", -1, f, w)) }}},
-	"highlight-menu": {{"new", enFa, func(f *blitz.Fonts, w, h int) rendered { return rel(DrawHighlightMenu(false, true, f, w)) }},
-		{"made", enFa, func(f *blitz.Fonts, w, h int) rendered { return rel(DrawHighlightMenu(true, false, f, w)) }},
+	"highlight-menu": {{"new", enFa, func(f *blitz.Fonts, w, h int) rendered { return rel(DrawHighlightMenu(false, true, nil, f, w)) }},
+		{"made", enFa, func(f *blitz.Fonts, w, h int) rendered { return rel(DrawHighlightMenu(true, false, nil, f, w)) }},
 		// a highlight tapped: its bands, a bracket at each end to move it, its menu under it
 		{"selected", enFa, func(f *blitz.Fonts, w, h int) rendered { return pageSelection(f, w, h, true) }},
 		// words just chosen (a hold, dragged and lifted): underlined, a bracket at each end, the menu to highlight them
-		{"chosen", enFa, func(f *blitz.Fonts, w, h int) rendered { return pageSelection(f, w, h, false) }}},
+		{"chosen", enFa, func(f *blitz.Fonts, w, h int) rendered { return pageSelection(f, w, h, false) }},
+		// one word chosen that a dictionary has: the word and its first meaning at the top, Meaning (2026-12-07)
+		{"word", enFa, func(f *blitz.Fonts, w, h int) rendered { return pageMeaning(f, w, h, false) }},
+		// one word chosen that the language's dictionary hasn't: the word, a grey line saying so (2026-12-07)
+		{"word-none", enFa, func(f *blitz.Fonts, w, h int) rendered { return pageNoMeaning(f, w, h, false) }},
+		// one word chosen in a language with no dictionary on the device (2026-12-07)
+		{"word-no-dictionary", enFa, func(f *blitz.Fonts, w, h int) rendered { return pageNoMeaning(f, w, h, true) }}},
+	// Meaning tapped: the whole of it in the menu's place, by the word (2026-12-07)
+	"meaning": {{"card", enFa, func(f *blitz.Fonts, w, h int) rendered { return pageMeaning(f, w, h, true) }},
+		// a word with many meanings: the Card cut after the last that fits, More under it saying how many are left
+		{"card-more", enFa, func(f *blitz.Fonts, w, h int) rendered { return pageMeaningOf(longMeaning, f, w, h, true) }}},
+	// More tapped: the whole article on a page of its own, under the book's bar (the word its title in the middle,
+	// × back to the book), its first page
+	"meaning-page": {{"first", enFa, func(f *blitz.Fonts, w, h int) rendered { return meaningPage(0, f, w, h) }}},
 }
 
 func slicesIndex(a []string, s string) int {
@@ -1073,10 +1096,161 @@ func pageSelection(f *blitz.Fonts, w, h int, made bool) rendered {
 	}
 	marks, _, _ := Brackets(first.Box, last.Box, lang == "fa")
 	Fill(img, marks)
-	m := DrawHighlightMenu(made, true, f, w)
+	m := DrawHighlightMenu(made, true, nil, f, w)
 	box := union(bands)
 	m.Hang(box, 0, h)
 	m.Centre(box, w)
 	m.Over(img)
 	return rendered{img: img, boxes: m.Boxes(), placement: "screen"}
+}
+
+// meaningCase is a word on pageText's page and what invented dictionaries say of it.
+type meaningCase struct {
+	word  string // as the page has it
+	form  string // as the dictionaries have it
+	entry MeaningEntry
+	first string
+}
+
+// meaningSample is a word on pageText's page and what invented dictionaries say of it (our own words, not a
+// dictionary's): English "letter"; Farsi «نامه‌ای», found as نامه (its ending taken off).
+var meaningSample = map[string]meaningCase{
+	"en": {"letter", "letter", MeaningEntry{Dict: "Open English WordNet", Dir: "ltr", Lang: "en", Article: `<p class="pos">noun</p><ol class="senses"><li>a written message sent to someone, usually by post <span class="example">“she waited all spring for his letter”</span></li><li>a sign in writing that stands for a sound</li></ol><p class="pos">verb</p><ol class="senses"><li>to write or print letters on something</li></ol>`},
+		"a written message sent to someone, usually by post"},
+	"fa": {"نامه‌ای", "نامه", MeaningEntry{Dict: "فرهنگ فارسی", Dir: "rtl", Lang: "fa", Article: `<div dir="rtl"><p class="pos">اسم</p><ol class="senses"><li>نوشته‌ای که برای کسی می‌فرستند تا خبری یا سخنی به او برسد. <span class="example">«نامه‌ات دیروز رسید.»</span></li><li>هر نوشتهٔ رسمی که از جایی به جای دیگر فرستاده می‌شود.</li></ol><p class="source">ویکی‌واژه</p></div>`},
+		"نوشته‌ای که برای کسی می‌فرستند تا خبری یا سخنی به او برسد."},
+}
+
+// pageMeaning is a page with one word chosen (underlined, a bracket at each end) and, by it, the highlight menu with
+// the word's first meaning, or (card) the whole meaning in its place.
+func pageMeaning(f *blitz.Fonts, w, h int, card bool) rendered {
+	return pageMeaningOf(meaningSample, f, w, h, card)
+}
+
+// longMeaning is a word with many meanings on pageText's page, in invented dictionaries (our own words): English
+// "spring", Farsi «سر».
+var longMeaning = map[string]meaningCase{
+	"en": {"spring", "spring", MeaningEntry{Dict: "Open English WordNet", Dir: "ltr", Lang: "en", Article: `<p class="pos">noun</p><ol class="senses">` +
+		`<li>the season after winter and before summer, when plants begin to grow again <span class="example">“the garden came back to life in spring”</span></li>` +
+		`<li>a coil of metal that goes back to its shape after being pressed or pulled</li>` +
+		`<li>a place where water comes up out of the ground by itself <span class="example">“they drank from a spring in the hills”</span></li>` +
+		`<li>a quick jump upward or forward</li>` +
+		`<li>the power of going back to a shape after being bent or squeezed</li>` +
+		`<li>a lively, light way of walking <span class="example">“there was a spring in her step”</span></li>` +
+		`<li>the source or beginning of something</li>` +
+		`<li>the early part of a time of life or growth</li></ol>` +
+		`<p class="pos">verb</p><ol class="senses">` +
+		`<li>to jump suddenly</li>` +
+		`<li>to move up or forward quickly and suddenly <span class="example">“the door sprang open”</span></li>` +
+		`<li>to come into being or appear quickly <span class="example">“new shops sprang up along the road”</span></li>` +
+		`<li>to come from something, to have it as a source</li>` +
+		`<li>to make something happen or known suddenly <span class="example">“she sprang the news on them at dinner”</span></li>` +
+		`<li>to free someone from prison</li>` +
+		`<li>to set off a trap</li>` +
+		`<li>to split or crack, of wood</li>` +
+		`<li>to pay for something for someone else <span class="example">“he sprang for the tickets”</span></li></ol>`},
+		"the season after winter and before summer, when plants begin to grow again"},
+	"fa": {"سر", "سر", MeaningEntry{Dict: "فرهنگ فارسی", Dir: "rtl", Lang: "fa", Article: `<div dir="rtl"><p class="pos">اسم</p><ol class="senses">` +
+		`<li>بالاترین بخش تن که چشم و گوش و دهان در آن است. <span class="example">«سرش را از پنجره بیرون آورد.»</span></li>` +
+		`<li>آغاز یا ابتدای چیزی. <span class="example">«از سر کوچه پیدا شد.»</span></li>` +
+		`<li>بالا یا روی چیزی. <span class="example">«کتاب سر میز است.»</span></li>` +
+		`<li>انتها یا لبهٔ چیزی. <span class="example">«سر دیگر طناب را گرفت.»</span></li>` +
+		`<li>اندیشه و قصد.</li>` +
+		`<li>سرپرست و رئیس گروهی.</li>` +
+		`<li>هر یک از جانوران در شمارش. <span class="example">«ده سر گوسفند.»</span></li>` +
+		`<li>هنگام کاری. <span class="example">«سر شام رسید.»</span></li>` +
+		`<li>مایهٔ گفت‌وگو یا دعوا. <span class="example">«سر پول با هم دعوا کردند.»</span></li>` +
+		`<li>موی سر. <span class="example">«سرش را شانه کرد.»</span></li>` +
+		`<li>نوک و بخش تیز چیزی. <span class="example">«سر مداد شکست.»</span></li>` +
+		`<li>برتری و پیشی. <span class="example">«یک سر و گردن از همه بالاتر است.»</span></li></ol>` +
+		`<p class="pos">حرف اضافه</p><ol class="senses">` +
+		`<li>بر، روی؛ در گفتار. <span class="example">«سر راه نان خرید.»</span></li>` +
+		`<li>دربارهٔ، از بابت. <span class="example">«سر این کار حرف نزن.»</span></li></ol>` +
+		`<p class="source">ویکی‌واژه</p></div>`},
+		"بالاترین بخش تن که چشم و گوش و دهان در آن است."},
+}
+
+// dictionaries is the Dictionaries screen with SoheilDict 0.1.0's same-language dictionaries: Farsi's share and
+// English's (-1: not downloading), English here (here), SoheilDict out of reach (off: the ones here alone).
+func dictionaries(faShare, enShare int, here, off bool, f *blitz.Fonts, w, h int) rendered {
+	all := []Dictionary{
+		{Lang: "en", Source: "Open English WordNet, Wikidata", License: "CC BY 4.0", Size: 8700827, Here: here, Share: enShare},
+		{Lang: "fa", Source: "Persian Wiktionary, Wikidata", License: "CC BY-SA 4.0", Size: 3718572, Share: faShare},
+	}
+	if off {
+		all = all[:1]
+	}
+	return pr(DrawDictionaries(TopBar{Time: "20:48", Battery: 82}, DictionariesView{Dicts: all, Unreachable: off, Version: "0.1.0"}, f, w, h))
+}
+
+// meaningPage is longMeaning's whole article on its own page (NewMeaningPage), its page page.
+func meaningPage(page int, f *blitz.Fonts, w, h int) rendered {
+	return meaningPageOf(longMeaning, page, f, w, h)
+}
+
+// meaningPageOf is meaningPage with the word and its dictionaries of samples.
+func meaningPageOf(samples map[string]meaningCase, page int, f *blitz.Fonts, w, h int) rendered {
+	lang := Language()
+	s := samples[lang]
+	dir := map[string]string{"en": "ltr", "fa": "rtl"}[lang]
+	l := NewMeaningPage(Meaning{Word: s.form, WordDir: dir, WordLang: lang, Entry: s.entry}, TopBar{Time: "03:04", Battery: 80, Close: true}, f, w, h)
+	defer l.Close()
+	l.SetPage(page)
+	return rendered{img: screenOf(w, h, l.Draw), boxes: l.Boxes(), placement: "screen"}
+}
+
+// pageNoMeaning is pageMeaning with no meaning found: the word as the page has it and a grey line, the dictionary's not
+// having it or (noDict) no dictionary for the book's language.
+func pageNoMeaning(f *blitz.Fonts, w, h int, noDict bool) rendered {
+	none := NoneMissing
+	if noDict {
+		none = NoneNoDictionary
+	}
+	return pageMeaningWith(meaningSample, f, w, h, false, none)
+}
+
+// pageMeaningOf is pageMeaning with the word and its dictionaries of samples.
+func pageMeaningOf(samples map[string]meaningCase, f *blitz.Fonts, w, h int, card bool) rendered {
+	return pageMeaningWith(samples, f, w, h, card, "")
+}
+
+// pageMeaningWith is pageMeaningOf; with none (WordSense.None), the menu says why there is no meaning.
+func pageMeaningWith(samples map[string]meaningCase, f *blitz.Fonts, w, h int, card bool, none string) rendered {
+	lang := Language()
+	b := blitz.New([]string{"page.html"}, readFor(pageText[lang]), blitz.Options{Width: w, Height: h, Margin: 60, FontSize: 50}, f)
+	defer b.Close()
+	b.Layout(0)
+	img := image.NewGray(image.Rect(0, 0, w, h))
+	b.Draw(0, img)
+	s := samples[lang]
+	var word blitz.Word
+	for _, x := range b.Words(0) {
+		if strings.Trim(b.Text(0, x.Block, x.Start, x.Block, x.End), " ،,.") == s.word {
+			word = x
+			break
+		}
+	}
+	Fill(img, Underlines([]image.Rectangle{word.Box}))
+	marks, start, end := Brackets(word.Box, word.Box, lang == "fa")
+	Fill(img, marks)
+	dir := "ltr"
+	if lang == "fa" {
+		dir = "rtl"
+	}
+	var p *Panel
+	if card {
+		p = DrawMeaning(Meaning{Word: s.form, WordDir: dir, WordLang: lang, Entry: s.entry}, f, w, h/2)
+	} else {
+		e := s.entry
+		ws := &WordSense{Word: s.form, WordDir: dir, WordLang: lang, Sense: s.first, Dir: e.Dir, Lang: e.Lang}
+		if none != "" {
+			ws = &WordSense{Word: s.word, WordDir: dir, WordLang: lang, None: none}
+		}
+		p = DrawHighlightMenu(false, true, ws, f, w)
+	}
+	box := word.Box.Union(start).Union(end)
+	p.Hang(box, 0, h)
+	p.Centre(box, w)
+	p.Over(img)
+	return rendered{img: img, boxes: p.Boxes(), placement: "screen"}
 }

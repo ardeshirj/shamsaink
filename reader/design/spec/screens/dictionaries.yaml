@@ -1,0 +1,17 @@
+name: dictionaries
+layer: screen
+templates: [topbar.html, dictionaries.html]
+buttons: list
+status: built
+english: true
+purpose: "SoheilDict's dictionaries to download (2026-12-07), opened from Settings' Dictionaries row (where the Kindle's and Kobo's readers and KOReader keep theirs): a screen of its own under the bar, its title Dictionaries in the middle and × at its end back to Settings (× closes what is open). A row a dictionary, as a setting's: its language as the name, a grey line with where its meanings come from, its licence and its size (megabytes of a million bytes, as the catalogues'), and at its end Download, how much has come while it downloads (as a catalogue's book, going on when the screen is left), or Remove once here. Only the dictionaries a book can use now: one language to the same (English, Farsi); Farsi–English waits for lookups across languages. The list read from SoheilDict's latest release (its dictionaries.json), the one last read kept in dictionaries/ and shown at once (Loading… when none was), read again on opening when Wi-Fi is on; Wi-Fi asked for (wifi-ask) only when needed (no list yet, Download, Try again) and turned off again once the screen is left and nothing comes, each zip checked against its sha256 before it is unpacked into dictionaries/, as an update is (a download that fails or does not match: a notice; nothing changed); out of reach, the ones here still listed, with Try again. At the foot the release they come from."
+enter: [{gesture: tap, control: dictionaries-open, from: library-settings}]
+words: [dictionaries, dictionaries-from, catalogue-loading, catalogue-download, remove, percent, catalogue-unreachable, catalogue-retry, mb, lang-en, lang-fa]
+controls:
+  - {id: topbar-close, component: icon-button, action: goto, to: library-settings, does: "closes the screen, back to Settings", walk: "never: the walk does not open the screen (Wi-Fi asked for the first time)"}
+  - {id: topbar-light, component: icon-button, action: act, does: "nothing here yet: the bar drawn whole, its panels from the library", walk: "never: does nothing here"}
+  - {id: topbar-battery, component: button, action: act, does: "nothing here yet, as the light", walk: "never: does nothing here"}
+  - {id: dictionary-get-, component: button, action: act, dynamic: true, does: "downloads the dictionary, its per cent in the button's place while it comes, checked against its sha256, then unpacked into dictionaries/: Remove in its place", when: "not here and not downloading", walk: "never: reaches the network"}
+  - {id: dictionary-remove-, component: button, action: act, dynamic: true, does: "deletes the dictionary's files: Download in its place", when: "here", walk: "never: deletes a dictionary"}
+  - {id: dictionaries-retry, component: button, action: act, does: "reads SoheilDict's list again", when: "SoheilDict could not be reached", walk: "never: reaches the network"}
+dismiss: topbar-close

@@ -50,7 +50,7 @@ func TestPanels(t *testing.T) {
 		}
 	}
 	for _, made := range []bool{false, true} { // the highlight's menu, for words chosen and for a highlight
-		save(fmt.Sprintf("highlight-menu-made-%v", made), DrawHighlightMenu(made, true, fonts, w).img)
+		save(fmt.Sprintf("highlight-menu-made-%v", made), DrawHighlightMenu(made, true, nil, fonts, w).img)
 	}
 	for _, code := range []string{"en", "fa"} { // the Light panel under the bar
 		SetLanguage(code)
@@ -211,7 +211,7 @@ func TestPanels(t *testing.T) {
 		for _, tab := range []string{"text", "page"} {
 			save("lang-"+code+"-"+tab, DrawText(Text{Tab: tab, FontSize: 50, LineHeight: 0, Lines: 1.16, Margin: 60}, fonts, w, h).img)
 		}
-		save("lang-"+code+"-highlight-menu", DrawHighlightMenu(false, true, fonts, w).img)
+		save("lang-"+code+"-highlight-menu", DrawHighlightMenu(false, true, nil, fonts, w).img)
 		cv := NewContents([]Entry{{Title: "Chapter one"}, {Title: "باران از صبح", Depth: 1}, {Title: "Mixed: کتاب Book"}}, 1, RTL(), bookBar(fonts, w), DrawTabs("contents", true, fonts, w, h), fonts, w, h)
 		img := image.NewGray(image.Rect(0, 0, w, h))
 		cv.Draw(img)
@@ -375,7 +375,7 @@ func TestPanelEdges(t *testing.T) {
 	for name, m := range map[string]*Panel{"text": DrawText(Text{Tab: "text", FontSize: 50, Lines: 1.16, Margin: 60}, fonts, w, h),
 		"text-page":      DrawText(Text{Tab: "page", FontSize: 50, Lines: 1.16, Margin: 60}, fonts, w, h),
 		"light":          DrawLight(Light{Level: 40, Warmth: 3, WarmMax: 10}, 160, fonts, w),
-		"highlight-menu": DrawHighlightMenu(false, true, fonts, w), "dock": DrawDock(p, fonts, w, h), "tabs": DrawTabs("progress", true, fonts, w, h), "contents": v.head, "topbar": topBar,
+		"highlight-menu": DrawHighlightMenu(false, true, nil, fonts, w), "dock": DrawDock(p, fonts, w, h), "tabs": DrawTabs("progress", true, fonts, w, h), "contents": v.head, "topbar": topBar,
 		"library-head":        LibraryHead(TopBar{Time: "20:48", Battery: 50, Menu: true}, LibraryView{Counts: [4]int{1, 2, 3, 6}, SortOn: true}, fonts, w),
 		"library-menu":        DrawMenu(160, fonts, w),
 		"library-sort":        DrawLibrarySort(0, 320, fonts, w),

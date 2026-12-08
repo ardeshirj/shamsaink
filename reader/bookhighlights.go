@@ -572,7 +572,12 @@ func (s *session) still(clean bool) {
 	s.relayer()
 	// the menu under the words and the brackets' reach, so a tap on it is never taken for a bracket
 	box := sel.area().Union(sel.start).Union(sel.end)
-	s.mn = ui.DrawHighlightMenu(sel.hl >= 0, s.narrated, s.rd.fonts, s.scr.W)
+	s.meaning = nil
+	var ws *ui.WordSense
+	if sel.hl < 0 {
+		s.meaning, ws = s.lookUp()
+	}
+	s.mn = ui.DrawHighlightMenu(sel.hl >= 0, s.narrated, ws, s.rd.fonts, s.scr.W)
 	s.mn.Hang(box, 0, s.scr.H)
 	s.mn.Centre(box, s.scr.W)
 	if clean {
@@ -611,7 +616,7 @@ func (s *session) liftPress() bool {
 // grabs tells the touch screen where the brackets shown are, so a finger on one is held at once to drag it; and whether
 // a press starts choosing words (device.QuickHold): only on the page with nothing over it.
 func (s *session) grabs() {
-	device.QuickHold(s.sel == nil && s.mn == nil && s.nav == nil && s.sheet == nil && s.cv == nil && s.list == nil && s.nar == nil)
+	device.QuickHold(s.sel == nil && s.mn == nil && s.nav == nil && s.sheet == nil && s.cv == nil && s.mp == nil && s.list == nil && s.nar == nil)
 	var rs []image.Rectangle
 	if sel := s.sel; sel != nil && !sel.dragged && s.mn != nil {
 		for _, g := range []image.Rectangle{sel.start, sel.end} {
@@ -629,7 +634,7 @@ func (s *session) closeMark() {
 	if s.sel != nil {
 		rect = rect.Union(s.sel.area())
 	}
-	s.mn, s.sel = nil, nil
+	s.mn, s.sel, s.meaning = nil, nil, nil
 	s.refresh(rect, device.WfREAGL)
 }
 
