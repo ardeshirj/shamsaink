@@ -258,7 +258,7 @@ func (s *script) check(d *dev) error {
 			if args < 1 {
 				fail(l, "%s TITLE ...", a[0])
 			}
-		case "library", "leave":
+		case "library", "leave", "dictionaries-serve":
 			if args != 0 {
 				fail(l, "%s takes nothing", a[0])
 			}

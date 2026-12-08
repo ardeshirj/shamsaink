@@ -68,6 +68,7 @@ import (
 //	library                   the reader launched on its library
 //	leave                     the reader left from the library's menu
 //	catalogue-serve BOOK...   a catalogue of the test books named, served from this computer (catalogue.go)
+//	dictionaries-serve        SoheilDict's list and a test dictionary, served from this computer (dictionaries.go)
 //	sim-wifi STATE            the simulated device's Wi-Fi from here on (device/wifi.go, simWiFi): off, "off no-network",
 //	                          "off no-address" (a connection asked for fails so), or on
 //	sim-headphones on|off     the simulated pair connected or not (device/headphones.go, askPhones): Listen's Play is
@@ -625,6 +626,8 @@ func (p *player) step(a []string) (string, error) {
 		return p.placeStep(a[1], a[2], a[3])
 	case "update-serve":
 		return p.updateServe(a[1])
+	case "dictionaries-serve":
+		return p.dictionariesServe()
 	case "catalogue-serve":
 		if err := need(1); err != nil {
 			return "", err

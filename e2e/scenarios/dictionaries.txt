@@ -1,0 +1,24 @@
+# The Dictionaries screen (docs/DESIGN.md; reader/librarydicts.go) on the simulated Kobo (CI, every push), and by hand on
+# the Kobo and the Kindle after a change to reader/dict or librarydicts.go: `make e2e SCENARIO=e2e/scenarios/dictionaries.txt`
+# (on the Kindle DEVICE=kindle). No site is reached: devtest serves SoheilDict's list from this computer
+# (dictionaries-serve), version e2e, with a German dictionary of our own (e2e-de-de, an .ifo alone) and one across
+# languages the screen leaves out; the device reads it through dev/dictionaries-url, in dev mode. Wi-Fi is on (SSH; the
+# simulator's switched on), so nothing is asked. Settings, Manage: the list read, its one row downloaded (checked against
+# its sha256, unpacked), then removed; × back to Settings. The dictionary and the list are taken off after, the reader's
+# own list put back; the dictionaries already on the device are left as they are.
+on: sim kobo kindle
+env SHAMSAINK_DEV=1                # dev/dictionaries-url is read in dev mode only
+dictionaries-serve
+library
+tap library topbar-menu
+tap menu settings
+tap library-settings dictionaries-open
+expect dictionaries: opened, \d+ here
+expect-in 30 dictionaries: e2e read in \d+ ms, 2 dictionaries
+tap dictionaries:none dictionary-get-0      # the first row: German, not here
+expect dictionaries: e2e-de-de asked for \(\d+ bytes\)
+expect-in 30 dictionaries: e2e-de-de downloaded, checked and unpacked in
+tap dictionaries:here dictionary-remove-0   # the same row, here now: Remove
+expect dictionaries: e2e-de-de removed
+tap dictionaries topbar-close
+expect dictionaries: closed
