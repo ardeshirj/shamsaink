@@ -2,13 +2,18 @@ package library
 
 import (
 	"archive/zip"
+	"bytes"
+	"errors"
+	"fmt"
 	"image"
 	"image/color"
 	"image/png"
 	"io"
+	"math/rand/v2"
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 // A cover is kept in colour (2026-11-24): its file read back is the picture made small, its shape kept, red where the
@@ -144,5 +149,87 @@ func TestSleepCover(t *testing.T) {
 	}
 	if _, err := os.Stat(SleepCoverFile(dir, "n")); err == nil {
 		t.Error("a sleep cover kept for a book with no cover picture")
+	}
+}
+
+// A cover picture is capped (2026-12-07): one over MaxPicturePixels or MaxPictureBytes is refused before it is decoded
+// (ErrTooLarge), and a book whose cover is so makes no cover (its cover of words is shown); one under both is decoded.
+func TestPictureCapped(t *testing.T) {
+	enc := func(pic image.Image) []byte {
+		var b bytes.Buffer
+		png.Encode(&b, pic)
+		return b.Bytes()
+	}
+	if _, err := DecodePicture(bytes.NewReader(enc(image.NewGray(image.Rect(0, 0, 1600, 2589))))); err != nil {
+		t.Errorf("FarsiEPUB's size: %v", err)
+	}
+	big := image.NewGray(image.Rect(0, 0, 4000, 3001)) // 12,004,000 pixels, a small file
+	if _, err := DecodePicture(bytes.NewReader(enc(big))); !errors.Is(err, ErrTooLarge) {
+		t.Errorf("12 MP and more: %v, want ErrTooLarge", err)
+	}
+	noise := image.NewRGBA(image.Rect(0, 0, 1000, 1000)) // 1 MP, but noise: about 4 MB as a PNG
+	r := rand.New(rand.NewPCG(1, 2))
+	for i := range noise.Pix {
+		noise.Pix[i] = byte(r.Uint32())
+	}
+	if _, err := DecodePicture(bytes.NewReader(enc(noise))); !errors.Is(err, ErrTooLarge) {
+		t.Errorf("over 2 MB: %v, want ErrTooLarge", err)
+	}
+	dir := t.TempDir()
+	coverEPUB(t, filepath.Join(dir, "books", "big.epub"), big)
+	if err := MakeCover(dir, Book{Path: "books/big.epub", Hash: "big", Cover: "OEBPS/cover.png"}, 100, 150); !errors.Is(err, ErrTooLarge) {
+		t.Errorf("MakeCover of a cover too large: %v, want ErrTooLarge", err)
+	}
+	if _, err := os.Stat(CoverFile(dir, "big")); err == nil {
+		t.Error("a cover too large was kept")
+	}
+}
+
+// A catalogue's cover: made small from its picture, capped as a book's, and only the newest PictureCoversKept kept.
+func TestPictureCover(t *testing.T) {
+	dir := t.TempDir()
+	var b bytes.Buffer
+	png.Encode(&b, image.NewGray(image.Rect(0, 0, 400, 600)))
+	f := PictureCoverFile(dir, "https://example.org/covers/1.png")
+	if err := MakePictureCover(f, b.Bytes(), 100, 150); err != nil {
+		t.Fatal(err)
+	}
+	if c, err := ReadCover(f); err != nil || c.W != 100 || c.H != 150 {
+		t.Errorf("kept %d by %d (%v), want 100 by 150", c.W, c.H, err)
+	}
+	if !PictureCoversMade(dir)[f] {
+		t.Error("PictureCoversMade does not list it")
+	}
+	var big bytes.Buffer
+	png.Encode(&big, image.NewGray(image.Rect(0, 0, 4000, 3001)))
+	tooBig := PictureCoverFile(dir, "https://example.org/covers/big.png")
+	if err := MakePictureCover(tooBig, big.Bytes(), 100, 150); !errors.Is(err, ErrTooLarge) {
+		t.Errorf("a picture too large: %v, want ErrTooLarge", err)
+	}
+	if _, err := os.Stat(tooBig); err == nil {
+		t.Error("a picture too large was kept")
+	}
+	// one more than are kept: the one unused longest goes, not one made earlier but used since
+	old := time.Now().Add(-time.Hour)
+	os.Chtimes(f, old, old)
+	used := PictureCoverFile(dir, "used")
+	if err := MakePictureCover(used, b.Bytes(), 10, 15); err != nil {
+		t.Fatal(err)
+	}
+	os.Chtimes(used, old.Add(-time.Hour), old.Add(-time.Hour))
+	UsePictureCover(used)
+	for i := range PictureCoversKept - 1 { // with f and used: one over
+		if err := MakePictureCover(PictureCoverFile(dir, fmt.Sprint("p", i)), b.Bytes(), 10, 15); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if n := len(PictureCoversMade(dir)); n != PictureCoversKept {
+		t.Errorf("%d kept, want %d", n, PictureCoversKept)
+	}
+	if _, err := os.Stat(f); err == nil {
+		t.Error("the one unused longest was kept")
+	}
+	if _, err := os.Stat(used); err != nil {
+		t.Error("one used again was removed")
 	}
 }

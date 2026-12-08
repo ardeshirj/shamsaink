@@ -255,6 +255,20 @@ func coverTiles(dark bool) func(f *blitz.Fonts, w, h int) rendered {
 	}
 }
 
+// catalogueCover keeps pic as a catalogue's cover is kept (library.MakePictureCover, a tile's size for a screen w wide),
+// in a folder of its own: its file.
+func catalogueCover(pic *image.Gray, w int) string {
+	var b bytes.Buffer
+	png.Encode(&b, pic)
+	dir, _ := os.MkdirTemp("", "catalogue-covers")
+	file := library.PictureCoverFile(dir, "cover")
+	tw := (w - 2*40 - 3*36) / 4
+	if err := library.MakePictureCover(file, b.Bytes(), tw, tw*3/2); err != nil {
+		panic(err)
+	}
+	return file
+}
+
 // progressTiles is the Reading filter's books, picture covers and covers of words in both directions, each with the
 // share read beside its cover (Book.Bar), from 8 to 97%.
 func progressTiles(dark bool) func(f *blitz.Fonts, w, h int) rendered {
@@ -563,6 +577,18 @@ var designRenders = map[string][]renderCase{
 			{Title: "سفر به ماه", Author: "نویسنده‌ای شکیبا", RTL: true},
 		}}
 		c := NewCatalogueTiles(v, CatalogueHead(libraryTopBar(), CatalogueHeadView{Name: "Ebooksgratuits", Browse: true, Section: "Dernières parutions"}, f, w), f, w, h)
+		defer c.Close()
+		return rendered{img: screenOf(w, h, c.Draw), boxes: c.Boxes(), placement: "screen"}
+	}}, {"covers", en, func(f *blitz.Fonts, w, h int) rendered { // the feed's cover pictures, kept, beside covers of words (none, failed or over the cap)
+		bs := coverBooks(f)
+		v := CatalogueView{Name: "FarsiEPUB", More: true, Books: []CatalogueBook{
+			{Title: "A Long Voyage", Author: "An Author", CoverFile: catalogueCover(bs[0].Cover, w)},
+			{Title: "رود کم‌آب", Author: "مارا الیس", RTL: true},
+			{Title: "سفر به ماه", Author: "نویسنده‌ای شکیبا", RTL: true, CoverFile: catalogueCover(bs[3].Cover, w)},
+			{Title: "The Lighthouse Keeper", Author: "A Patient Author", CoverFile: catalogueCover(bs[5].Cover, w)},
+			{Title: "Tales of a Small Town", Author: "Another Author"},
+		}}
+		c := NewCatalogueTiles(v, catalogueHead(f, w, false), f, w, h)
 		defer c.Close()
 		return rendered{img: screenOf(w, h, c.Draw), boxes: c.Boxes(), placement: "screen"}
 	}}, {"landing-choose", en, func(f *blitz.Fonts, w, h int) rendered { // no section with books found on arriving: Browse

@@ -2,7 +2,12 @@ package library
 
 import (
 	"archive/zip"
+	"bytes"
+	"cmp"
+	"crypto/sha256"
 	"encoding/binary"
+	"encoding/hex"
+	"errors"
 	"fmt"
 	"image"
 	"image/color"
@@ -12,7 +17,9 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
+	"time"
 
 	"golang.org/x/image/draw"
 )
@@ -24,6 +31,40 @@ import (
 // Kept in colour, as raw pixels (2026-11-24, experiment 19): a colour screen shows it in colour, a grey one its grey;
 // read in 6–8 ms on the Kobo, quicker than the grey PNG it replaces (9 ms), for about 320 KB a book. A cover kept as a
 // PNG before is made again. docs/DESIGN.md, "Covers".
+
+// The most a cover picture may be, a book's or a catalogue's (2026-12-07, the maintainer: a cap on each picture): its
+// file and its pixels, read before it is decoded. Decoding takes memory by the pixels, not the file: a 6000×9000 JPEG of
+// a few MB would take over 200 MB, more than the Kindle has free. Measured then: the books on the Kobo, their largest
+// picture 8 KB to 1.16 MB (median 360 KB); FarsiEPUB's covers 1600×2589 (4.1 MP, 90–130 KB), Wikisource's 500 px
+// wide, up to 670 KB. A picture over either is not shown: its cover of words is.
+const (
+	MaxPictureBytes  = 2 << 20
+	MaxPicturePixels = 12_000_000
+)
+
+// ErrTooLarge is a picture over MaxPictureBytes or MaxPicturePixels.
+var ErrTooLarge = errors.New("picture too large")
+
+// DecodePicture decodes a cover picture from r, refusing one over MaxPictureBytes or MaxPicturePixels before it is
+// decoded (ErrTooLarge).
+func DecodePicture(r io.Reader) (image.Image, error) {
+	b, err := io.ReadAll(io.LimitReader(r, MaxPictureBytes+1))
+	if err != nil {
+		return nil, err
+	}
+	if len(b) > MaxPictureBytes {
+		return nil, fmt.Errorf("%w: over %d bytes", ErrTooLarge, MaxPictureBytes)
+	}
+	cfg, _, err := image.DecodeConfig(bytes.NewReader(b))
+	if err != nil {
+		return nil, err
+	}
+	if cfg.Width*cfg.Height > MaxPicturePixels {
+		return nil, fmt.Errorf("%w: %d×%d pixels", ErrTooLarge, cfg.Width, cfg.Height)
+	}
+	pic, _, err := image.Decode(bytes.NewReader(b))
+	return pic, err
+}
 
 // CoverFile is where a book's small cover is kept.
 func CoverFile(dir, hash string) string { return filepath.Join(dir, "covers", hash+".rgb") }
@@ -108,15 +149,84 @@ func decodeCover(file, cover string) (image.Image, error) {
 			if err != nil {
 				return nil, err
 			}
-			pic, _, err := image.Decode(io.LimitReader(rc, 32<<20))
+			pic, err := DecodePicture(rc) // capped: a picture too large is not decoded (its cover of words shown)
 			rc.Close()
 			if err != nil {
-				return nil, fmt.Errorf("%s: %s: %v", filepath.Base(file), cover, err)
+				return nil, fmt.Errorf("%s: %s: %w", filepath.Base(file), cover, err)
 			}
 			return pic, nil
 		}
 	}
 	return nil, fmt.Errorf("%s: %s not in the EPUB", filepath.Base(file), cover)
+}
+
+// A catalogue's book's cover (2026-12-07): its picture as the feed links it (opds.Cover), downloaded while its page is
+// shown (librarycatcovers.go), capped as a book's (DecodePicture), made small as a book's (shrink) and kept as
+// DIR/cache/catalogue-covers/KEY.rgb by its address, the PictureCoversKept last used (about 320 KB each).
+
+// PictureCoversKept is how many catalogue covers are kept: ten pages of twelve.
+const PictureCoversKept = 120
+
+// PictureCoverFile is where the cover picture at addr is kept.
+func PictureCoverFile(dir, addr string) string {
+	sum := sha256.Sum256([]byte(addr))
+	return filepath.Join(dir, "cache", "catalogue-covers", hex.EncodeToString(sum[:12])+".rgb")
+}
+
+// PictureCoversMade are the catalogue covers kept, by file, read in one listing.
+func PictureCoversMade(dir string) map[string]bool {
+	made := map[string]bool{}
+	d := filepath.Join(dir, "cache", "catalogue-covers")
+	es, _ := os.ReadDir(d)
+	for _, e := range es {
+		if strings.HasSuffix(e.Name(), ".rgb") && !strings.HasPrefix(e.Name(), ".") {
+			made[filepath.Join(d, e.Name())] = true
+		}
+	}
+	return made
+}
+
+// UsePictureCover marks the cover at file as just used: the newest, so the oldest removed are those unused longest
+// (prunePictureCovers goes by the time a file was last changed).
+func UsePictureCover(file string) {
+	now := time.Now()
+	os.Chtimes(file, now, now)
+}
+
+// MakePictureCover makes a cover from the picture b (capped: DecodePicture) at the least size filling w by h, kept at
+// file (PictureCoverFile); those unused longest beyond PictureCoversKept are removed (UsePictureCover).
+func MakePictureCover(file string, b []byte, w, h int) error {
+	pic, err := DecodePicture(bytes.NewReader(b))
+	if err != nil {
+		return err
+	}
+	if err := writeCover(file, shrink(pic, w, h)); err != nil {
+		return err
+	}
+	prunePictureCovers(filepath.Dir(file), PictureCoversKept)
+	return nil
+}
+
+// prunePictureCovers removes the oldest covers of folder d beyond keep.
+func prunePictureCovers(d string, keep int) {
+	es, _ := os.ReadDir(d)
+	type kept struct {
+		name string
+		at   int64
+	}
+	var ks []kept
+	for _, e := range es {
+		if i, err := e.Info(); err == nil && strings.HasSuffix(e.Name(), ".rgb") && !strings.HasPrefix(e.Name(), ".") {
+			ks = append(ks, kept{e.Name(), i.ModTime().UnixNano()})
+		}
+	}
+	if len(ks) <= keep {
+		return
+	}
+	slices.SortFunc(ks, func(a, b kept) int { return cmp.Compare(b.at, a.at) }) // the newest first
+	for _, k := range ks[keep:] {
+		os.Remove(filepath.Join(d, k.name))
+	}
 }
 
 // writeCover keeps c at file, whole (a hidden name, then renamed), so a half-made one is never read.

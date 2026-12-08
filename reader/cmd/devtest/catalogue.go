@@ -1,12 +1,17 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"html"
+	"image"
+	"image/png"
 	"net/http"
 	"path"
 	"strings"
+
+	"shamsainkreader/library"
 )
 
 // A catalogue on the device (e2e/scenarios/catalogue.txt): devtest serves one from this computer, as FarsiEPUB's feed
@@ -24,7 +29,10 @@ import (
 //	                         (kind=acquisition) with every book, and "By language", its link of no kind (as
 //	                         Ebooksgratuits'), a section of sections, English and Farsi (test-language). Every page of
 //	                         books has its total and two facet groups (test-books): Language (All, English, Farsi, their
-//	                         counts) and Narrated (Any, and Narrated, which no book is: none match)
+//	                         counts) and Narrated (Any, and Narrated, which no book is: none match). Each book has a
+//	                         cover picture as its thumbnail (covers/BOOK.png, 2026-12-07): a Farsi book's 400 by 600, an
+//	                         English one's 4000 by 3001, over the cap (library.MaxPicturePixels), its words shown; their
+//	                         kept covers removed after.
 func (p *player) catalogueServe(books []string) (string, error) {
 	d := p.d
 	files := map[string][]byte{}
@@ -43,9 +51,11 @@ func (p *player) catalogueServe(books []string) (string, error) {
 			narrated = fmt.Sprintf(`
 <link rel="http://opds-spec.org/acquisition/open-access" href="books/%s-narrated.epub" type="application/epub+zip" length="%d" media:duration="0:02:00.000" title="With narration"/>`, html.EscapeString(b), len(data))
 		}
+		files[b+".png"] = coverPicture(lang)
 		e := fmt.Sprintf(`<entry><id>urn:e2e:%[1]s</id><title>%[1]s</title><author><name>ShamsaInk</name></author>
 <updated>2026-11-22T00:00:00Z</updated><dc:language>%[2]s</dc:language>
-<link rel="http://opds-spec.org/acquisition/open-access" href="books/%[1]s.epub" type="application/epub+zip" length="%[3]d"/>%[4]s</entry>
+<link rel="http://opds-spec.org/acquisition/open-access" href="books/%[1]s.epub" type="application/epub+zip" length="%[3]d"/>%[4]s
+<link rel="http://opds-spec.org/image/thumbnail" href="covers/%[1]s.png" type="image/png"/></entry>
 `, html.EscapeString(b), lang, len(data), narrated)
 		entries[""].WriteString(e)
 		if w, ok := entries[lang]; ok {
@@ -111,6 +121,8 @@ func (p *player) catalogueServe(books []string) (string, error) {
 		}
 		if strings.HasSuffix(r.URL.Path, ".xml") {
 			w.Header().Set("Content-Type", "application/atom+xml;profile=opds-catalog;kind=acquisition")
+		} else if strings.HasSuffix(r.URL.Path, ".png") {
+			w.Header().Set("Content-Type", "image/png")
 		} else {
 			w.Header().Set("Content-Type", "application/epub+zip")
 		}
@@ -140,6 +152,29 @@ func (p *player) catalogueServe(books []string) (string, error) {
 	p.cleanups = append(p.cleanups, func() {
 		srv.Close()
 		d.sh("rm -rf "+d.a.Dir+"/books/e2e", nil)
+		base := strings.TrimSuffix(addr, "catalog.xml")
+		for _, b := range books { // the covers kept from it (library.PictureCoverFile, by address)
+			d.sh("rm -f "+library.PictureCoverFile(d.a.Dir, base+"covers/"+b+".png"), nil)
+		}
 	})
 	return fmt.Sprintf("%d books at %s", len(books), addr), nil
+}
+
+// coverPicture is a test book's cover picture as a PNG: a Farsi book's 400 by 600, light above a dark band; any other's
+// 4000 by 3001, over the cap of pixels (a small file all the same).
+func coverPicture(lang string) []byte {
+	w, h := 4000, 3001
+	if lang == "fa" {
+		w, h = 400, 600
+	}
+	g := image.NewGray(image.Rect(0, 0, w, h))
+	for i := range g.Pix {
+		g.Pix[i] = 0xd0
+		if y := i / w; y > h/2 && y < h*2/3 {
+			g.Pix[i] = 0x40
+		}
+	}
+	var b bytes.Buffer
+	png.Encode(&b, g)
+	return b.Bytes()
 }

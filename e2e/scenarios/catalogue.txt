@@ -2,7 +2,9 @@
 # by hand on the Kobo and the Kindle after a change to reader/opds, catalogues.go or the library's loop: `make e2e
 # SCENARIO=e2e/scenarios/catalogue.txt` (on the Kindle DEVICE=kindle). No site is reached: devtest serves a catalogue from this computer (catalogue-serve): its main page two
 # sections, "Test books" holding two of our test books and "By language" (a link of no kind, a section of sections);
-# every page of books has two facet groups, Language and Narrated (which no book is); it is added to the device's
+# every page of books has two facet groups, Language and Narrated (which no book is); each book a cover picture, the
+# English one's over the cap (its words kept), the Farsi one's made small and the page drawn again with it (2026-12-07);
+# it is added to the device's
 # catalogues.json as the last catalogue shown; Wi-Fi is on (SSH; the simulator's switched on), so nothing is asked.
 # Entered, it lands on Test books (its main page holds sections only; Test books' link says it holds books); Filter
 # (the funnel): its Farsi facet, Show 1 book, its dialog (a tap on its cover), the book downloaded from it, then its
@@ -19,6 +21,9 @@ expect-in 30 library: catalogues: E2E Catalogue
 expect-in 30 catalogue: http://.*/catalog.xml read in \d+ ms \(2 sections, 0 books\)
 expect library: catalogue lands on "Test books"
 expect-in 30 catalogue: http://.*/books.xml read in \d+ ms \(0 sections, 2 books\)
+expect-in 30 catalogue: cover http://.*/covers/en-basics.png: picture too large   # over the cap: its words
+expect-in 30 catalogue: cover http://.*/covers/fa-basics.png made in
+expect-in 10 library: catalogue page 1 drawn again with its covers
 tap catalogue:funnel catalogue-filter
 expect library: catalogue filters \(5 choices\)
 tap catalogue-filters:test-books filter-2

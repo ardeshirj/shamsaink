@@ -137,7 +137,9 @@ func (rd *reader) choose(t time.Time, splash *ui.Opening) (string, error) {
 		fmt.Printf("update: %s was undone by the launcher\n", undone)
 		s.showUpdate(ui.DrawNotice("update-undone", "arrow-counter-clockwise", rd.fonts, s.scr.W, version), "notice")
 	}
+	defer func() { s.cat.pics.stop() }()
 	for {
+		s.catCovers() // the catalogue's page shown: its covers under way (librarycatcovers.go)
 		var e device.Event
 		select {
 		case ev, ok := <-events:
@@ -153,6 +155,9 @@ func (rd *reader) choose(t time.Time, splash *ui.Opening) (string, error) {
 			continue
 		case m := <-s.cat.out:
 			s.catMessage(m)
+			continue
+		case m := <-s.cat.picsOut:
+			s.catCoverMade(m)
 			continue
 		case m := <-dictsOut:
 			s.dictMessage(m)

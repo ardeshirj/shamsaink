@@ -25,11 +25,15 @@ func coversToMake(shown []library.Item, all []library.Item, made map[string]bool
 	return bs
 }
 
+// coverTileW is a small cover's width for a screen w wide: ui's tiles, four a row, the page's margins and the gaps
+// between (a wide row's width; a cover kept bigger from before 2026-11-24 is drawn smaller, as it is). A catalogue's
+// too (librarycatcovers.go).
+func coverTileW(w int) int { return (w - 2*40 - 3*36) / 4 }
+
 // makeCovers makes books' small covers in turn, for a screen w wide (a tile's width, a book's shape: 2 by 3), each
 // one's hash sent on out once kept, until done or stop is closed (a book opened: the processor is the book's).
 func makeCovers(dir string, books []library.Book, w int, out chan<- string, stop <-chan struct{}) {
-	tw := (w - 2*40 - 3*36) / 4 // ui's tiles: four a row, the page's margins and the gaps between (a wide row's width;
-	// a cover kept bigger from before 2026-11-24 is drawn smaller, as it is)
+	tw := coverTileW(w)
 	for _, b := range books {
 		select {
 		case <-stop:

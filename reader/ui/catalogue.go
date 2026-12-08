@@ -15,7 +15,8 @@ import (
 // A catalogue's book, as its row shows it.
 type CatalogueBook struct {
 	Title, Author string
-	RTL           bool // its title reads right to left
+	RTL           bool   // its title reads right to left
+	CoverFile     string // its cover picture, made small (library.PictureCoverFile), once kept; "" its words
 }
 
 // A catalogue's page as the list shows it: its sections, then its books, a row each, and in their place when there
@@ -112,10 +113,10 @@ func NewCatalogue(c CatalogueView, head *Panel, fonts *blitz.Fonts, w, h int) *L
 }
 
 // NewCatalogueTiles lays out a catalogue's books as tiles (2026-11-23, in place of rows), the library's grid and size,
-// four by three (2026-12-03; four by two, a button under each, before): a cover of its own words, nothing under it (a
-// tap opens its dialog, DrawCatalogueBook, where it is downloaded or read; the feeds' cover pictures were tried
-// 2026-12-02, a page's in about 3–4 s on the Kobo, and left until OPDS's use settles); with no books, the line in their
-// place (NewCatalogue). A pager when it has more than a page, or more pages to read (› reads the next).
+// four by three (2026-12-03; four by two, a button under each, before): its cover picture once kept (2026-12-07: the
+// feed's, downloaded in the background, librarycatcovers.go), else a cover of its own words; nothing under it (a tap
+// opens its dialog, DrawCatalogueBook, where it is downloaded or read); with no books, the line in their place
+// (NewCatalogue). A pager when it has more than a page, or more pages to read (› reads the next).
 func NewCatalogueTiles(c CatalogueView, head *Panel, fonts *blitz.Fonts, w, h int) *List {
 	if len(c.Books) == 0 {
 		return NewCatalogue(c, head, fonts, w, h)
@@ -126,8 +127,21 @@ func NewCatalogueTiles(c CatalogueView, head *Panel, fonts *blitz.Fonts, w, h in
 	}
 	for i := range ts {
 		ts[i].Size = titleSize(ts[i].Title) // the library's type for its covers of words
+		ts[i].Pic = c.Books[i].CoverFile != ""
 	}
-	l := newTiles(ts, nil, tileCols, tileRows, 0, head, fonts, w, h)
+	// the kept covers read, the page shown's only, as the library's (NewLibraryTiles)
+	pics, picsOf := map[int]picture{}, -1
+	l := newTiles(ts, func(i int) picture {
+		if p := i / (tileCols * tileRows); p != picsOf {
+			pics, picsOf = map[int]picture{}, p
+		}
+		pic, ok := pics[i]
+		if !ok {
+			pic = readCover(c.Books[i].CoverFile)
+			pics[i] = pic
+		}
+		return pic
+	}, tileCols, tileRows, 0, head, fonts, w, h)
 	if c.More { // more to read: › on the last page reads it (libraryview.go), the count says so
 		l.more = true
 		l.pager = l.drawPager(0, l.pages)

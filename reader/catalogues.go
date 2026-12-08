@@ -67,6 +67,10 @@ type catalogues struct {
 	land   []int
 	landAt string
 
+	// the covers of the page shown (librarycatcovers.go), each sent on picsOut as it comes
+	pics    catPics
+	picsOut chan catPicMsg
+
 	mu      sync.Mutex
 	shares  map[string]int // the downloads under way by entry id: per cent
 	onShelf bool           // the Catalogues side is shown: Wi-Fi kept while it is
@@ -75,7 +79,8 @@ type catalogues struct {
 // catalogues are the reader's, made at their first use: the list (opds.Catalogues), the last one used shown.
 func (rd *reader) catalogues(last string) *catalogues {
 	if rd.cat == nil {
-		rd.cat = &catalogues{out: make(chan catMsg, 8), shares: map[string]int{}}
+		rd.cat = &catalogues{out: make(chan catMsg, 8), shares: map[string]int{}, picsOut: make(chan catPicMsg, 4),
+			pics: catPics{made: map[string]bool{}, failed: map[string]bool{}}}
 	}
 	c := rd.cat
 	c.list = opds.Catalogues(rd.dir)
@@ -424,6 +429,7 @@ func (rd *reader) catalogueView(c *catalogues) ui.CatalogueView {
 		if len(m.Metadata.Authors) > 0 {
 			b.Author = m.Metadata.Authors[0].Name()
 		}
+		b.CoverFile = rd.catCoverOf(c, i) // its picture once kept (librarycatcovers.go)
 		v.Books = append(v.Books, b)
 	}
 	return v

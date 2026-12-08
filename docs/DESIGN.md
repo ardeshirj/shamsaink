@@ -459,9 +459,19 @@ left as the device has it.
     again; a choice in Browse or Filter meanwhile stops it. The books as tiles (2026-11-23, in place of rows: a mixed shelf
     pushed a Farsi title against the button column), the library's grid (`ui/tiles.go`, `newTiles`) four by three, as
     the library's, each tile book-shaped and the library's size (2026-12-03; four by two with a button under each from
-    2026-12-02, three by three before; under a section's name, whose line the page gives up, a little smaller): a cover of each book's own words in its own direction. No pictures for now: tried
-    2026-12-02 (the feed's thumbnail, else its full picture, fetched for the page shown and kept small), they came
-    3–4 s after the page on the Kobo, about 0.5 s a cover; left until OPDS's use settles. Nothing on a tile (2026-12-03: a
+    2026-12-02, three by three before; under a section's name, whose line the page gives up, a little smaller): its cover picture once kept, else a cover of its own words in its own direction. The pictures (2026-12-07, the
+    maintainer, after a trial on 2026-12-02 left out: 3–4 s after the page on the Kobo, about 0.5 s a cover) are the
+    feed's thumbnail, else its picture (`opds.Cover`), downloaded for the page shown alone in the background
+    (`librarycatcovers.go`; Wikisource's single page has 711 books), made small as a book's and kept as
+    `cache/catalogue-covers/KEY.rgb` by address, the 120 last shown (about 320 KB each; the rest removed as new ones come);
+    the page is drawn again once its
+    covers are in, so it changes once, not a tile at a time. One that fails or is over the cap keeps its cover of words,
+    not tried again until the reader starts again. Every cover picture, a book's or a catalogue's, is capped before it
+    is decoded (`library.DecodePicture`): 2 MB of file and 12 megapixels, as decoding takes memory by pixels (a 6000×9000
+    JPEG of a few MB would want over 200 MB; the Kindle has about 186 MB free). Measured 2026-12-07: the books on the
+    Kobo, their largest picture 8 KB to 1.16 MB; FarsiEPUB's covers 1600×2589 (4.1 MP, 90–130 KB; its thumbnail is the
+    same picture), Wikisource's 500 px wide, up to 670 KB on 74 of 711 books; Standard Ebooks and Ebooksgratuits give
+    none. Nothing on a tile (2026-12-03: a
     button under each until then): a tap on the cover, or a finger held on it, opens its dialog (2026-11-23, as a
     store's book) (`catalogue-book.html`): what the feed gives (language by our own names, `langName`: Go's tables would
     add 2.4 MB; year, publisher, subjects, the narration's length, the summary as plain text), then its downloads, each
