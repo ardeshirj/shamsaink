@@ -39,6 +39,10 @@ Developer panel, never in a release. Details and history: `docs/devices/`.
 - **Panels are HTML templates in modern CSS** (`reader/ui/templates/`, built from `components.html`), not HTML put
   together in Go; checked by drawing (`TestPanels`). E-ink: refresh only what changed. Details: DESIGN.md, "The
   reader's panels".
+- **Farsi only inside a book:** the interface (library, catalogues, settings, their panels and notices) is English
+  only; Farsi words (`ui/words/fa.json`) and Farsi renders are for what a book shows in its own language (the dock,
+  its panels, the highlight menu). A new interface word needs no Farsi: its screen `english: true` in the spec, or the
+  word in `english_words` on a screen a book shows too (`notice`).
 - **Direction is declared, not guessed:** content takes the direction its source declares; undeclared, `<bdi>` inside
   a line or `dir="auto"` on a block; `textdir` only where Blitz falls short, with the reason in the template
   (`principles.yaml`, `TestTextSaysItsDirection`).
