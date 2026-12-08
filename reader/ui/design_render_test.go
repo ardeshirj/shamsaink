@@ -735,6 +735,9 @@ var designRenders = map[string][]renderCase{
 			return rel(DrawNotice("update-unreachable", "warning-circle", f, w))
 		}},
 		{"update-cut", en, func(f *blitz.Fonts, w, h int) rendered { return rel(DrawNotice("update-cut", "warning-circle", f, w)) }},
+		{"catalogue-refused", en, func(f *blitz.Fonts, w, h int) rendered { // a catalogue's book its site did not give (a 4xx)
+			return rel(DrawNotice("catalogue-refused", "warning-circle", f, w, "HTTP 404"))
+		}},
 		{"update-unverified", en, func(f *blitz.Fonts, w, h int) rendered {
 			return rel(DrawNotice("update-unverified", "warning-circle", f, w))
 		}},

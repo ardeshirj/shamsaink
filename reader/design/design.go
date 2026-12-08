@@ -170,6 +170,9 @@ type Screen struct {
 	// alone in the book's language; docs/design/README.md, "Renders"): its words in the English table only (2026-11-22;
 	// every such screen marked on 2026-12-07, when the Farsi interface went)
 	English bool `yaml:"english"`
+	// of its words, those shown only from an English screen (a screen shown in a book too, as a notice: the library's
+	// notices, 2026-12-08): in the English table only
+	EnglishWords []string `yaml:"english_words"`
 }
 
 // Principle is something the design stands on, and what keeps it so.

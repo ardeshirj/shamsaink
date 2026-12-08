@@ -24,7 +24,24 @@ var (
 	ErrCut         = errors.New("the download stopped before its end")
 	ErrNotEPUB     = errors.New("the file is not an EPUB book")
 	ErrCancelled   = errors.New("the download was cancelled")
+	ErrRefused     = errors.New("the catalogue's site did not give the file") // a 4xx: not the network, waiting will not help
 )
+
+// StatusError is a download the site answered with a status other than 200: ErrRefused for a 4xx (refused, gone, not
+// found), else ErrUnreachable.
+type StatusError struct {
+	Addr, Status string
+	Code         int
+}
+
+func (e *StatusError) Error() string { return fmt.Sprintf("%v: %s: %s", e.Unwrap(), e.Addr, e.Status) }
+
+func (e *StatusError) Unwrap() error {
+	if e.Code >= 400 && e.Code < 500 {
+		return ErrRefused
+	}
+	return ErrUnreachable
+}
 
 // maxFeed is the most a catalogue's page may be: Wikisource's single page of 711 books is 1.1 MB (experiment 18).
 const maxFeed = 8 << 20
@@ -160,7 +177,7 @@ func Download(ctx context.Context, client *http.Client, addr, dir, over string, 
 	}
 	defer res.Body.Close()
 	if res.StatusCode != 200 { // a 206 for a whole file is a server's mistake (FarsiEPUB's until 2026-11-22): refused
-		return "", fmt.Errorf("%w: %s: %s", ErrUnreachable, addr, res.Status)
+		return "", &StatusError{Addr: addr, Status: res.Status, Code: res.StatusCode}
 	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return "", err

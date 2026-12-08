@@ -203,7 +203,9 @@ func TestDownloadRefused(t *testing.T) {
 		want       error
 	}{
 		{"a 206 for the whole file", epub(t, "x"), 206, "", ErrUnreachable},
-		{"not found", nil, 404, "", ErrUnreachable},
+		{"not found", nil, 404, "", ErrRefused},       // the site's answer: waiting will not change it
+		{"forbidden", nil, 403, "", ErrRefused},
+		{"the server down", nil, 503, "", ErrUnreachable}, // may come right
 		{"not an EPUB", []byte("<html>Down for maintenance</html>"), 200, "", ErrNotEPUB},
 		{"a ZIP that is not an EPUB", func() []byte {
 			var b bytes.Buffer

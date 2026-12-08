@@ -79,6 +79,7 @@
   "shelf-catalogues-about": "Books to download",
   "wifi-off-catalogue": "Wi-Fi is off. Turn it on to see the catalogues?",
   "catalogue-download-failed": "The book could not be downloaded. Try again later.",
+  "catalogue-refused": "The catalogue's site did not give this book. Nothing was added.",
   "catalogue-not-epub": "The file downloaded is not an EPUB book. Nothing was added.",
   "catalogue-count": "%s books",
   "catalogue-count-one": "1 book",

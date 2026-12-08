@@ -266,3 +266,24 @@ func TestCatalogueLanding(t *testing.T) {
 		t.Errorf("elsewhere: %v, %d up", ok, len(c.up))
 	}
 }
+
+// A failed download's notice: its site's 4xx said with its code (waiting will not help), a 5xx or the network as
+// failed (try again later), a file not an EPUB as such.
+func TestDownloadNotice(t *testing.T) {
+	for _, c := range []struct {
+		err  error
+		key  string
+		note []string
+	}{
+		{&opds.StatusError{Addr: "a", Status: "404 Not Found", Code: 404}, "catalogue-refused", []string{"HTTP 404"}},
+		{fmt.Errorf("wrapped: %w", &opds.StatusError{Code: 403}), "catalogue-refused", []string{"HTTP 403"}},
+		{&opds.StatusError{Code: 503}, "catalogue-download-failed", nil},
+		{opds.ErrCut, "catalogue-download-failed", nil},
+		{fmt.Errorf("%w: html", opds.ErrNotEPUB), "catalogue-not-epub", nil},
+	} {
+		key, note := downloadNotice(c.err)
+		if key != c.key || fmt.Sprint(note) != fmt.Sprint(c.note) {
+			t.Errorf("%v: %s %v, want %s %v", c.err, key, note, c.key, c.note)
+		}
+	}
+}

@@ -297,7 +297,7 @@ func Validate(s *Spec, src Sources) []string {
 		}
 		for w := range used {
 			for l, tab := range words {
-				if l != "en" && sc.English {
+				if l != "en" && (sc.English || slices.Contains(sc.EnglishWords, w)) {
 					continue
 				}
 				if _, ok := tab[w]; !ok {

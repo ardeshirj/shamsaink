@@ -229,7 +229,8 @@ func (s *libraryScreen) catMessage(m catMsg) {
 			fmt.Printf("library: %s not downloaded\n", m.entry)
 			if on {
 				s.buildCat(true)
-				s.showUpdate(ui.DrawNotice(downloadNotice(m.err), "warning-circle", s.rd.fonts, s.scr.W), "notice")
+				key, note := downloadNotice(m.err)
+				s.showUpdate(ui.DrawNotice(key, "warning-circle", s.rd.fonts, s.scr.W, note...), "notice")
 			}
 		} else if i := cat.row(m.entry); on && s.kind == "catalogue" && s.held == i && i >= 0 { // its dialog open: Read
 			s.catBookRedraw("here")

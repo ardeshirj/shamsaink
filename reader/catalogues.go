@@ -534,11 +534,15 @@ func (c *catalogues) row(entry string) int {
 }
 
 // downloadNotice is the words of the notice of a download that failed.
-func downloadNotice(err error) string {
-	if errors.Is(err, opds.ErrNotEPUB) {
-		return "catalogue-not-epub"
+func downloadNotice(err error) (key string, note []string) {
+	var st *opds.StatusError
+	switch {
+	case errors.Is(err, opds.ErrNotEPUB):
+		return "catalogue-not-epub", nil
+	case errors.As(err, &st) && errors.Is(err, opds.ErrRefused): // a 4xx: refused, gone, not found; its code on a grey line
+		return "catalogue-refused", []string{fmt.Sprint("HTTP ", st.Code)}
 	}
-	return "catalogue-download-failed" // the network, a cut, the storage: nothing was added either way
+	return "catalogue-download-failed", nil // the network, a 5xx, a cut, the storage: nothing was added either way
 }
 
 // headView is the catalogues' head for the level shown: the funnel when the catalogue has sections or facets (Only
