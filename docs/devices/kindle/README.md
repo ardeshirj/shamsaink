@@ -78,6 +78,15 @@ port 2222 in the Kindle's firewall (INPUT's policy is DROP) while it runs. A res
 after its timeout. What we do: on a touch, at most every 30 s, the reader sets `touchScreenSaverTimeout` (as KOReader
 does), which restarts `powerd`'s count.
 
+**The touch screen stays dead 1.44 s after a wake** (2026-12-07).
+- What: `deviced` locks the touch screen for the screensaver and unlocks it once `powerd` is out of it; the unlock
+  restarts the touch chip, whose driver waits a fixed 1001 ms for its firmware (`_pt_wait_for_fw_exit_boot_mode` in the
+  kernel's log). 1.44 s from `outOfScreenSaver` to `deviced`'s "Lock state is set to : 0", on both wakes timed. The
+  driver's `sleep_status` reads `on` as the unlock starts, 1.3 s too soon, so it cannot say when touch is back. The
+  Kobo has no such lock: we suspend it ourselves.
+- What we do: the white flash at once, the page held so its refresh ends as touch comes back (`kindleDoze`, a fixed
+  1.45 s); before, the page was back 0.6 s before it answered a tap.
+
 **A program replaced on `/mnt/us` while it runs dies of SIGBUS** (FUSE; 2026-11-06, an install over an open reader).
 What we do: `make kindle-reader-install` stops an open reader first.
 **Bluetooth headphones dropped after 20 minutes.**
@@ -140,3 +149,8 @@ Newest last; each a dated entry. The bugs above are the settled ones.
   (`docs/DESIGN.md`, "Covers"), and shown as their grey. Made in the background in 0.6–0.9 s a Standard Ebooks cover;
   twelve read in 280 ms cold from `/mnt/us`, 50 ms warm: about what the grey PNGs before took to read and decode
   (10–25 ms each).
+- 2026-12-07, found, not fixed: **a cable plugged in while the reader runs turns the power button off.** The launcher
+  pauses `volumd` (with the status bar); on the USB event `powerd` asks it whether to mount the storage
+  (`disableMounting`), gets no answer in 10 s, takes the Kindle for a USB drive and ignores every press after
+  ("Drive mode on. Ignoring power button"), a charger as much as a computer. `/mnt/us` cannot be written meanwhile
+  (`Stale file handle`). Leaving the reader resumes `volumd` and all is well again.

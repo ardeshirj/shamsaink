@@ -66,6 +66,16 @@ func (d *Device) kindleSleeps(out chan<- Event) (stop func()) {
 	return func() { cmd.Process.Kill(); cmd.Wait() }
 }
 
+// kindleTouchBack is how long the touch screen stays dead once powerd is out of the screensaver: deviced locks it for
+// the screensaver and unlocks it on waking, and the unlock restarts the touch chip, whose driver then waits a fixed
+// 1001 ms for its firmware ("_pt_wait_for_fw_exit_boot_mode ... sleep 1001" in the kernel's log). 1.44 s on both
+// wakes timed (2026-12-07, /var/log/messages: outOfScreenSaver to deviced's "Lock state is set to : 0"). The driver's
+// sleep_status file reads "on" as the unlock starts, 1.3 s too soon, so the time is fixed, not read.
+const kindleTouchBack = 1450 * time.Millisecond
+
+// kindlePageRefresh is about how long the page's own refresh takes (GC16 with a flash, whole screen).
+const kindlePageRefresh = 450 * time.Millisecond
+
 // kindleDoze shows pic until powerd comes out of the screensaver, then puts back what the screen showed. powerd
 // suspends the Kindle meanwhile, and takes Wi-Fi and the light down and up itself.
 func (d *Device) kindleDoze(pic image.Image) {
@@ -89,6 +99,8 @@ func (d *Device) kindleDoze(pic image.Image) {
 	<-d.wake
 	t = time.Now()
 	d.Screen.Clean() // white first: the sleep screen, left for hours, does not stay behind the page
+	// the page held so it is complete as the touch screen comes back, not before: a page that ignored taps
+	time.Sleep(time.Until(t.Add(kindleTouchBack - kindlePageRefresh)))
 	d.Screen.Restore(back)
 	fmt.Printf("awake: page back in %.0f ms\n", ms(t))
 	d.Usage("wake", fmt.Sprintf(" asleep=%d", int(time.Now().Round(0).Sub(slept).Seconds())))
