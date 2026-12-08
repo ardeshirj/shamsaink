@@ -290,6 +290,12 @@ hash when first seen, so books from before kept their keys as IDs (no files rena
   | a new path, a book's hash | moved (its file gone) or an identical copy (its file still there) |
   | a new path, the hash in a place file no book holds | the book it was kept for (`library.json` lost, or moved meanwhile) |
   | nothing | a new book, its hash as ID (taken: `-2`, ...) |
+- **Hashed only when changed** (2026-12-08, experiment 23): hashing every book each time the library was shown took
+  4.5 s on the Kobo and 22 s on the Kindle for 1,000 books (SHA-256 on 32-bit ARM). `library.json` keeps the opened
+  path's size and modification time; a file with the same path, the same size and the same time, or one a whole
+  number of hours from it up to 14 (FAT's local time read with another timezone, or summer time), keeps its hash
+  (`unchanged` in `scan.go`); 0.14 s on the Kobo, 0.35 s on the Kindle. A copy is hashed every scan. The shelf lists
+  `places/` once and reads only the files there (`library.Shelf`; 1.24 s → 0.29 s on the Kindle, cache emptied).
 - **Rebuildable:** a place file is `DOC AT SHARE`, then the file's hash and path (older readers read the first line
   only), so a lost `library.json` is made again by the next scan. A book changed and moved in one go is a new book.
 - **A new edition, opened:** the place's hash differs, so it opens at the same share read (`atShare`); highlights whose
@@ -300,8 +306,10 @@ hash when first seen, so books from before kept their keys as IDs (no files rena
   same book.
 - **Later:** notes as a field of a highlight, as Kobo's `Bookmark` rows.
 - **Considered:** the path as key (Kobo's and the Kindle's, checked on ours: copies separate, but a rename starts
-  again); folders beside each book (KOReader's `.sdr`: clutter, reading scattered); the modification time (FAT's moved
-  8 hours on the Kobo, 2026-11-05); the whole file hashed (6.4 s for a narrated book on the Kindle).
+  again); folders beside each book (KOReader's `.sdr`: clutter, reading scattered); the modification time as the key
+  (FAT's moved 8 hours on the Kobo, 2026-11-05; used only to skip a hash, above); the whole file hashed (6.4 s for a
+  narrated book on the Kindle); the ZIP's central directory alone hashed (as good an identity, less to hash, but every
+  book's hash changed once: only if a large library's first scan bothers readers, experiment 23).
 
 ## 3. The engines
 

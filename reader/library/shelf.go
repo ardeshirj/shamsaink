@@ -29,12 +29,29 @@ type Item struct {
 	Marked time.Time // when it was marked
 }
 
-// Shelf reads every book's place file.
+// Shelf reads every book's place and mark files: the folder listed once, then only the files there read. Looking for
+// each book's two files took 1.24 s for 1,000 books on the Kindle, most of them never opened (experiment 23,
+// 2026-12-08: a file looked for and not there costs about as much as one found, through the Kindle's FUSE storage).
 func Shelf(books []Book, dir string) []Item {
+	kept := map[string]bool{}
+	if es, err := os.ReadDir(filepath.Join(dir, "places")); err == nil {
+		for _, e := range es {
+			kept[e.Name()] = true
+		}
+	}
 	out := make([]Item, len(books))
 	for i, b := range books {
-		w, s, ok := Place(dir, b.ID)
-		m, at := markOf(dir, b.ID, ok, s)
+		var w time.Time
+		var s float64
+		var ok bool
+		if kept[b.ID+".place"] {
+			w, s, ok = Place(dir, b.ID)
+		}
+		var m int
+		var at time.Time
+		if kept[b.ID+".mark"] {
+			m, at = markOf(dir, b.ID, ok, s)
+		}
 		out[i] = Item{b, ok, w, s, m, at}
 	}
 	return out
