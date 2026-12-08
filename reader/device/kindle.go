@@ -21,45 +21,63 @@ import (
 // The reader answers it as on the Kobo, the book kept open: goingToScreenSaver shows the sleep screen, and
 // outOfScreenSaver puts the page back (kindleDoze).
 
-// kindleSleeps sends to out when powerd goes to the screensaver, and wakes a doze when it comes out, until stop is
-// called.
+// kindleSleeps sends to out when powerd goes to the screensaver or a computer takes the drive (Leave), and wakes a
+// doze when it comes out, until stop is called.
 func (d *Device) kindleSleeps(out chan<- Event) (stop func()) {
-	cmd := exec.Command("lipc-wait-event", "-m", "com.lab126.powerd", "goingToScreenSaver,outOfScreenSaver,readyToSuspend")
+	sleeps := lipcEvents("com.lab126.powerd", "goingToScreenSaver,outOfScreenSaver,readyToSuspend", func(f []string) {
+		switch f[0] {
+		case "goingToScreenSaver":
+			if d.dozing.Load() {
+				return
+			}
+			select {
+			case out <- Event{Sleep: true}:
+			default:
+			}
+		case "readyToSuspend":
+			if d.dozing.Load() {
+				fmt.Printf("  powerd: ready to suspend (%s)\n", strings.Join(f[1:], " "))
+			}
+		case "outOfScreenSaver":
+			if d.dozing.Load() {
+				select {
+				case d.wake <- struct{}{}:
+				default:
+				}
+			}
+		}
+	})
+	// a computer took the drive (hal's usbConfigured: a computer only, not a charger; none for a cable already in when
+	// the reader starts). powerd goes into drive mode and ignores the power button until the drive is ejected, which
+	// it cannot be while volumd is paused under us. The reader leaves, the launcher resumes volumd, and the Kindle's own
+	// USB screen comes up, as under its own software. hal's, not powerd's copy: powerd first asks the paused volumd,
+	// waits 10 s, and did not always pass it on (2026-12-07).
+	drive := lipcEvents("com.lab126.hal", "usbConfigured", func([]string) {
+		fmt.Println("a computer took the drive: leaving")
+		select {
+		case out <- Event{Leave: true}:
+		default:
+		}
+	})
+	return func() { sleeps(); drive() }
+}
+
+// lipcEvents calls on with each event of source among names (comma-separated), its name first and then its values,
+// until the returned function is called. Not on a Kindle (no lipc-wait-event), nothing.
+func lipcEvents(source, names string, on func(f []string)) (stop func()) {
+	cmd := exec.Command("lipc-wait-event", "-m", source, names)
 	// ended with the reader even when the reader is killed, not left (an install's restart, a test's stop): left
 	// running, each was one more listener orphaned (four found on 2026-11-21)
 	cmd.SysProcAttr = &syscall.SysProcAttr{Pdeathsig: syscall.SIGTERM}
 	stdout, err := cmd.StdoutPipe()
 	if err != nil || cmd.Start() != nil {
-		return func() {} // not on a Kindle: never asleep
+		return func() {}
 	}
 	go func() {
-		// a line an event: its name, then its source
-		s := bufio.NewScanner(stdout)
+		s := bufio.NewScanner(stdout) // a line an event
 		for s.Scan() {
-			f := strings.Fields(s.Text())
-			if len(f) == 0 {
-				continue
-			}
-			switch f[0] {
-			case "goingToScreenSaver":
-				if d.dozing.Load() {
-					continue
-				}
-				select {
-				case out <- Event{Sleep: true}:
-				default:
-				}
-			case "readyToSuspend":
-				if d.dozing.Load() {
-					fmt.Printf("  powerd: ready to suspend (%s)\n", strings.Join(f[1:], " "))
-				}
-			case "outOfScreenSaver":
-				if d.dozing.Load() {
-					select {
-					case d.wake <- struct{}{}:
-					default:
-					}
-				}
+			if f := strings.Fields(s.Text()); len(f) > 0 {
+				on(f)
 			}
 		}
 	}()

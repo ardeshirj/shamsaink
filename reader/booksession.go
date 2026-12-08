@@ -256,10 +256,13 @@ func (s *session) idle() bool {
 // input handles an event from the device: sleep, else a touch, by what is shown.
 func (s *session) input(e device.Event) {
 	defer s.grabs() // the brackets shown, if any, for the touch screen
-	if e.Hold == device.NotHeld && e.Button == 0 && !e.Sleep && !e.Swipe && !e.Power && !e.Clock && !e.Sound {
+	if e.Hold == device.NotHeld && e.Button == 0 && !e.Sleep && !e.Leave && !e.Swipe && !e.Power && !e.Clock && !e.Sound {
 		s.unpress() // a tap that was pressed first: its words undone, then the tap answered
 	}
 	switch {
+	case e.Leave: // the reader ends: the book left as × leaves it, and no library after
+		s.leave()
+		s.rd.quit = true
 	case e.Sleep:
 		s.sleep()
 	case e.Power || e.Clock || e.Sound:
@@ -338,10 +341,11 @@ func (s *session) buttonTap(b int) device.Gesture {
 	return g
 }
 
-// drain drops the touches queued (made while asleep, or while the narration was stopped); a sleep among them is kept.
+// drain drops the touches queued (made while asleep, or while the narration was stopped); a sleep or a leave among
+// them is kept.
 func (s *session) drain() {
 	for len(s.events) > 0 {
-		if e := <-s.events; e.Sleep {
+		if e := <-s.events; e.Sleep || e.Leave {
 			s.pending = &e
 			return
 		}
@@ -443,7 +447,7 @@ func (s *session) turn(g device.Gesture) {
 	turned, open := apply(s.r, g, s.scr.W, s.scr.H)
 	for len(s.events) > 0 && !open {
 		e := <-s.events
-		if e.Sleep {
+		if e.Sleep || e.Leave {
 			s.pending = &e
 			break
 		}

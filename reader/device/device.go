@@ -98,6 +98,7 @@ func (d *Device) Colour() bool {
 type Event struct {
 	Gesture
 	Sleep  bool
+	Leave  bool // the reader to end, its place kept: on the Kindle, a computer took its drive (kindle.go)
 	Power  bool // a power supply changed (a charger plugged or unplugged, power.go): the battery to read again
 	Clock  bool // a new minute started (clock.go): the time to read again
 	Button int  // a page button pressed: 1 forward (the lower button), -1 back (the upper), as the reader's setting has them

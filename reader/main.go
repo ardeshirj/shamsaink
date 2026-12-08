@@ -51,6 +51,7 @@ type reader struct {
 	pages drawnPages
 	over  *image.Gray
 	lib   bool // books are opened from the library: a slow one shows the loading screen, not the opening one
+	quit  bool // the device asked the reader to end (device.Event.Leave): the library not shown again
 
 	splashUntil time.Time           // the opening screen shown at the start stays at least until then (ui.SplashFor)
 	splash      *ui.Opening         // the opening screen, made once (opening): the same for the whole run

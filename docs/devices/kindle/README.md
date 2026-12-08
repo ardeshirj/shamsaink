@@ -87,6 +87,18 @@ does), which restarts `powerd`'s count.
 - What we do: the white flash at once, the page held so its refresh ends as touch comes back (`kindleDoze`, a fixed
   1.45 s); before, the page was back 0.6 s before it answered a tap.
 
+**Plugged into a computer, the power button goes dead** (2026-12-07).
+- What: the computer takes the drive (`hal`'s `usbConfigured`: a computer only, not a charger) and powerd goes into
+  drive mode (`USBMounted`), ignoring every press ("Drive mode on. Ignoring power button") until the drive is ejected,
+  as under Kindle's own software, which hands its storage over and shows its USB screen. With `volumd` paused by the
+  launcher the storage is never handed over, so nothing could be ejected and the button stayed dead until the cable
+  came out. Plugging in also wakes a sleeping Kindle. powerd passes `usbConfigured` on only after asking the paused
+  `volumd` (10 s), and not always: `hal`'s own is the one to hear. A cable already in when the reader starts sends none.
+- What we do: on `hal`'s `usbConfigured` the reader leaves (the book's place kept, as ×), the launcher resumes
+  `volumd`, and the Kindle's own USB screen comes up; eject, and ShamsaInk is opened again as usual. As Kindle's own
+  software does; the Kobo instead keeps reading and offers its drive after ShamsaInk is left (Nickel stopped under us
+  hands nothing over), the difference forced by powerd's drive mode.
+
 **A program replaced on `/mnt/us` while it runs dies of SIGBUS** (FUSE; 2026-11-06, an install over an open reader).
 What we do: `make kindle-reader-install` stops an open reader first.
 **Bluetooth headphones dropped after 20 minutes.**
@@ -149,12 +161,3 @@ Newest last; each a dated entry. The bugs above are the settled ones.
   (`docs/DESIGN.md`, "Covers"), and shown as their grey. Made in the background in 0.6–0.9 s a Standard Ebooks cover;
   twelve read in 280 ms cold from `/mnt/us`, 50 ms warm: about what the grey PNGs before took to read and decode
   (10–25 ms each).
-- 2026-12-07, found, not fixed: **plugged into a computer while the reader runs, the power button goes dead.** Plugging
-  in wakes the Kindle (powerd out of the screensaver, reason 2) and powerd goes into drive mode (`USBMounted`), as it
-  does under Kindle's own software, which hands its storage over and waits for the computer to eject it. With
-  `volumd` paused by the launcher the storage is never handed over, so nothing can be ejected, and powerd ignores every
-  press ("Drive mode on. Ignoring power button") until the cable comes out. Reproduced: asleep in ShamsaInk, plugged
-  in, three presses ignored. A computer only: the cable already in when the reader started, or a USB port that only
-  charges, leaves the button working. When the reader stops (an install), `volumd` resumes, the computer mounts the
-  drive in the background, and `/mnt/us` cannot be written here (`Stale file handle`) until it is ejected there. The
-  fix to look at: the reader leaving when a computer is plugged in, as Kindle's own software and KOReader do.

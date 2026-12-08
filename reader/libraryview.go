@@ -29,11 +29,14 @@ func (rd *reader) browse(t time.Time) error {
 	rd.lib = true
 	for {
 		path, err := rd.choose(t, splash)
-		if err != nil || path == "" {
+		if err != nil || path == "" || rd.quit {
 			return err
 		}
 		if err := rd.read(map[string]string{"book": path}, time.Now()); err != nil {
 			fmt.Fprintln(os.Stderr, "shamsaink:", err)
+		}
+		if rd.quit { // the device asked the reader to end (device.Event.Leave): no library after the book
+			return nil
 		}
 		t = time.Now()
 	}
@@ -180,14 +183,20 @@ func (s *libraryScreen) input(e device.Event) (path string, done bool) {
 	rd, v := s.rd, s.v
 	head := v.HeadAt(e.X, e.Y)
 	switch {
+	case e.Leave: // the reader ends (device.Event.Leave)
+		rd.quit = true
+		return "", true
 	case e.Sleep:
 		var cover *sleepBook
 		if last := lastRead(s.all); last != nil {
 			cover = sleepOf(s.set, last.Book)
 		}
 		rd.dev.Doze(rd.dir, s.splash.Gray, rd.sleepText(cover))
-		for len(s.events) > 0 { // the touches made while asleep
-			<-s.events
+		for len(s.events) > 0 { // the touches made while asleep; a leave kept
+			if e := <-s.events; e.Leave {
+				rd.quit = true
+				return "", true
+			}
 		}
 		s.headChanged() // the screen put back as it was: its time from before the sleep
 	case e.Button != 0: // a page button turns the list's pages, unless a panel is open (a hold does nothing)
