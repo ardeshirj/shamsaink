@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -8,8 +9,8 @@ import (
 	"shamsainkreader/design"
 )
 
-// englishOnly are the words only screens shown in English use (the spec's english: true, the library and its panels):
-// in the English table alone.
+// englishOnly are the words only screens shown in English use (the spec's english: true, the library and its panels;
+// a shared screen's english_words): in the English table alone.
 func englishOnly(t *testing.T) map[string]bool {
 	s, err := design.Load()
 	if err != nil {
@@ -18,7 +19,7 @@ func englishOnly(t *testing.T) map[string]bool {
 	only, shared := map[string]bool{}, map[string]bool{}
 	for _, sc := range s.Screens {
 		for _, w := range sc.Words {
-			if sc.English {
+			if sc.English || slices.Contains(sc.EnglishWords, w) { // a screen a book shows too: its english_words
 				only[w] = true
 			} else {
 				shared[w] = true
