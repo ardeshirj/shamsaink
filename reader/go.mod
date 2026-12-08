@@ -6,6 +6,7 @@ go 1.27
 toolchain go1.27.4
 
 require (
+	github.com/ardeshirj/soheildict v0.0.0-20261208012350-4ec39caebe9b
 	github.com/readium/go-toolkit v0.16.2
 	golang.org/x/crypto/x509roots/fallback v0.0.0-20261115193255-739070949446
 	golang.org/x/image v0.47.0
@@ -55,6 +56,7 @@ require (
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/googleapis/enterprise-certificate-proxy v0.3.23 // indirect
 	github.com/googleapis/gax-go/v2 v2.26.2 // indirect
+	github.com/ianlewis/go-dictzip v0.2.0 // indirect
 	github.com/kr/text v0.2.0 // indirect
 	github.com/pkg/errors v0.9.1 // indirect
 	github.com/planetscale/vtprotobuf v0.6.1-0.20240319094008-0393e58bdf10 // indirect
