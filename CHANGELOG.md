@@ -9,6 +9,8 @@ Covers from Standard Ebooks and Wikisource.
 - **Standard Ebooks' books show their covers:** its free feed gives them in its own way (Media RSS), now read too.
 - **Wikisource's covers come:** its picture servers refused the reader's requests, which didn't say what sent them;
   every request now names ShamsaInk, its version and its home page, and nothing about you.
+- **A book the catalogue's site won't give** (refused, gone, not found) says so, with its HTTP code, instead of
+  "Try again later": waiting won't change it.
 
 ## 0.15.0-beta (2026-12-08)
 Covers in catalogues, and a limit on every cover picture.
