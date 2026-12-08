@@ -4,7 +4,7 @@ templates: [meaning.html]
 buttons: word-held
 status: built
 purpose: "A word's meaning, in the highlight menu's place when its Meaning is tapped: a box as wide as the page's text, hung by the word as the menu is (under it, over it when there is no room), as high as the article, at most half the screen. The word as the dictionary has it, then the article in its own direction and language; under the dictionary's name: one a language (same language only, for now: fa→fa, en→en), SoheilDict's when it is there (2026-12-07, the maintainer: segments for several went). An article longer than the Card is cut after the last meaning that fits, More under it saying how many are left (2026-12-07); tapped, the whole article on a page of its own under the book's bar, the word its title in the middle, turned as a book's page is, × back to the book: the same level, larger, not a third (Kindle's full definition)."
-enter: [{gesture: tap, from: highlight-menu}]
+enter: [{gesture: tap, control: hl-meaning, from: highlight-menu}]
 controls:
   - {id: meaning-more, component: button, action: goto, to: meaning-page, does: "opens the whole article on a page of its own", when: "the article is longer than the Card", emits: "meaning: the whole article", walk: "never: planned"}
 dismiss: tap-outside
