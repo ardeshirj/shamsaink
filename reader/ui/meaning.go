@@ -9,8 +9,8 @@ import (
 )
 
 // WordSense is the top of the highlight menu for one word chosen: the word as the dictionary has it, in the book's
-// direction and language, and its first meaning in the dictionary's; or, with None, the word as the page has it and a
-// grey line saying why there is no meaning (2026-12-07, the maintainer): NoneMissing, the language's dictionary hasn't
+// direction and language, and its first meaning in the dictionary's; or, with None, only a grey line saying why there
+// is no meaning (the word, underlined just above, not repeated) (2026-12-07, the maintainer): NoneMissing, the language's dictionary hasn't
 // it; NoneNoDictionary, there is no dictionary for its language.
 type WordSense struct {
 	Word, WordDir, WordLang string

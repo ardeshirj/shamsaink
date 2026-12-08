@@ -1199,7 +1199,7 @@ func meaningPageOf(samples map[string]meaningCase, page int, f *blitz.Fonts, w, 
 	return rendered{img: screenOf(w, h, l.Draw), boxes: l.Boxes(), placement: "screen"}
 }
 
-// pageNoMeaning is pageMeaning with no meaning found: the word as the page has it and a grey line, the dictionary's not
+// pageNoMeaning is pageMeaning with no meaning found: a grey line alone at the menu's top, the dictionary's not
 // having it or (noDict) no dictionary for the book's language.
 func pageNoMeaning(f *blitz.Fonts, w, h int, noDict bool) rendered {
 	none := NoneMissing

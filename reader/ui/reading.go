@@ -64,7 +64,7 @@ func spacing(v float32) string {
 // DrawHighlightMenu draws the menu by words chosen on the page (templates/highlight-menu.html): Highlight (hl-make),
 // or Remove highlight (hl-remove) when made is a highlight held; Listen from here (hl-listen) when the book is
 // narrated; with word (one word chosen), the word and its first meaning at the top, and Meaning (hl-meaning), or, when
-// no meaning was found (WordSense.None), the word and a grey line saying why. Hang puts it by the words.
+// no meaning was found (WordSense.None), a grey line saying why. Hang puts it by the words.
 func DrawHighlightMenu(made, narrated bool, word *WordSense, fonts *blitz.Fonts, w int) *Panel {
 	note := ""
 	if word != nil {
