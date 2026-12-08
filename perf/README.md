@@ -57,6 +57,18 @@ committed). KOReader gets a copy of the same file.
 each step's whole driver log. `summarize.py` takes every run (`--since DATE` for the recent ones): the median of every
 timing, each run's own median beside it so the runs' spread shows.
 
+## A large library
+
+`reader/cmd/makelib` makes a library of made-up books (our own words, never committed) and times the library's scan
+and shelf on it, on the Mac or on a device (built for ARMv7, the books made on the device itself): how and what it
+found, `experiments/23-large-library/NOTES.md`.
+
+```
+makelib make DIR 1000        # 1,000 EPUBs into DIR/books (1.3 GB; 16 min on the Kobo, 31 on the Kindle)
+makelib time DIR             # the first scan, the scan again, the shelf, a few covers
+makelib scan DIR [rehash]    # the scan and shelf alone; rehash: every file hashed, as before 2026-12-08
+```
+
 ## A new device
 
 Its entry in `e2e/devices.yaml` (with `tmp`, a RAM folder), its design profile (ShamsaInk's controls), and a
