@@ -4,6 +4,11 @@ ShamsaInk's versions, newest first. A version is a git tag `vX.Y.Z`; pushing one
 packages and puts them on GitHub's Releases page. A version's section here is its release's notes. How versions are numbered and released
 is at the end, under "Versions and releases".
 
+## 0.15.2-beta (2026-12-08)
+The clock over a Farsi book in Persian digits again.
+- **The bar's clock follows the book:** over a Farsi book its time is in Persian digits, as it was before the
+  interface became English only; in the library, and over other books, it stays in Latin digits.
+
 ## 0.15.1-beta (2026-12-08)
 Covers from Standard Ebooks and Wikisource.
 - **Standard Ebooks' books show their covers:** its free feed gives them in its own way (Media RSS), now read too.
