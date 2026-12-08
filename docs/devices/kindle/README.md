@@ -149,8 +149,12 @@ Newest last; each a dated entry. The bugs above are the settled ones.
   (`docs/DESIGN.md`, "Covers"), and shown as their grey. Made in the background in 0.6–0.9 s a Standard Ebooks cover;
   twelve read in 280 ms cold from `/mnt/us`, 50 ms warm: about what the grey PNGs before took to read and decode
   (10–25 ms each).
-- 2026-12-07, found, not fixed: **a cable plugged in while the reader runs turns the power button off.** The launcher
-  pauses `volumd` (with the status bar); on the USB event `powerd` asks it whether to mount the storage
-  (`disableMounting`), gets no answer in 10 s, takes the Kindle for a USB drive and ignores every press after
-  ("Drive mode on. Ignoring power button"), a charger as much as a computer. `/mnt/us` cannot be written meanwhile
-  (`Stale file handle`). Leaving the reader resumes `volumd` and all is well again.
+- 2026-12-07, found, not fixed: **plugged into a computer while the reader runs, the power button goes dead.** Plugging
+  in wakes the Kindle (powerd out of the screensaver, reason 2) and powerd goes into drive mode (`USBMounted`), as it
+  does under Kindle's own software, which hands its storage over and waits for the computer to eject it. With
+  `volumd` paused by the launcher the storage is never handed over, so nothing can be ejected, and powerd ignores every
+  press ("Drive mode on. Ignoring power button") until the cable comes out. Reproduced: asleep in ShamsaInk, plugged
+  in, three presses ignored. A computer only: the cable already in when the reader started, or a USB port that only
+  charges, leaves the button working. When the reader stops (an install), `volumd` resumes, the computer mounts the
+  drive in the background, and `/mnt/us` cannot be written here (`Stale file handle`) until it is ejected there. The
+  fix to look at: the reader leaving when a computer is plugged in, as Kindle's own software and KOReader do.
