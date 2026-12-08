@@ -4,6 +4,12 @@ ShamsaInk's versions, newest first. A version is a git tag `vX.Y.Z`; pushing one
 packages and puts them on GitHub's Releases page. A version's section here is its release's notes. How versions are numbered and released
 is at the end, under "Versions and releases".
 
+## 0.15.1-beta (2026-12-08)
+Covers from Standard Ebooks and Wikisource.
+- **Standard Ebooks' books show their covers:** its free feed gives them in its own way (Media RSS), now read too.
+- **Wikisource's covers come:** its picture servers refused the reader's requests, which didn't say what sent them;
+  every request now names ShamsaInk, its version and its home page, and nothing about you.
+
 ## 0.15.0-beta (2026-12-08)
 Covers in catalogues, and a limit on every cover picture.
 - **Catalogues show their books' covers:** a catalogue that gives covers (FarsiEPUB's, Wikisource's) shows them on
