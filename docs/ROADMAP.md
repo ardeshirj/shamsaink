@@ -282,6 +282,18 @@ keyboard first ("Now").
   `reader/device/`), the library's columns and rows as many as fit with a cover at least ~25–30 mm wide, and the
   other screens (panels, dock, bars) checked the same way. When a larger or lower-ppi device becomes a target.
 
+- Manga and comics, after fixed-layout books (2026-12-08, experiment 22; `DESIGN.md`, "Fixed-layout books"):
+  - **Colour pages** on the Libra Colour: a page with colour pictures handed over in colour and shown as the covers are
+    (`ShowRGBA`); measured first: the colour refresh's time, the filter's half resolution, the memory. Volume 1 of *Black
+    Jack* has 9 colour pages to try it on.
+  - **Faster pictures:** a page is ready in ~0.85 s on the Kobo, nearly all of it the JPEG's decoding (jpeg-decoder,
+    no SIMD on ARM): zune-jpeg, already a dependency, to measure; and PNG pages (1–1.4 s, our `fixed-basics`).
+  - **A tap lost while a page is drawn ahead** (once in two runs of `fixed-layout` on the Kobo): the dock's Contents
+    tapped while the next page was being drawn (1–1.4 s for its PNG) turned the page instead; to reproduce and explain
+    before the pages are made faster, which would hide it.
+  - Two pages side by side with the device turned (`page-spread-left`/`-right`), a panel zoomed, a page's own
+    `rendition:layout`, the Text panel's settings hidden for such a book.
+
 ### Upstream to Blitz (2026-10-29)
 Neither patch is planned or proposed there (roadmap #119, tracking #255 and #259), and neither is e-ink only.
 - **Line culling** (`engine/patches/blitz-cull-lines.patch`, ~20 lines): a small PR. Blitz skips whole elements off the
@@ -303,3 +315,7 @@ Neither patch is planned or proposed there (roadmap #119, tracking #255 and #259
   70× real time on the Kindle, go-mp3 5× (12). Against: go-toolkit is the existing tool (contents, page lists,
   locators, obfuscated fonts, direction, SMIL) and Rust has no Readium. First: where the 480 ms goes, and go-toolkit's
   part checked against Rust's EPUB crates, SMIL first.
+- **Pages of *Give My Regards to Black Jack* in the repository?** (2026-12-08) Its author lets anyone copy and publish it
+  (<https://densho810.com/free/>), so unlike other books its pages could be committed (references, the README), with
+  its title and author shown as the author asks and each published use reported by e-mail within a month; some pages quote
+  lyrics managed by JASRAC (experiment 22's notes), never those. Today only our own `fixed-basics` is committed.

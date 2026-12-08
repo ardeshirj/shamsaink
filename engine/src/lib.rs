@@ -113,6 +113,13 @@ pub struct Options {
     pub keep: usize,
     /// the book's script, from its language: which fallback font comes first (`font_context`)
     pub script: BookScript,
+    /// a fixed-layout book (`rendition:layout` `pre-paginated`: manga, comics, picture books): each document one page,
+    /// laid out at its own viewport's size, without our margins or text size, and drawn whole, scaled to fit the
+    /// screen and centred (`Fit`)
+    pub fixed: bool,
+    /// pictures blurred after they are scaled, by this Gaussian's sigma in screen pixels (0: not): a colour screen's
+    /// filter shows grey screentone as a rainbow (experiment 22: 0.8 px all but takes it away on the Kobo Libra Colour)
+    pub soften: f32,
 }
 
 /// What a book's language says about its fonts: Hebrew and the languages written in the Arabic script other than Farsi
@@ -138,7 +145,7 @@ impl BookScript {
 
 impl Default for Options {
     fn default() -> Self {
-        Options { width: 1072, height: 1448, margin: 60, font_size: 34.0, line_height: 0.0, orphans: 2, widows: 2, keep: 2, script: BookScript::Other }
+        Options { width: 1072, height: 1448, margin: 60, font_size: 34.0, line_height: 0.0, orphans: 2, widows: 2, keep: 2, script: BookScript::Other, fixed: false, soften: 0.0 }
     }
 }
 
@@ -183,12 +190,23 @@ pub struct Page {
     pub lines: usize, // lines of text on it
 }
 
+/// Where a page is drawn on the screen (`Book::fit`).
+#[derive(Clone, Copy, Debug)]
+struct Fit {
+    scale: f64,
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+}
+
 pub struct Book {
     src: Arc<dyn Source>,
     spine: Vec<String>,
     fctx: Option<parley::FontContext>,
     docs: Vec<Option<HtmlDocument>>, // None: not laid out, or let go
     paged: Vec<bool>,                // its pages are in `pages` (kept when the document is let go)
+    sizes: Vec<(f64, f64)>,          // a fixed-layout book's: each document's viewport, once laid out
     used: Vec<usize>,                // the documents the reader used, the last first
     fetched: Arc<AtomicU64>,         // time in Files, microseconds
     /// where the time of the last document laid out went
@@ -226,16 +244,25 @@ impl Book {
             fctx: font_context(fonts, opts.script),
             docs: spine.iter().map(|_| None).collect(),
             paged: vec![false; spine.len()],
+            sizes: vec![(opts.width as f64, opts.height as f64); spine.len()],
             used: vec![],
             fetched: Default::default(),
             last_load: Default::default(),
             pages: vec![],
             opts,
             glyphs: Default::default(),
-            pictures: Default::default(),
+            pictures: pictures::Cache::new(opts.soften),
             renderer: VelloCpuImageRenderer::new(opts.width, opts.height),
             rgba: vec![],
         }
+    }
+
+    /// Makes a book just made (`new`, nothing laid out or restored) a fixed-layout one, its pictures softened by
+    /// `soften` (`Options::fixed`, `Options::soften`).
+    pub fn set_fixed(&mut self, soften: f32) {
+        self.opts.fixed = true;
+        self.opts.soften = soften;
+        self.pictures = pictures::Cache::new(soften);
     }
 
     /// Lays out spine document `doc` for the reader (paginating it the first time); its pages are `pages[range]`.
@@ -261,7 +288,7 @@ impl Book {
         let mut w = saved::W(saved::MAGIC.to_vec());
         w.u32(saved::VERSION);
         let o = self.opts;
-        for v in [o.width, o.height, o.margin, o.font_size.to_bits(), o.line_height.to_bits(), o.orphans as u32, o.widows as u32, o.script as u32] {
+        for v in [o.width, o.height, o.margin, o.font_size.to_bits(), o.line_height.to_bits(), o.orphans as u32, o.widows as u32, o.script as u32, o.fixed as u32, o.soften.to_bits()] {
             w.u32(v);
         }
         w.u32(self.spine.len() as u32);
@@ -290,7 +317,7 @@ impl Book {
                 return None;
             }
             let o = self.opts;
-            for v in [o.width, o.height, o.margin, o.font_size.to_bits(), o.line_height.to_bits(), o.orphans as u32, o.widows as u32, o.script as u32] {
+            for v in [o.width, o.height, o.margin, o.font_size.to_bits(), o.line_height.to_bits(), o.orphans as u32, o.widows as u32, o.script as u32, o.fixed as u32, o.soften.to_bits()] {
                 if r.u32()? != v {
                     return None;
                 }
@@ -343,6 +370,11 @@ impl Book {
         let t = Instant::now();
         let html = self.src.read(path).map(|b| String::from_utf8_lossy(&b).into_owned()).unwrap_or_default();
         lt.read = ms(t);
+        if opts.fixed {
+            // laid out as its maker drew it, at its viewport's size (the screen's if it states none)
+            let (vw, vh) = viewport(&html).unwrap_or((opts.width, opts.height));
+            self.sizes[doc] = (vw as f64, vh as f64);
+        }
         // the shared page settings: text size and margins (the top one as the first page's), padding below so the
         // painter can scroll the last page to the top, and the line spacing if one is set
         let lh = if opts.line_height > 0.0 { format!(" * {{ line-height: {} !important; }}", opts.line_height) } else { String::new() };
@@ -352,14 +384,16 @@ impl Book {
             opts.height,
             m = opts.margin
         );
-        let html = html.replacen("</head>", &css, 1);
+        let html = if opts.fixed { html } else { html.replacen("</head>", &css, 1) };
+        let (vw, vh) = self.sizes[doc];
+        let (vw, vh) = if opts.fixed { (vw as u32, vh as u32) } else { (opts.width, opts.height) };
         let t = Instant::now();
         let mut d = HtmlDocument::from_html(
             &html,
             DocumentConfig {
                 base_url: Some(format!("{ROOT}{path}")),
                 net_provider: Some(Arc::new(Files(Arc::clone(&self.src), Arc::clone(&self.fetched))) as _),
-                viewport: Some(Viewport::new(opts.width, opts.height, 1.0, ColorScheme::Light)),
+                viewport: Some(Viewport::new(vw, vh, 1.0, ColorScheme::Light)),
                 font_ctx: self.fctx.clone(),
                 ua_stylesheets: ua_stylesheets(),
                 ..Default::default()
@@ -378,7 +412,12 @@ impl Book {
         let t = Instant::now();
         if !self.paged[doc] {
             let mut pages = vec![];
-            paginate(&blocks(d.as_ref()), doc, opts.margin as f64, &opts, &mut pages);
+            if opts.fixed {
+                let lines = blocks(d.as_ref()).iter().map(|b| b.lines.iter().filter(|l| l.text).count()).sum();
+                pages.push(Page { doc, top: 0.0, bottom: vh as f64, lines });
+            } else {
+                paginate(&blocks(d.as_ref()), doc, opts.margin as f64, &opts, &mut pages);
+            }
             let at = self.pages.partition_point(|p| p.doc < doc);
             self.pages.splice(at..at, pages);
             self.paged[doc] = true;
@@ -442,13 +481,21 @@ impl Book {
         let p = self.pages[n];
         self.layout(p.doc);
         let (w, h, m) = (self.opts.width, self.opts.height, self.opts.margin as f64);
+        let fit = self.fit(p.doc);
         let doc = self.docs[p.doc].as_mut().expect("laid out just now").as_mut();
-        doc.set_viewport_scroll(blitz_dom::Point { x: 0.0, y: p.top - m });
         let mut split = glyphs::Split::new(&mut self.glyphs, &mut self.pictures);
-        paint_scene(&mut split, doc, 1.0, w, h, 0, 0);
+        if self.opts.fixed {
+            // the whole document, scaled to fit and centred
+            doc.set_viewport_scroll(blitz_dom::Point { x: 0.0, y: 0.0 });
+            paint_scene(&mut split, doc, fit.scale, w, h, fit.x as u32, fit.y as u32);
+        } else {
+            doc.set_viewport_scroll(blitz_dom::Point { x: 0.0, y: p.top - m });
+            paint_scene(&mut split, doc, 1.0, w, h, 0, 0);
+        }
         split.finish();
-        // the page's slice only: blank above the top margin's end and below the page's last line
-        let (from, to) = (m as usize, ((m + p.bottom - p.top).ceil() as usize).min(h as usize));
+        // the page's slice only: blank above the top margin's end and below the page's last line (a fixed-layout page:
+        // the whole screen)
+        let (from, to) = if self.opts.fixed { (0, h as usize) } else { (m as usize, ((m + p.bottom - p.top).ceil() as usize).min(h as usize)) };
         let w = w as usize;
         out[..from * w].fill(255);
         out[to * w..].fill(255);
@@ -470,9 +517,48 @@ impl Book {
         if text {
             split.blit(out, w, from, to);
         }
+        if self.opts.fixed {
+            // white around the page (its background painted from its corner on would reach past it)
+            let (x0, y0) = (fit.x as usize, fit.y as usize);
+            let (x1, y1) = (((fit.x + fit.width).round() as usize).min(w), ((fit.y + fit.height).round() as usize).min(h as usize));
+            for (y, row) in out.chunks_exact_mut(w).enumerate() {
+                if y < y0 || y >= y1 {
+                    row.fill(255);
+                } else {
+                    row[..x0].fill(255);
+                    row[x1..].fill(255);
+                }
+            }
+        }
         if let Some(b) = boxes {
             *b = split.boxes();
         }
+    }
+
+    /// Where a document's page goes on the screen: a fixed-layout one scaled to fit whole and centred (its viewport
+    /// times `scale`, from (x, y)); any other at its own size, from the top left.
+    fn fit(&self, doc: usize) -> Fit {
+        let (w, h) = (self.opts.width as f64, self.opts.height as f64);
+        if !self.opts.fixed {
+            return Fit { scale: 1.0, x: 0.0, y: 0.0, width: w, height: h };
+        }
+        let (vw, vh) = self.sizes[doc];
+        let scale = (w / vw).min(h / vh);
+        let (width, height) = (vw * scale, vh * scale);
+        Fit { scale, x: ((w - width) / 2.0).floor(), y: ((h - height) / 2.0).floor(), width, height }
+    }
+
+    /// A box in a page's pixels (as worked out for an unscaled page from the top left), where `fit` puts it.
+    fn place(&self, doc: usize, r: [i32; 4]) -> [i32; 4] {
+        if !self.opts.fixed {
+            return r;
+        }
+        let f = self.fit(doc);
+        let at = |v: i32, o: f64, up: bool| {
+            let p = o + v as f64 * f.scale;
+            (if up { p.ceil() } else { p.floor() }) as i32
+        };
+        [at(r[0], f.x, false), at(r[1], f.y, false), at(r[2], f.x, true), at(r[3], f.y, true)]
     }
 
     /// Where the element with this id in spine document `doc` is: its page (None if not found) and its boxes on that
@@ -496,7 +582,7 @@ impl Book {
     /// voice reaches its first line there (2026-11-08; until then the page turned with the next element only).
     pub fn find_lines_all(&mut self, doc: usize, id: &str) -> Option<Vec<(usize, [i32; 4])>> {
         let rects = self.element_rects(doc, id, true)?;
-        let m = self.opts.margin as f64;
+        let m = self.margin();
         let mut out = vec![];
         for &(x, ry, w, h) in &rects {
             if w <= 0.0 {
@@ -504,7 +590,7 @@ impl Book {
             }
             let Some(page) = self.page_at(doc, ry + h / 2.0) else { continue };
             let y = ry - self.pages[page].top + m;
-            out.push((page, [x.floor() as i32, y.floor() as i32, (x + w).ceil() as i32, (y + h).ceil() as i32]));
+            out.push((page, self.place(doc, [x.floor() as i32, y.floor() as i32, (x + w).ceil() as i32, (y + h).ceil() as i32])));
         }
         Some(out)
     }
@@ -541,13 +627,13 @@ impl Book {
         });
         let page = self.page_at(doc, anchor.unwrap_or(first.1 + first.3 / 2.0))?;
         let p = self.pages[page];
-        let m = self.opts.margin as f64;
+        let m = self.margin();
         let boxes = rects
             .iter()
             .filter(|r| self.page_at(doc, r.1 + r.3 / 2.0) == Some(page) && r.2 > 0.0)
             .map(|&(x, ry, w, h)| {
                 let y = ry - p.top + m;
-                [x.floor() as i32, y.floor() as i32, (x + w).ceil() as i32, (y + h).ceil() as i32]
+                self.place(doc, [x.floor() as i32, y.floor() as i32, (x + w).ceil() as i32, (y + h).ceil() as i32])
             })
             .collect();
         Some((page, boxes))
@@ -559,7 +645,7 @@ impl Book {
     pub fn words(&mut self, n: usize) -> Vec<Word> {
         let Some(&p) = self.pages.get(n) else { return vec![] };
         self.layout(p.doc);
-        let m = self.opts.margin as f64;
+        let m = self.margin();
         let mut out = vec![];
         let Some(d) = self.docs[p.doc].as_mut() else { return out };
         let d = d.as_mut();
@@ -602,6 +688,9 @@ impl Book {
                 }
             }
         });
+        for w in &mut out {
+            w.rect = self.place(p.doc, w.rect);
+        }
         out
     }
 
@@ -648,9 +737,59 @@ impl Book {
         counts.into_iter().max_by_key(|&(h, n)| (n, h)).map_or(0.0, |(h, _)| h as f32 / 2.0 / self.opts.font_size)
     }
 
+    /// The top margin a page's boxes are worked out with: none on a fixed-layout page (`place` puts them).
+    fn margin(&self) -> f64 {
+        if self.opts.fixed { 0.0 } else { self.opts.margin as f64 }
+    }
+
     fn page_at(&self, doc: usize, y: f64) -> Option<usize> {
         self.pages.iter().position(|p| p.doc == doc && y >= p.top && y < p.bottom)
     }
+}
+
+/// A fixed-layout document's size, from its `<meta name="viewport" content="width=W, height=H">` (EPUB 3's rule for
+/// a pre-paginated XHTML page); None without one, or without a width and a height in pixels.
+fn viewport(html: &str) -> Option<(u32, u32)> {
+    let attr = |tag: &str, name: &str| -> Option<String> {
+        let lower = tag.to_ascii_lowercase();
+        let mut from = 0;
+        while let Some(i) = lower[from..].find(name) {
+            let at = from + i;
+            from = at + name.len();
+            if at > 0 && !lower.as_bytes()[at - 1].is_ascii_whitespace() {
+                continue; // inside another attribute's name
+            }
+            let rest = lower[from..].trim_start().strip_prefix('=')?.trim_start();
+            let q = rest.chars().next().filter(|c| *c == '"' || *c == '\'')?;
+            let start = tag.len() - rest.len() + 1;
+            return tag[start..].split(q).next().map(str::to_string);
+        }
+        None
+    };
+    let lower = html.to_ascii_lowercase();
+    let mut from = 0;
+    while let Some(i) = lower[from..].find("<meta") {
+        let at = from + i;
+        let end = at + lower[at..].find('>')?;
+        let tag = &html[at..end];
+        from = end;
+        if attr(tag, "name").is_none_or(|n| !n.trim().eq_ignore_ascii_case("viewport")) {
+            continue;
+        }
+        let content = attr(tag, "content")?;
+        let (mut w, mut h) = (None, None);
+        for part in content.split([',', ';']) {
+            let Some((k, v)) = part.split_once('=') else { continue };
+            let v = v.trim().trim_end_matches("px").parse::<f64>().ok().filter(|v| *v >= 1.0).map(|v| v.round() as u32);
+            match k.trim().to_ascii_lowercase().as_str() {
+                "width" => w = v,
+                "height" => h = v,
+                _ => {}
+            }
+        }
+        return w.zip(h);
+    }
+    None
 }
 
 /// The fonts in a folder, each as its generic family by its file name ("Mono", "Serif" or "Sans" in it; others are

@@ -372,7 +372,7 @@ func (s *session) inMenu(g device.Gesture) {
 			s.refresh(old.Union(s.sheet.Rect()), device.WfREAGL)
 			break
 		}
-		s.o = s.set.options(s.scr.W, s.scr.H)
+		s.o = s.set.options(s.scr.W, s.scr.H, s.dev.Colour())
 		r.relayout(s.o)
 		s.forget()
 		s.shown = s.rd.pages.get(r, r.doc, r.at, r.page())

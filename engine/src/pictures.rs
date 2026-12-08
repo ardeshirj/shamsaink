@@ -17,6 +17,7 @@ pub struct Cache {
     decoded: HashMap<(u64, u32, u32), Option<ImageData>>,
     order: VecDeque<(u64, u32, u32)>,
     bytes: usize,
+    soften: f32,
 }
 
 /// Whether an image's data is the file as it is (Blitz's own decoded pictures are RGBA, 4 bytes a pixel).
@@ -25,6 +26,11 @@ pub fn is_file(image: &ImageData) -> bool {
 }
 
 impl Cache {
+    /// A cache whose pictures are blurred once scaled, by a Gaussian of sigma `soften` pixels (0: not; `Options::soften`).
+    pub fn new(soften: f32) -> Cache {
+        Cache { soften, ..Default::default() }
+    }
+
     /// The file `image` decoded at the size it is drawn under `transform` (the brush's to the page's pixels), never
     /// larger than it is, and the transform that puts it where the whole picture was. None if it cannot be decoded.
     pub fn get(&mut self, image: &ImageData, transform: Affine) -> Option<(ImageData, Affine)> {
@@ -34,7 +40,7 @@ impl Cache {
         let (tw, th) = (size(w, a.hypot(b)), size(h, c.hypot(d)));
         let key = (image.data.id(), tw, th);
         if !self.decoded.contains_key(&key) {
-            let pic = decode(image.data.data(), tw, th);
+            let pic = decode(image.data.data(), tw, th, self.soften);
             self.bytes += pic.as_ref().map_or(0, |p| p.data.len());
             self.decoded.insert(key, pic);
             self.order.push_back(key);
@@ -54,14 +60,28 @@ impl Cache {
 /// Decodes a picture at width × height: a JPEG already scaled down while decoded (1/2, 1/4 or 1/8: the smallest at
 /// least nine tenths of the size, as the time goes with the decoded size), anything else at full size, then each pixel
 /// the average of those it covers (or, up to a tenth larger, the nearest).
-fn decode(file: &[u8], width: u32, height: u32) -> Option<ImageData> {
+fn decode(file: &[u8], width: u32, height: u32, soften: f32) -> Option<ImageData> {
     let (w, h, channels, px) = jpeg(file, width, height).or_else(|| {
         let img = image::load_from_memory(file).ok()?;
         let (w, h) = (img.width(), img.height());
         Some(if img.color().has_alpha() { (w, h, 4, img.into_rgba8().into_raw()) } else { (w, h, 3, img.into_rgb8().into_raw()) })
     })?;
+    let mut px = shrink(&px, w, h, channels, width, height);
+    if soften > 0.0 {
+        let (w, h) = (width as usize, height as usize);
+        if px.chunks_exact(4).all(|p| p[0] == p[1] && p[1] == p[2] && p[3] == 255) {
+            // grey and opaque (a manga's page): one channel blurred, a quarter of the work
+            let mut grey: Vec<u8> = px.chunks_exact(4).map(|p| p[0]).collect();
+            blur(&mut grey, w, h, 1, soften);
+            for (p, g) in px.chunks_exact_mut(4).zip(grey) {
+                p[..3].fill(g);
+            }
+        } else {
+            blur(&mut px, w, h, 4, soften);
+        }
+    }
     Some(ImageData {
-        data: Blob::new(Arc::new(shrink(&px, w, h, channels, width, height))),
+        data: Blob::new(Arc::new(px)),
         format: ImageFormat::Rgba8,
         alpha_type: ImageAlphaType::Alpha,
         width,
@@ -127,4 +147,44 @@ fn shrink(px: &[u8], w: u32, h: u32, channels: usize, width: u32, height: u32) -
         }
     }
     out
+}
+
+/// Blurs pixels of `n` channels (width × height) in place by a Gaussian of sigma `sigma` pixels (to 2.5 sigma: past it
+/// a weight is under a thousandth), along the rows then down the columns, its weights in 65536ths, the edges repeated.
+/// The columns a whole row at a time, so memory is read in order.
+fn blur(px: &mut [u8], width: usize, height: usize, n: usize, sigma: f32) {
+    let r = (sigma * 2.5).ceil() as usize;
+    let raw: Vec<f32> = (0..=2 * r).map(|i| (-(((i as f32) - r as f32).powi(2)) / (2.0 * sigma * sigma)).exp()).collect();
+    let sum: f32 = raw.iter().sum();
+    let k: Vec<u32> = raw.iter().map(|w| (w / sum * 65536.0).round() as u32).collect();
+    let row = width * n;
+    let mut tmp = vec![0u8; px.len()];
+    // along each row: the row copied with its edge pixels repeated r times on each side, so the sums need no bounds
+    let mut line = vec![0u8; (width + 2 * r) * n];
+    for (src, dst) in px.chunks_exact(row).zip(tmp.chunks_exact_mut(row)) {
+        line[..r * n].iter_mut().enumerate().for_each(|(i, v)| *v = src[i % n]);
+        line[r * n..r * n + row].copy_from_slice(src);
+        line[r * n + row..].iter_mut().enumerate().for_each(|(i, v)| *v = src[row - n + i % n]);
+        for (x, d) in dst.iter_mut().enumerate() {
+            let mut acc = 32768u32;
+            for (j, &w) in k.iter().enumerate() {
+                acc += line[x + j * n] as u32 * w;
+            }
+            *d = (acc >> 16).min(255) as u8;
+        }
+    }
+    // down the columns: each row the weighted sum of the rows around it
+    let mut acc = vec![0u32; row];
+    for y in 0..height {
+        acc.fill(32768);
+        for (j, &w) in k.iter().enumerate() {
+            let from = (y + j).saturating_sub(r).min(height - 1) * row;
+            for (a, &v) in acc.iter_mut().zip(&tmp[from..from + row]) {
+                *a += v as u32 * w;
+            }
+        }
+        for (d, a) in px[y * row..(y + 1) * row].iter_mut().zip(&acc) {
+            *d = (a >> 16).min(255) as u8;
+        }
+    }
 }

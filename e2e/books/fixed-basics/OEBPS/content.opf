@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id" xml:lang="en"
+  prefix="rendition: http://www.idpf.org/vocab/rendition/#">
+  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+    <dc:identifier id="id">urn:uuid:3c9e7a41-8b2d-4f6e-a1d5-92f04b7c6e18</dc:identifier>
+    <dc:title>Four Panels</dc:title>
+    <dc:creator>ShamsaInk</dc:creator>
+    <dc:language>en</dc:language>
+    <dc:rights>Apache-2.0</dc:rights>
+    <meta property="dcterms:modified">2026-01-01T00:00:00Z</meta>
+    <meta property="rendition:layout">pre-paginated</meta>
+    <meta property="rendition:spread">landscape</meta>
+    <meta name="cover" content="i1"/>
+  </metadata>
+  <manifest>
+    <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
+    <item id="css" href="style.css" media-type="text/css"/>
+    <item id="i1" href="img/p1.png" media-type="image/png" properties="cover-image"/>
+    <item id="i2" href="img/p2.png" media-type="image/png"/>
+    <item id="i3" href="img/p3.png" media-type="image/png"/>
+    <item id="i4" href="img/p4.png" media-type="image/png"/>
+    <item id="p1" href="p1.xhtml" media-type="application/xhtml+xml"/>
+    <item id="p2" href="p2.xhtml" media-type="application/xhtml+xml"/>
+    <item id="p3" href="p3.xhtml" media-type="application/xhtml+xml"/>
+    <item id="p4" href="p4.xhtml" media-type="application/xhtml+xml"/>
+  </manifest>
+  <spine page-progression-direction="rtl">
+    <itemref idref="p1" properties="rendition:page-spread-center"/>
+    <itemref idref="p2" properties="rendition:page-spread-right"/>
+    <itemref idref="p3" properties="rendition:page-spread-left"/>
+    <itemref idref="p4" properties="rendition:page-spread-right"/>
+  </spine>
+</package>

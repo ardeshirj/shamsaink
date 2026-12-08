@@ -76,8 +76,19 @@ func (s *settings) save(dir string) {
 	files.Write(filepath.Join(dir, "settings.json"), append(b, '\n'))
 }
 
-func (s *settings) options(w, h int) blitz.Options {
-	return blitz.Options{Width: w, Height: h, Margin: s.Margin, FontSize: s.FontSize, LineHeight: s.LineHeight}
+// softenColour is how much a fixed-layout book's pictures are blurred once scaled on a colour screen, in pixels (a
+// Gaussian's sigma): its colour filter shows fine grey detail (a manga's screentone) as a rainbow, and 0.8 px all but
+// takes it away on the Kobo Libra Colour, less of it than Kobo's own reader shows (experiment 22). A grey screen has no
+// filter, so nothing to soften.
+const softenColour = 0.8
+
+// options are the engine's page settings for a w × h screen, colour or not.
+func (s *settings) options(w, h int, colour bool) blitz.Options {
+	o := blitz.Options{Width: w, Height: h, Margin: s.Margin, FontSize: s.FontSize, LineHeight: s.LineHeight}
+	if colour {
+		o.Soften = softenColour
+	}
+	return o
 }
 
 // change applies a menu button's change (lines: the line spacing as laid out now); layout says whether the book must

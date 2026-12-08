@@ -84,7 +84,7 @@ func (rd *reader) read(m map[string]string, t time.Time) error {
 // never draws it and opens the book at once).
 func (rd *reader) open(path string, t time.Time) (*session, error) {
 	s := &session{rd: rd, dev: rd.dev, scr: rd.dev.Screen, set: loadSettings(rd.dir), t: t, backDoc: -1}
-	s.o = s.set.options(s.scr.W, s.scr.H)
+	s.o = s.set.options(s.scr.W, s.scr.H, s.dev.Colour())
 	s.sp = sliderPanel{rd: rd, set: s.set, volume: func(v int) {
 		if s.snd != nil {
 			s.snd.setVolume(v)

@@ -223,6 +223,30 @@ Measured in `experiments/20-dictionaries` (NOTES.md):
   removed. Dot folders are never read as dictionaries. Copied over USB into `dictionaries/` works as well. In dev
   mode `dev/dictionaries-url` points elsewhere (`e2e/scenarios/dictionaries.txt` serves its own).
 
+### Fixed-layout books: manga and comics (2026-12-08)
+A fixed-layout book (`rendition:layout` `pre-paginated`, as manga, comics and picture books come; the reader asks the
+toolkit, `Metadata.EffectiveLayout()`) is shown page for page as its maker drew it (`blitz.Options.Fixed`, the engine's
+`Options::fixed`): each spine document is one page, laid out at the size its `<meta name="viewport" content="width=W,
+height=H">` states (the screen's if it states none), without our margins, text size or line spacing, and painted whole
+at the scale that fits the screen (`Book::fit`: the smaller of width and height ratios, so its proportions kept, never
+stretched), centred, white around it. Live text on such a page is laid out at the page's size and scaled with it (the
+glyph layer leaves scaled text to vello_cpu); a found element's boxes, a word's, read-along's lines go through the same
+scale and offset (`Book::place`), so highlights and Contents work as on any page. Its pages turn in the order the spine
+declares (right to left for manga, an English edition included: its panels keep the Japanese order). The cache keeps
+the setting among the page settings (format 4).
+
+**Softened on a colour screen:** the Kobo Libra Colour's filter shows fine grey detail as a rainbow (its README,
+"Limits"). On it a fixed-layout book's pictures are blurred once scaled, a Gaussian of 0.8 px (`softenColour`,
+`Options::soften`, `pictures.rs`'s `blur`: one channel for a grey picture, rows then whole rows down, 5 weights): the
+best of four tried by eye (experiment 22), and less rainbow than Kobo's own reader shows. It costs nothing measurable:
+a KCC page (1264×1680 JPEG) is ready in 835–906 ms against 870–890 unsoftened, nearly all of it the JPEG's decoding; a
+turn to a page drawn ahead 100 ms. The Kindle's grey screen is not softened.
+
+Not yet (`ROADMAP.md`, "Later"): colour pages (a book's pages are grey, as every page), two pages side by side with the
+device turned (`page-spread-*` is read by nobody yet), zooming into a panel, a page's own `rendition:layout` (only the
+book's is read), and the text settings hidden for such a book (they change nothing on it). The journey:
+`e2e/scenarios/fixed-layout.txt` on our own `fixed-basics`.
+
 ### The library as tiles (2026-11-23)
 The library shows its books as tiles, four a row and three rows a page (3 by 2 until 2026-11-24), in place of a row each (`reader/ui/tiles.go`,
 `library-tiles.html`; the rule "A book is its own cover", `principles.yaml`). Each tile is the shape of a book (2 by
