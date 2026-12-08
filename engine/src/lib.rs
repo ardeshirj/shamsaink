@@ -263,6 +263,7 @@ impl Book {
         self.opts.fixed = true;
         self.opts.soften = soften;
         self.pictures = pictures::Cache::new(soften);
+        self.pictures.bicubic = true;
     }
 
     /// Lays out spine document `doc` for the reader (paginating it the first time); its pages are `pages[range]`.

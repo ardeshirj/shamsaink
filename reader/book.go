@@ -43,6 +43,7 @@ func openPub(ctx context.Context, path string) (*pub.Publication, error) {
 type reading struct {
 	pub      *pub.Publication
 	spine    []string
+	pages    []string // the engine's paths for the spine: a picture's its page's (bookpicture.go)
 	read     blitz.ReadFunc
 	fonts    *blitz.Fonts
 	book     *blitz.Book
@@ -78,9 +79,10 @@ func openBook(ctx context.Context, path, dir string, o blitz.Options, fonts *bli
 	if err != nil {
 		return nil, err
 	}
-	var spine []string
+	var spine, pages []string
 	for _, l := range p.Manifest.ReadingOrder {
 		spine = append(spine, l.Href.String())
+		pages = append(pages, enginePath(l))
 	}
 	read := func(path string) ([]byte, error) {
 		u, err := url.URLFromDecodedPath(path)
@@ -100,7 +102,8 @@ func openBook(ctx context.Context, path, dir string, o blitz.Options, fonts *bli
 	r := &reading{
 		pub:      p,
 		spine:    spine,
-		read:     read,
+		pages:    pages,
+		read:     readPictures(read),
 		fonts:    fonts,
 		key:      id,
 		hash:     hash,
@@ -171,7 +174,7 @@ func (r *reading) direct(d string) {
 func (r *reading) make(o blitz.Options) {
 	o.Lang = r.lang
 	o.Fixed = r.fixed
-	r.book = blitz.New(r.spine, r.read, o, r.fonts)
+	r.book = blitz.New(r.pages, r.read, o, r.fonts)
 	r.restored, r.saved = false, false
 	if data, err := os.ReadFile(r.cache); err == nil {
 		r.restored = r.book.Restore(data)

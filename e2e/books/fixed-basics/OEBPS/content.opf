@@ -19,6 +19,8 @@
     <item id="i2" href="img/p2.png" media-type="image/png"/>
     <item id="i3" href="img/p3.png" media-type="image/png"/>
     <item id="i4" href="img/p4.png" media-type="image/png"/>
+    <item id="i5" href="img/p5.png" media-type="image/png"/>
+    <item id="i6" href="img/p6.svg" media-type="image/svg+xml"/>
     <item id="p1" href="p1.xhtml" media-type="application/xhtml+xml"/>
     <item id="p2" href="p2.xhtml" media-type="application/xhtml+xml"/>
     <item id="p3" href="p3.xhtml" media-type="application/xhtml+xml"/>
@@ -29,5 +31,7 @@
     <itemref idref="p2" properties="rendition:page-spread-right"/>
     <itemref idref="p3" properties="rendition:page-spread-left"/>
     <itemref idref="p4" properties="rendition:page-spread-right"/>
+    <itemref idref="i5" properties="rendition:page-spread-left"/>
+    <itemref idref="i6" properties="rendition:page-spread-right"/>
   </spine>
 </package>

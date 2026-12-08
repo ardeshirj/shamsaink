@@ -134,6 +134,66 @@ Kobo's pages byte for byte the same; on the Kindle the screentone stays sharp (4
 On the Kobo its PNG pages take 1–1.4 s to draw ahead; in one of two runs a tap on the dock's Contents, made meanwhile,
 turned the page instead (`ROADMAP.md`, "Later").
 
+## Real fixed-layout books (2026-12-08)
+
+Everything above was made by us (KCC, `pack_fxl.py`, `fixed-basics`). Six of IDPF's epub3-samples (release 20230704,
+the standard's own examples; downloaded for the test, not kept in the repository), in the simulator first:
+
+| Book | Made as | Before | After |
+|---|---|---|---|
+| *Haruko*, a Japanese manga | an HTML page each, one `<img>` | right | right |
+| *Page Blanche*, a French comic | HTML pages, the picture placed by CSS | right (its two blank pages are blank in the book) | right |
+| *Haruko* again | its JPEGs straight in the spine, no HTML | each page the JPEG's bytes as text | right, as the HTML version |
+| *svg-in-spine*, origami | SVG files straight in the spine, vector and JPEGs placed by `<image>` | blank | right, a photo across two pages included |
+| *Sous le vent*, a French comic | HTML pages of inline SVG: a JPEG by `<image>`, or `<text>` in the book's fonts | blank | comic pages right; text pages still blank |
+| *The Voyage of Life*, paintings | a reflowable book with four pages fixed (`rendition:layout` per item) | reflowed | reflowed (later) |
+
+Three causes, two fixed:
+- **A picture or SVG in the spine:** the engine reads only HTML. The reader now gives it a page of its own for each
+  (`reader/bookpicture.go`; `DESIGN.md`, "Fixed-layout books").
+- **SVG not drawn at all:** Blitz's `svg` feature had been off since experiment 04, for the binary's size. On: the
+  Kobo's binary 29,082,084 → 30,660,876 bytes (+1.58 MB, +5.4%), 20 crates more (usvg, anyrender_svg, roxmltree,
+  fontdb, ...), all MIT / Apache-2.0 or BSD. A picture inside an SVG still came out blank: our `blitz-lazy-images.patch`
+  keeps a picture as its file, where Blitz's SVG code expects pixels; `blitz-svg-pictures.patch` (~15 lines) hands
+  usvg the file as it is.
+- **Text inside an SVG** (left): usvg looks fonts up in its own list, empty in our build (no system fonts), so
+  *Sous le vent*'s title pages are blank. To give it our fallback fonts and a book's `@font-face` ones: a fifth patch.
+
+On the Kobo (a page drawn ahead; a turn to it):
+
+| | drawn ahead | turn |
+|---|---|---|
+| *svg-in-spine*: vector pages | 94–108 ms | 75–111 ms |
+| *svg-in-spine*: pages with JPEGs inside the SVG | 444–613 ms | 31–77 ms |
+| *Sous le vent*: a comic page (one JPEG inside inline SVG) | ~290 ms | 30–113 ms |
+| *Haruko*, JPEGs straight in the spine (600×837) | 534–824 ms | 35–85 ms |
+
+`fixed-basics` gained page 5 (a PNG straight in the spine) and page 6 (an SVG in the spine, page 4's picture inside
+it). On the Kobo page 5 is the simulator's byte for byte; page 6 differs by one grey level in a few pixels (rounding
+on 32-bit ARM), kept as the Kobo's own reference. The Kindle: not yet run (asleep).
+
+### Enlarged pages looked blurred
+
+*Haruko*'s pages are 600×837, shown at 1204×1680 on the Kobo (2.0×): its lettering looked blurred. Two causes: the
+softening (0.8 px) was applied to the picture before it was enlarged, so it came out 1.7 px on the screen; and the
+enlarging was bilinear. A test book of five versions of one page, each drawn at the screen's size (the scratch
+`upscale-test.epub`, not kept), compared on the Kobo:
+
+| | Page | By eye |
+|---|---|---|
+| A | bilinear (the SVG form then) | soft |
+| B | bicubic | sharp |
+| C | Lanczos | sharp, about as B |
+| D | softened 0.8 px, then enlarged bilinear (the HTML form then) | the softest |
+| E | bicubic, then softened 0.8 px on the screen | between B and A |
+
+The maintainer chose B. Built: bicubic for a picture enlarged in a fixed-layout book (both devices; reflowable books
+and the reader's screens unchanged, `TestPanels` and the ui tests identical), the softening measured on the screen (an
+enlarged picture blurred by 0.8 over its scale), and a picture inside an SVG softened as well (it was not: an EBPAJ
+book, a JPEG in inline SVG on each page, would have shown more rainbow). `TestFixedLayoutSoftenEnlarged` checks both
+forms of a page alike. `fixed-basics`' page 6 changed (its picture now softened) and was saved again on both the
+simulator and the Kobo; pages 1–5 unchanged. The maintainer looked at the EBPAJ *Haruko* on the Kobo: good.
+
 Left for later (`ROADMAP.md`, "Later"): colour pages, faster pictures (zune-jpeg), the lost tap, two pages side by
 side, a panel zoomed. Kobo's reader on the same book: it fills the screen but sometimes stretches a page out of shape;
 ours keeps the proportions.

@@ -1,5 +1,6 @@
 #!/bin/sh
-# Draws fixed-basics' four pages (OEBPS/img/pN.png, 1200×1696, grey) with ImageMagick in Docker: panels, a big page
+# Draws fixed-basics' pictures (OEBPS/img/pN.png, 1200×1696, grey; page 5's straight in the spine, page 6 is
+# OEBPS/img/p6.svg, written by hand, placing page 4's picture in one of its panels) with ImageMagick in Docker: panels, a big page
 # number, an arrow the way the pages turn (right to left), and in page 2 a patch of screentone (dots 3 px apart, what a
 # colour screen's filter shows as a rainbow: the reader softens it there). Run from this folder; the pictures are
 # committed, so it is only for changing them.
@@ -9,7 +10,7 @@ cd "$(dirname "$0")"
 docker run --rm -v "$PWD":/b -v "$PWD/../../../reader/fonts":/f:ro -w /b alpine:3.20 sh -c '
 apk add -q imagemagick >/dev/null
 F=/f/DejaVuSans-Bold.ttf
-for n in 1 2 3 4; do
+for n in 1 2 3 4 5; do
   magick -size 1200x1696 xc:white -fill none -stroke black -strokewidth 8 \
     -draw "rectangle 60,60 1140,620" -draw "rectangle 60,660 580,1636" -draw "rectangle 620,660 1140,1636" \
     -stroke none -fill black -font $F -pointsize 360 -gravity north -annotate +0+120 "$n" \

@@ -1,0 +1,27 @@
+diff --git a/packages/blitz-dom/src/util.rs b/packages/blitz-dom/src/util.rs
+index 47d81f9dc..5b952d89e 100644
+--- a/packages/blitz-dom/src/util.rs
++++ b/packages/blitz-dom/src/util.rs
+@@ -194,6 +194,22 @@ fn svg_image_kind(image: &crate::node::ImageData) -> Option<usvg::ImageKind> {
+     match image {
+         // TODO: hand usvg the decoded pixels instead of re-encoding them once
+         // usvg supports that: https://github.com/linebender/resvg/issues/1096
++        // a picture kept as its file (not yet decoded: the embedder decodes it when drawn) goes to usvg as that file
++        ImageData::Raster(raster)
++            if raster.data.data().len() != 4 * raster.width as usize * raster.height as usize =>
++        {
++            let file = raster.data.data();
++            let data = Arc::new(file.to_vec());
++            match file {
++                [0xFF, 0xD8, ..] => Some(usvg::ImageKind::JPEG(data)),
++                [0x89, b'P', b'N', b'G', ..] => Some(usvg::ImageKind::PNG(data)),
++                [b'G', b'I', b'F', ..] => Some(usvg::ImageKind::GIF(data)),
++                [b'R', b'I', b'F', b'F', _, _, _, _, b'W', b'E', b'B', b'P', ..] => {
++                    Some(usvg::ImageKind::WEBP(data))
++                }
++                _ => None,
++            }
++        }
+         ImageData::Raster(raster) => {
+             encode_png(raster).map(|png| usvg::ImageKind::PNG(Arc::new(png)))
+         }

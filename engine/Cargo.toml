@@ -11,9 +11,9 @@ publish = false # ShamsaInk's own (Apache-2.0, the repository's licence): left o
 crate-type = ["rlib", "staticlib"]
 
 [dependencies]
-blitz-dom = { path = "blitz/packages/blitz-dom", default-features = false, features = ["woff"] }
+blitz-dom = { path = "blitz/packages/blitz-dom", default-features = false, features = ["woff", "svg"] }
 blitz-html = { path = "blitz/packages/blitz-html", default-features = false }
-blitz-paint = { path = "blitz/packages/blitz-paint", default-features = false }
+blitz-paint = { path = "blitz/packages/blitz-paint", default-features = false, features = ["svg"] }
 blitz-traits = { path = "blitz/packages/blitz-traits" }
 parley = { version = "0.13", default-features = false, features = ["std"] }
 anyrender = "0.15"

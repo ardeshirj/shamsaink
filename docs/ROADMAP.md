@@ -291,11 +291,16 @@ keyboard first ("Now").
   - **A tap lost while a page is drawn ahead** (once in two runs of `fixed-layout` on the Kobo): the dock's Contents
     tapped while the next page was being drawn (1–1.4 s for its PNG) turned the page instead; to reproduce and explain
     before the pages are made faster, which would hide it.
+  - **Text inside an SVG** (*Sous le vent*, IDPF's epub3-samples: its title pages are SVG `<text>` in the book's own
+    fonts, blank here): usvg looks fonts up in a list of its own, empty in our build; to give it our fallback fonts and
+    a book's `@font-face` ones (a fifth Blitz patch), and its timing on the Kobo.
+  - **A Farsi picture book** to try fixed layout on: children's books are a likely way Farsi readers meet it.
   - Two pages side by side with the device turned (`page-spread-left`/`-right`), a panel zoomed, a page's own
-    `rendition:layout`, the Text panel's settings hidden for such a book.
+    `rendition:layout` (IDPF's *The Voyage of Life*: a reflowable book with four fixed pages, shown reflowed), the Text
+    panel's settings hidden for such a book.
 
 ### Upstream to Blitz (2026-10-29)
-Neither patch is planned or proposed there (roadmap #119, tracking #255 and #259), and neither is e-ink only.
+None of these is planned or proposed there (roadmap #119, tracking #255 and #259), and neither is e-ink only.
 - **Line culling** (`engine/patches/blitz-cull-lines.patch`, ~20 lines): a small PR. Blitz skips whole elements off the
   screen; ours skips a paragraph's lines off it. Mention #1012 (culling cuts descenders; ours keeps a line's height of
   slack: see first whether Parley gives a line's ink bounds) and #809. Numbers: 04's NOTES.md.
@@ -303,6 +308,8 @@ Neither patch is planned or proposed there (roadmap #119, tracking #255 and #259
   (decoding in blitz-paint or anyrender, a bounded cache). Next to #1221, #896, #795, #286. Numbers: a scan's 76 MB (08).
 - **A right-to-left list's bullets on its right** (`blitz-rtl-markers.patch`, 2026-11-13, a few lines in blitz-paint's
   `draw_marker`): a small PR; still so on Blitz's main. `mixed`'s list page shows it.
+- **Pictures inside an SVG** (`blitz-svg-pictures.patch`, 2026-12-08, ~15 lines in blitz-dom's `svg_image_kind`): only
+  needed with pictures left undecoded, so it goes with that one.
 - Paginated layout is in Blitz's backlog (#119): if it comes, ours could move into Blitz.
 
 ## 6. Open decisions
