@@ -4,6 +4,21 @@ ShamsaInk's versions, newest first. A version is a git tag `vX.Y.Z`; pushing one
 packages and puts them on GitHub's Releases page. A version's section here is its release's notes. How versions are numbered and released
 is at the end, under "Versions and releases".
 
+## 0.14.0-beta (2026-12-07)
+A word's meaning in the book, and dictionaries to download.
+- **Hold a word to see its meaning:** the menu by the word starts with the word as the dictionary has it and its first
+  meaning. Meaning shows the whole entry by the word; a long one ends with More, which opens it on a page of its own,
+  turned like a book's pages. A word the dictionary hasn't says "Not found in the dictionary". One dictionary a
+  language, for words in the same language: Farsi explained in Farsi, English in English.
+- **Dictionaries in Settings:** Manage lists SoheilDict's dictionaries, made from free sources (the Persian
+  Wiktionary, Open English WordNet), to download over Wi-Fi or remove. Each is checked before it is used.
+- **A word pressed and lifted stays chosen:** a finger on a word until it is underlined, then lifted, now chooses it
+  with its menu, as a longer hold does, instead of turning the page.
+- **A long title in the book's bar** stays on one line, cut with "…".
+- **The Kindle:** the page comes back from sleep as touch does, so the first taps are not lost; plugged into a
+  computer, the reader closes (the book's place kept) and the Kindle's own USB screen comes up, as it does under the
+  Kindle's own software.
+
 ## 0.13.0-beta (2026-12-06)
 A new bar and dock in a book, the dock in the book's language, and highlights that stop at a sentence's end.
 - **One bar in a book:** the time at the start, the book's title in the middle, then the light, the battery and ×,

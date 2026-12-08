@@ -242,38 +242,12 @@ keyboard first ("Now").
 - Read-along smoother: more headphones, the player's screens (listening, paused)
 - Listen without read-along, like an audiobook (2026-11-09): no underline or page turns, the screen asleep, the
   place kept by the voice
-- A dictionary on a word held (2026-11-06), Farsi and English, the word panel's meaning. **Decided 2026-12-07 (the
-  maintainer), measured in `experiments/20-dictionaries` (NOTES.md):**
-  - Same language first: fa→fa and en→en, the dictionary picked by the word's declared language (its element's
-    `lang`, else the book's), never guessed from its letters; fa→en an extra. A Meaning entry in the highlight menu
-    when one word is chosen, its meaning in a panel by the word, until the word panel replaces that menu.
-  - **StarDict** (`.ifo`, `.idx`, `.syn`, `.dict.dz`), not ODict: on the Kobo it opens in 13–58 ms with 6–9 MB, ODict
-    in 0.1–1.2 s with 11–65 MB (it decompresses the whole dictionary); a lookup 1–2 ms. Read by our own lookup
-    (`reader/dict`, from the experiment's `cmd/stardict`, `go-dictzip` for the articles): `go-stardict` breaks on
-    Farsi letters (to report upstream). A dictionary's language, licence and credit as extra lines in its `.ifo`; a
-    reader's own file without them: its language asked once.
-  - **Farsi words taken apart before the lookup** (letters normalised, ZWNJ, endings, verb prefixes, verbs to their
-    infinitive): 64–69% of the books' words found as written, 85–88% so; the common forms also in each dictionary's
-    `.syn`.
-  - **The dictionaries are their own project, SoheilDict** (سهیل, Canopus; `soheildict`; this repository releases the
-    reader only): free sources pinned by version, a Go converter to StarDict, the Farsi word-form package (ShamsaInk
-    imports it), later the gloss of old words; StarDict files as GitHub release assets (not in git, not in R2), listed
-    in a `dictionaries.json` on farsiepub.org beside `latest.json` (FarsiEPUB's to publish), signed with the update key.
-    Plain StarDict, usable by KOReader or GoldenDict too; no JSON (the structure is the articles' HTML classes).
-  - **Getting them:** a Dictionaries panel in Settings, over Wi-Fi on demand, downloaded and checked as an update is
-    (nothing restarts), into `dictionaries/` (its place per device in `reader/device`); or copied there over USB.
-  - **Free sources only, for now:** Open English WordNet (en→en, CC BY 4.0), the English Wiktionary's Persian entries
-    (fa→en, CC BY-SA; 87–93% of the books' words), the Persian Wiktionary (fa→fa, CC BY-SA; 85–88%). Dehkhoda, Amid and
-    the sites' copies (Vajehyab, Abadis) are not openly licensed: credit is no permission; not offered unless their
-    owners agree in writing (the Dehkhoda Dictionary Institute first; the maintainer's to ask). **Open:** a third of
-    the Persian Wiktionary's entries are Moein's text; Moein died in 1971, which Wikisource reads as public domain in
-    Iran (authors dead before September 1980). Without them it finds a third of the books' words, and fa→en is the
-    better free Farsi source.
-  - A gloss of old Farsi words written for FarsiEPUB's classics, ours (Golestan: 77% of its distinct words found).
-  - On the Kindle's slow storage StarDict opens in 41–205 ms, a word in 2–4 ms: no format work for e-ink; a book's
-    dictionary opened in the background when the book opens.
-  - Next: SoheilDict created (locally first), then `reader/dict` and the Meaning panel tried with dictionaries copied
-    over USB on both devices, then the download.
+- Dictionaries, what is left (done and on both devices since 0.14.0-beta: docs/DESIGN.md, "A word's meaning"):
+  a word's own `lang` (an element's) before the book's; across languages (fa→en, 2026-12-07: later); a fuller
+  Persian–Persian dictionary (SoheilDict's: the Persian Wiktionary misses common words; Dehkhoda, Amid, Vajehyab and
+  Abadis are not openly licensed, not offered unless their owners agree in writing; a third of the Wiktionary's
+  entries are Moein's, public domain in Iran by Wikisource's reading); a gloss of old Farsi words for FarsiEPUB's
+  classics (Golestan: 77% of its distinct words found); "Get a dictionary" from the menu of a word not found
 - Tested on more than ours: Farsi and English, a picture-heavy book and a scan; a scenario for each feature
 - A month of daily use without a crash or a wrong page, memory flat over days
 - More devices: another Kobo model or firmware, read-along on the Kindle; each a tested line in the notes

@@ -194,6 +194,35 @@ stays there until the finger is lifted, and its bracket drags it on. A selection
 stays in its document: at its first or last page nothing turns. The design's rule: "A highlight is changed where it is"
 (`reader/design/spec/principles.yaml`); the journey: `e2e/scenarios/highlight-adjust.txt`.
 
+### A word's meaning: dictionaries (2026-12-07)
+One word chosen (held, or pressed and lifted) is looked up in the dictionary for the book's language
+(`reader/bookmeaning.go`, `reader/dict`): the highlight menu then starts with the word as the dictionary has it and its
+first meaning (`dict.FirstSense`), and Meaning puts the whole article in the menu's place, by the word (the Card,
+`ui.DrawMeaning`, at most half the screen: cut after the last sense that fits, More under it), More on a page of its
+own under the book's bar (`ui.NewMeaningPage`, turned as a book's page). A word it hasn't, or a language with no
+dictionary, starts the menu with a grey line instead: "Not found in the dictionary", "No English dictionary yet".
+Measured in `experiments/20-dictionaries` (NOTES.md):
+
+- **StarDict** (`.ifo`, `.idx`, `.syn`, `.dict.dz`), not ODict: on the Kobo it opens in 13–58 ms with 6–9 MB, ODict in
+  0.1–1.2 s with 11–65 MB; a lookup 1–2 ms; on the Kindle's slow storage 41–205 ms and 2–4 ms. A book's dictionary is
+  opened in the background when the book opens (`Shelf.Warm`). Read through SoheilDict's `stardict` package
+  (`go-dictzip` for the articles).
+- **One dictionary a language, same language only** (fa→fa, en→en; 2026-12-07, the maintainer): SoheilDict's
+  (`dictionaries/soheildict-*`) when it is there, else the first found (`Shelf.forLang`). The language is the book's;
+  an element's own `lang`, and across languages (fa→en), later.
+- **Farsi words taken apart before the lookup** by SoheilDict's `farsi` package (letters normalised, ZWNJ, endings,
+  verb prefixes, verbs to their infinitive); English by its case. On Andreyev's *Thought* (FarsiEPUB's) 70% of the
+  text is found in the Persian dictionary; none of the 1,401 words missed is in it in any form: the Persian
+  Wiktionary is thin, not the lookup (2026-12-07).
+- **SoheilDict** (`ardeshirj/soheildict`) makes the dictionaries from free sources (Open English WordNet, CC BY 4.0;
+  the Persian Wiktionary, CC BY-SA 4.0) and releases them as StarDict zips with a `dictionaries.json` (each one's
+  language, licence, size and sha256) on its GitHub releases. Settings' Dictionaries row (Manage) opens a screen of
+  its same-language ones (`reader/librarydicts.go`, `ui.DrawDictionaries`): the list read over Wi-Fi on demand (asked
+  for as the catalogues do) and kept (`dictionaries/.soheildict.json`), a dictionary downloaded, checked against its
+  size and sha256 and unpacked into `dictionaries/.NAME.part`, then put in place of the old one (`dict.Get`), or
+  removed. Dot folders are never read as dictionaries. Copied over USB into `dictionaries/` works as well. In dev
+  mode `dev/dictionaries-url` points elsewhere (`e2e/scenarios/dictionaries.txt` serves its own).
+
 ### The library as tiles (2026-11-23)
 The library shows its books as tiles, four a row and three rows a page (3 by 2 until 2026-11-24), in place of a row each (`reader/ui/tiles.go`,
 `library-tiles.html`; the rule "A book is its own cover", `principles.yaml`). Each tile is the shape of a book (2 by
@@ -596,6 +625,8 @@ modules; Go's, musl's and Rust's own libraries): `licenses/THIRD-PARTY-LICENSES.
 | image, png, zune-jpeg, jpeg-decoder | pictures | MIT / Apache-2.0 (/ Zlib) | yes |
 | rayon | both cores | MIT / Apache-2.0 | yes |
 | Linux's framebuffer, mxcfb/MediaTek and input interfaces | screen and touch | the kernel's interface (numbers and struct layouts, no code) | called |
+| SoheilDict (`stardict`, `farsi`) | reading dictionaries, Farsi words taken apart for the lookup | Apache-2.0 | yes |
+| go-dictzip | a dictionary's compressed articles | Apache-2.0 | yes |
 | go-text | the Go engine | BSD-3 / Unlicense | only if the Go engine stays (the reference) |
 | NickelModManager | the Kobo launcher's way into Nickel and its row's painting, adapted (`reader/kobo/launcher/plugin.cpp`) | MIT (its notice in the Kobo package's `licenses/`) | no: in the launcher, a separate library loaded by Nickel |
 | Qt 6, Kobo's own build (Nickel's) | the launcher, linked against it at run time | Kobo's (Qt itself: LGPL-3 or commercial) | no: the launcher only |
