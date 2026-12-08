@@ -19,7 +19,7 @@ expect-in 90 asleep: sleep screen shown
 expect woken by the test's alarm
 expect-in 15 awake: page back
 expect-in 30 Wi-Fi back in
-tap 632 446                        # the book again, the first row (library-reading-en's e0)
+tap 160 546                        # the book again, the first tile (library-reading-en's e0)
 expect document \d+ page \d+ shown in
 # twice in a row, in the book
 press power

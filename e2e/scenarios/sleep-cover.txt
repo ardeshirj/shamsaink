@@ -16,7 +16,7 @@ tap topbar topbar-close            # back to the library
 expect library: .* shown in
 tap 1180 84                        # the library's ≡ (library-reading-en's box)
 tap 1076 207                       # its Settings (menu-library-en's box)
-tap 1156 460                       # Sleep screen: Cover (library-settings-sleep-cover-en's box)
+tap library-settings:sleep-cover sleep-cover   # Sleep screen: Cover
 expect sleep screen: cover
 tap 632 1500                       # off the panel, under the rows: it closes
 # in the library: the last book read's cover of words
@@ -42,7 +42,7 @@ tap topbar topbar-close
 expect library: .* shown in
 tap 1180 84
 tap 1076 207
-tap 1010 460                       # Sleep screen: Custom
+tap library-settings:sleep-cover sleep-custom  # Sleep screen: Custom
 expect sleep screen: custom
 tap 632 1500
 press power
