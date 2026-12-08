@@ -218,3 +218,99 @@ func TestYear(t *testing.T) {
 		}
 	}
 }
+
+// A scan hashes only the files that changed: a book's path with its size and modification time as last seen, or the
+// time a whole number of hours from it (FAT's local time read with another timezone), keeps its hash.
+func TestHashOnlyChanged(t *testing.T) {
+	dir := libDir(t)
+	var hashed []string
+	hashFile = func(f string) (string, error) {
+		rel, _ := filepath.Rel(dir, f)
+		hashed = append(hashed, filepath.ToSlash(rel))
+		return Hash(f)
+	}
+	defer func() { hashFile = Hash }()
+	scan := func() map[string]Book {
+		hashed = nil
+		return byPath(Scan(dir))
+	}
+	a := filepath.Join(dir, "books", "a.epub")
+	setTime := func(at time.Time) {
+		if err := os.Chtimes(a, at, at); err != nil {
+			t.Fatal(err)
+		}
+	}
+	base := time.Now().Add(-48 * time.Hour).Truncate(time.Second)
+	setTime(base)
+
+	first := scan()
+	if len(hashed) != 4 {
+		t.Fatalf("first scan hashed %v; want every file", hashed)
+	}
+	if b := first["books/a.epub"]; b.Size == 0 || b.Mod != base.Unix() {
+		t.Fatalf("size and time not kept: %+v", b)
+	}
+	if scan(); len(hashed) != 0 {
+		t.Errorf("unchanged: hashed %v", hashed)
+	}
+
+	for _, shift := range []time.Duration{-8 * time.Hour, time.Hour, 14 * time.Hour} {
+		setTime(base.Add(shift))
+		m := scan()
+		if len(hashed) != 0 {
+			t.Errorf("time moved %v: hashed %v", shift, hashed)
+		}
+		if b := m["books/a.epub"]; b.Mod != base.Add(shift).Unix() || b.ID != first["books/a.epub"].ID {
+			t.Errorf("time moved %v: %+v", shift, b)
+		}
+		setTime(base)
+		scan()
+	}
+	for _, shift := range []time.Duration{90 * time.Minute, time.Second, 15 * time.Hour} {
+		setTime(base.Add(shift))
+		if scan(); len(hashed) != 1 || hashed[0] != "books/a.epub" {
+			t.Errorf("time moved %v: hashed %v; want a.epub", shift, hashed)
+		}
+		setTime(base)
+		scan()
+	}
+
+	// a new edition: other bytes and size, the same time: hashed, the same book, its metadata read again
+	makeEPUB(t, a, `<dc:title>Second edition</dc:title><dc:language>fa</dc:language>`)
+	setTime(base)
+	m := scan()
+	if len(hashed) != 1 || m["books/a.epub"].Title != "Second edition" || m["books/a.epub"].ID != first["books/a.epub"].ID ||
+		m["books/a.epub"].Hash == first["books/a.epub"].Hash {
+		t.Errorf("new edition: hashed %v, %+v", hashed, m["books/a.epub"])
+	}
+
+	// moved: its new path hashed once, the same book; then not again
+	moved := filepath.Join(dir, "books", "farsiepub", "a.epub")
+	if err := os.Rename(a, moved); err != nil {
+		t.Fatal(err)
+	}
+	m = scan()
+	if len(hashed) != 1 || m["books/farsiepub/a.epub"].ID != first["books/a.epub"].ID {
+		t.Errorf("moved: hashed %v, %+v", hashed, m["books/farsiepub/a.epub"])
+	}
+	if scan(); len(hashed) != 0 {
+		t.Errorf("moved, scanned again: hashed %v", hashed)
+	}
+
+	// library.json from before (no size or time): every file hashed once, then not
+	raw, _ := os.ReadFile(filepath.Join(dir, "library.json"))
+	var old []map[string]any
+	json.Unmarshal(raw, &old)
+	for _, b := range old {
+		delete(b, "size")
+		delete(b, "mod")
+	}
+	raw, _ = json.Marshal(old)
+	os.WriteFile(filepath.Join(dir, "library.json"), raw, 0o644)
+	if scan(); len(hashed) != 4 {
+		t.Errorf("library.json from before: hashed %v; want every file", hashed)
+	}
+	if scan(); len(hashed) != 0 {
+		t.Errorf("then: hashed %v", hashed)
+	}
+}

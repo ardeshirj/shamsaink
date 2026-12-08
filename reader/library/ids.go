@@ -17,7 +17,7 @@ import (
 // A file found by a scan: its path relative to DIR, its hash, its modification time (Unix seconds).
 type file struct {
 	rel, hash string
-	mod       int64
+	mod, size int64
 }
 
 // match makes the library's books from the books kept (library.json's, old) and the files found (by path), the rules

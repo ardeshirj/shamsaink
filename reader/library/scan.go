@@ -41,6 +41,8 @@ type Book struct {
 	Year     string   `json:"year,omitempty"`     // the year its dc:date starts with, its digits as written ("1851", "۱۳۹۸"); "" when none
 	Cover    string   `json:"cover,omitempty"`    // its cover picture's path inside the EPUB, "" when it names none (covers.go)
 	V        int      `json:"v,omitempty"`        // metaVersion when read; older entries are read again
+	Size     int64    `json:"size,omitempty"`     // Path's size when last hashed or seen unchanged (unchanged), 0 when not known
+	Mod      int64    `json:"mod,omitempty"`      // Path's modification time then, Unix seconds as the kernel gave it
 }
 
 // metaVersion is what an entry of library.json was read with: 1 since a book's narration is read too, 2 its year
@@ -86,6 +88,24 @@ func Hash(path string) (string, error) {
 // readMeta reads an EPUB's metadata; a variable so a test can count the books read.
 var readMeta = epubMeta
 
+// hashFile hashes a file (Hash); a variable so a test can count the files hashed.
+var hashFile = Hash
+
+// unchanged says whether a file at a book's path is the one last hashed there, so its hash is kept and not made again:
+// the same size, and the same modification time or one a whole number of hours from it, up to 14. Hashing every book
+// took 4.5 s a scan for 1,000 books on the Kobo (experiment 23, 2026-12-08: SHA-256 alone, 2.8 s for their 128 MB),
+// and every time the library is shown. FAT keeps a file's time as local time with no zone, and the kernel makes it
+// UTC with the timezone it has when asked (none given at the mount), which is not always the same: after a reboot
+// every book's time was 8 hours earlier (2026-11-05); a summer time change moves it an hour. A changed file whose size
+// and time are both kept so is not seen (a rare case; its entry removed from library.json hashes it again).
+func unchanged(was Book, size, mod int64) bool {
+	if was.Hash == "" || was.Size <= 0 || was.Size != size {
+		return false
+	}
+	d := mod - was.Mod
+	return d%3600 == 0 && d >= -14*3600 && d <= 14*3600
+}
+
 // Scan lists the EPUBs in DIR/books/*.epub and DIR/books/*/*.epub (hidden ones left out: see hidden) as the library's
 // books: each file matched to a book of DIR/library.json (match), the metadata read from the EPUB only for a book new
 // or changed. A book none of whose files is left is dropped; library.json is written again only if anything changed.
@@ -99,12 +119,17 @@ func Scan(dir string) []Book {
 			old = nil
 		}
 	}
+	byPath := map[string]Book{} // the books kept, by the path opened: their size and time, to hash only what changed
+	for _, o := range old {
+		byPath[o.Path] = o
+	}
 	epubs, _ := filepath.Glob(filepath.Join(dir, "books", "*.epub"))
 	more, _ := filepath.Glob(filepath.Join(dir, "books", "*", "*.epub"))
 	epubs = append(epubs, more...)
 	slices.Sort(epubs)
 
 	var found []file
+	hashed := 0
 	for _, f := range epubs {
 		st, err := os.Stat(f)
 		if err != nil || st.IsDir() {
@@ -118,15 +143,29 @@ func Scan(dir string) []Book {
 		if hidden(rel) {
 			continue
 		}
-		hash, err := Hash(f)
+		size, mod := st.Size(), st.ModTime().Unix()
+		if was, ok := byPath[rel]; ok && unchanged(was, size, mod) {
+			found = append(found, file{rel, was.Hash, mod, size})
+			continue
+		}
+		hashed++
+		hash, err := hashFile(f)
 		if err != nil {
 			fmt.Printf("library: %s: %v\n", rel, err)
 			continue
 		}
-		found = append(found, file{rel, hash, st.ModTime().Unix()})
+		found = append(found, file{rel, hash, mod, size})
 	}
 
 	books, fresh := match(dir, old, found)
+	seen := map[string]file{}
+	for _, f := range found {
+		seen[f.rel] = f
+	}
+	for i := range books { // the size and time of the path opened, as now (a copy's are not kept: it is hashed every scan)
+		f := seen[books[i].Path]
+		books[i].Size, books[i].Mod = f.size, f.mod
+	}
 	read := 0
 	for i := range books {
 		b := &books[i]
@@ -149,7 +188,7 @@ func Scan(dir string) []Book {
 			fmt.Printf("library: library.json not written: %v\n", err)
 		}
 	}
-	fmt.Printf("library: %d books, %d read from their files, %.0f ms\n", len(books), read, float64(time.Since(t).Microseconds())/1000)
+	fmt.Printf("library: %d books, %d files hashed, %d read from their files, %.0f ms\n", len(books), hashed, read, float64(time.Since(t).Microseconds())/1000)
 	return books
 }
 
