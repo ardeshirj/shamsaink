@@ -4,6 +4,14 @@ ShamsaInk's versions, newest first. A version is a git tag `vX.Y.Z`; pushing one
 packages and puts them on GitHub's Releases page. A version's section here is its release's notes. How versions are numbered and released
 is at the end, under "Versions and releases".
 
+## 0.15.0-beta (2026-12-08)
+Covers in catalogues, and a limit on every cover picture.
+- **Catalogues show their books' covers:** a catalogue that gives covers (FarsiEPUB's, Wikisource's) shows them on
+  its books, the page you are on fetched in the background: its books' titles first, then the page once more with
+  their pictures. Covers seen recently are kept, so going back to a page shows them at once.
+- **A limit on cover pictures:** a cover over 2 MB or 12 megapixels, a book's or a catalogue's, is not opened (it could
+  take more memory than the device has free); the book shows its title and author instead.
+
 ## 0.14.0-beta (2026-12-07)
 A word's meaning in the book, and dictionaries to download.
 - **Hold a word to see its meaning:** the menu by the word starts with the word as the dictionary has it and its first
