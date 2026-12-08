@@ -72,6 +72,10 @@ type (
 		Language   []string    `xml:"language"`
 		Issued     string      `xml:"issued"`
 		Publisher  []string    `xml:"publisher"`
+		Thumbnails []xMedia    `xml:"http://search.yahoo.com/mrss/ thumbnail"` // Media RSS's: a plain Atom feed's cover (Standard Ebooks')
+	}
+	xMedia struct {
+		URL string `xml:"url,attr"`
 	}
 )
 
@@ -325,6 +329,11 @@ func toManifest(e *xEntry, base *url.URL) manifest.Manifest {
 			continue
 		}
 		if l, ok := toLink(&e.Links[i], base); ok {
+			m.Links = append(m.Links, l)
+		}
+	}
+	for _, t := range e.Thumbnails { // a cover after the feed's own links: an OPDS one first (Cover)
+		if l, ok := toLink(&xLink{Href: t.URL, Rel: RelThumbnail}, base); ok && t.URL != "" {
 			m.Links = append(m.Links, l)
 		}
 	}

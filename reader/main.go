@@ -107,6 +107,7 @@ func main() {
 	started := sinceStart()
 	fmt.Printf("shamsaink %s\n", version)
 	ui.Build = version
+	update.UserAgent = "ShamsaInk/" + version + " (+https://github.com/ardeshirj/shamsaink)" // every request (update.Client)
 	exe, _ := os.Executable()
 	rd := &reader{dir: env("SHAMSAINK_DIR", filepath.Dir(exe))}
 	rd.dicts = dict.Load(filepath.Join(rd.dir, "dictionaries"))

@@ -60,15 +60,31 @@ var (
 	ErrNotFor      = errors.New("the release has no package for this") // update-none, as nothing newer for it
 )
 
-// Client is the HTTP client for every request: a request that has not answered in 20 s fails (the download's body
-// itself is bounded by its context only).
-var Client = &http.Client{Transport: &http.Transport{
+// Client is the HTTP client for every request (updates, catalogues, covers, dictionaries): a request that has not
+// answered in 20 s fails (the download's body itself is bounded by its context only). Each says who asks (UserAgent).
+var Client = &http.Client{Transport: named{&http.Transport{
 	Proxy:                 http.ProxyFromEnvironment,
 	DialContext:           (&net.Dialer{Timeout: 20 * time.Second}).DialContext,
 	TLSHandshakeTimeout:   20 * time.Second,
 	ResponseHeaderTimeout: 20 * time.Second,
 	IdleConnTimeout:       30 * time.Second,
-}}
+}}}
+
+// UserAgent is the name every request gives: the reader, its version (set by main) and its home, as Wikimedia's
+// policy asks of every program (Go's own name, Go-http-client, has its covers refused: 403, 2026-12-08). Nothing about
+// the reader's owner.
+var UserAgent = "ShamsaInk (+https://github.com/ardeshirj/shamsaink)"
+
+// named is a transport that names the reader on each request (UserAgent), unless the request names itself.
+type named struct{ http.RoundTripper }
+
+func (n named) RoundTrip(r *http.Request) (*http.Response, error) {
+	if r.Header.Get("User-Agent") == "" {
+		r = r.Clone(r.Context())
+		r.Header.Set("User-Agent", UserAgent)
+	}
+	return n.RoundTripper.RoundTrip(r)
+}
 
 // Check reads latest.json at url. Every failure is ErrUnreachable (wrapped, with its cause for the log).
 func Check(ctx context.Context, url string) (Latest, error) {

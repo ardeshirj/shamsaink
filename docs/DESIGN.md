@@ -470,8 +470,10 @@ left as the device has it.
     is decoded (`library.DecodePicture`): 2 MB of file and 12 megapixels, as decoding takes memory by pixels (a 6000×9000
     JPEG of a few MB would want over 200 MB; the Kindle has about 186 MB free). Measured 2026-12-07: the books on the
     Kobo, their largest picture 8 KB to 1.16 MB; FarsiEPUB's covers 1600×2589 (4.1 MP, 90–130 KB; its thumbnail is the
-    same picture), Wikisource's 500 px wide, up to 670 KB on 74 of 711 books; Standard Ebooks and Ebooksgratuits give
-    none. Nothing on a tile (2026-12-03: a
+    same picture), Wikisource's 500 px wide, up to 670 KB on 74 of 711 books (Wikimedia's servers refuse a program
+    that does not name itself: every request says ShamsaInk, its version and its home, `update.UserAgent`, 2026-12-08);
+    Standard Ebooks' free feed, plain Atom, gives each book's in Media RSS's `media:thumbnail` (350×525), read as a
+    thumbnail after the entry's own links; Ebooksgratuits' none. Nothing on a tile (2026-12-03: a
     button under each until then): a tap on the cover, or a finger held on it, opens its dialog (2026-11-23, as a
     store's book) (`catalogue-book.html`): what the feed gives (language by our own names, `langName`: Go's tables would
     add 2.4 MB; year, publisher, subjects, the narration's length, the summary as plain text), then its downloads, each

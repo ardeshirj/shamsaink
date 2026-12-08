@@ -14,7 +14,9 @@ import (
 )
 
 // Cover is the address of a book's cover picture as its entry links it, "" when none: its thumbnail first (OPDS 1.2,
-// "a reduced-size version"), then its image; a picture's type or none (FarsiEPUB's are PNG, Wikisource's JPEG).
+// "a reduced-size version"), then its image; a picture's type or none (FarsiEPUB's are PNG, Wikisource's JPEG). A plain
+// Atom feed's media:thumbnail (Media RSS: Standard Ebooks' free feed, 350 by 525) is read as a thumbnail, after the
+// entry's own links.
 func Cover(m *manifest.Manifest) string {
 	for _, rel := range []string{RelThumbnail, RelImage} {
 		for _, l := range m.Links {

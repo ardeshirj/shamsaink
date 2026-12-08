@@ -60,3 +60,29 @@ func TestGetPicture(t *testing.T) {
 		}
 	}
 }
+
+// A plain Atom feed's cover, Media RSS's thumbnail (Standard Ebooks' free feed): read as a thumbnail, after an OPDS one.
+func TestCoverMediaThumbnail(t *testing.T) {
+	const atom = `<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/">
+  <id>urn:se</id><title>New releases</title>
+  <entry><id>urn:se:1</id><title>A Book</title>
+    <link href="/ebooks/a/downloads/a.epub" rel="enclosure" type="application/epub+zip"/>
+    <media:thumbnail url="/ebooks/a/downloads/cover-thumbnail.jpg" width="350" height="525"/>
+  </entry>
+</feed>`
+	base, _ := url.Parse("https://example.org/feeds/atom/new-releases")
+	f, err := ParseOPDS1(strings.NewReader(atom), base)
+	if err != nil || len(f.Publications) != 1 {
+		t.Fatalf("%v, %d books", err, len(f.Publications))
+	}
+	if got := Cover(&f.Publications[0]); got != "https://example.org/ebooks/a/downloads/cover-thumbnail.jpg" {
+		t.Errorf("Cover = %q, want the media:thumbnail", got)
+	}
+	both := strings.Replace(atom, `<media:thumbnail`, `<link rel="http://opds-spec.org/image/thumbnail" href="/opds.png" type="image/png"/>
+    <media:thumbnail`, 1)
+	f, _ = ParseOPDS1(strings.NewReader(both), base)
+	if got := Cover(&f.Publications[0]); got != "https://example.org/opds.png" {
+		t.Errorf("Cover = %q, want the OPDS thumbnail first", got)
+	}
+}
