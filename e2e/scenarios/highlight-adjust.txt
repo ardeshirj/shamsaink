@@ -1,4 +1,4 @@
-# A long tap that is not a hold (pressed, then lifted: the page turns), a highlight tapped, its ends dragged by their brackets, and run on to the next page (2026-12-03): our own Farsi book
+# A long tap that is not a hold (pressed, then lifted: the word chosen), a highlight tapped, its ends dragged by their brackets, and run on to the next page (2026-12-03): our own Farsi book
 # (e2e/books/fa-basics, its settings e2e/fixtures/fa-basics: text 50 px, line height 1.75, margin 60), the chapter rtl-fa.txt
 # goes to. Only the words' places are the book's; the brackets are dragged from where the reader says they are.
 on: sim kobo kindle
@@ -11,12 +11,11 @@ tap dock contents
 expect contents: 4 entries
 tap contents e2                    # the third entry: the bridge
 expect went to document 3 page 0
-tap 300 570 for 800                # a long tap on a word, under the hold's second: pressed, then a tap after all
+tap 300 570 for 800                # a long tap on a word, under the hold's second: pressed, its word chosen once lifted
 expect pressed at 300,570: word
-expect pressed, then lifted: a tap
-expect document 3 page 1: drawn
-turn back
-expect document 3 page 0: drawn
+expect pressed, then lifted: the word chosen
+expect highlight menu: words chosen
+tap 600 60                         # off the menu: closed
 hold 1180 570 to 700 570           # the second line, from its start to its middle
 expect highlight menu: words chosen
 expect brackets: the start at \d+,\d+, the end at \d+,\d+

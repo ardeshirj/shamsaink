@@ -182,8 +182,9 @@ again with a flash (GC16, the "Clean every" count started again): the underline 
 ghosts. Words chosen by a first hold and drag come back with REAGL, as before. Choosing words starts at a press: while
 a book's page is shown with nothing over it the reader turns on `device.QuickHold`, and a finger still for 0.6 s on a
 word is `Pressed` (the word underlined with A2); moved from there it is dragged, as a hold is; held still to 1 s it is
-held; lifted still before that the touch screen sends the tap it would have sent anyway, and the reader takes the
-underline off before answering it (`unpress`), so a long tap still turns the page. Elsewhere (the library, the panels)
+held; lifted still before that the touch screen sends the tap it would have sent anyway, and the reader, seeing the
+word underlined, takes it as the word chosen, its menu by it, as after a hold (`liftPress`; a press in the margins or
+on a highlight underlines nothing, so its tap is answered as one). Elsewhere (the library, the panels)
 holds stay at 1 s. A finger dragging an
 end that rests past the page's text, above or below it, or on the page's last or first word in the text's order
 (`nearEdge`), starts a 0.6 s timer the event loop waits on with the others (`edgeTurn`): the page turns and the end goes

@@ -35,7 +35,7 @@ const (
 // A gesture: a tap at (x, y), or a swipe by (dx, dy); or a finger held still (hold), then moved while held (drag,
 // x and y where it is) and lifted (drop, where it was lifted). Where the reader asks for it (QuickHold), a finger still
 // for pressTime is pressed first: moved from there it is dragged (and dropped when lifted); lifted still before
-// holdTime it is a tap after all; still on, held.
+// holdTime it is a tap after all (the reader may take it as the press's end: a word it underlined); still on, held.
 type Gesture struct {
 	X, Y, DX, DY int
 	Swipe        bool

@@ -256,7 +256,9 @@ func (s *session) idle() bool {
 func (s *session) input(e device.Event) {
 	defer s.grabs() // the brackets shown, if any, for the touch screen
 	if e.Hold == device.NotHeld && e.Button == 0 && !e.Sleep && !e.Leave && !e.Swipe && !e.Power && !e.Clock && !e.Sound {
-		s.unpress() // a tap that was pressed first: its words undone, then the tap answered
+		if s.liftPress() { // lifted once its word was underlined: the word chosen, not a tap
+			return
+		}
 	}
 	switch {
 	case e.Leave: // the reader ends: the book left as × leaves it, and no library after

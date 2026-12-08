@@ -79,7 +79,7 @@ keyboard first ("Now").
   and long taps logged since (`touch: hold|long tap at X,Y, N ms down`, `held at X,Y: word ..., N px from it`) read
   2026-12-03: of about 800 page turns on the Kobo (Nov 17 to Dec 4), 9 taps lasted 500–999 ms (5 of them 800–999), and
   as many on the Kindle, so a hold under 1 s would choose words by accident about once in 160 turns. Decided then: a
-  press at 0.6 s on the page starts choosing words (a drag may start), lifted still before 1 s it is a tap after all
+  press at 0.6 s on the page starts choosing words (a drag may start), lifted still before 1 s it was a tap after all (since 2026-12-07 its word chosen: the underline shown, the page turning surprised)
   (`device.QuickHold`; `holdTime` stays 1000 ms). Left: holds selecting only on the text, not in the margins, or not
 
 **Over Wi-Fi** (2026-11-19, the maintainer: steps 1, 2 and 6 of "Now"; stage 7 has 3 to 5)

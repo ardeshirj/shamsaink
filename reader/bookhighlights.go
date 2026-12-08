@@ -168,7 +168,7 @@ type selection struct {
 	// page's text, above or below it (edge, the way: -1 back, 1 on), to turn the page after edgeRest
 	dragged    bool
 	byBracket  bool // the end dragged was taken by its bracket (not words being chosen by a first hold)
-	byPress    bool // begun by a press (device.Pressed), not yet a hold or a drag: a tap undoes it
+	byPress    bool // begun by a press (device.Pressed), not yet a hold or a drag: lifted, its word is chosen
 	aStart     [2]int
 	aEnd       [2]int
 	edge       *time.Timer
@@ -594,16 +594,17 @@ func (s *session) still(clean bool) {
 	fmt.Printf("brackets: the start at %s, the end at %s\n", at(sel.start), at(sel.end))
 }
 
-// unpress undoes words begun by a press and lifted before the hold, still: it was a tap (true), and the tap is answered as
-// one.
-func (s *session) unpress() bool {
+// liftPress chooses the word a press underlined, the finger lifted still before the hold: the underline says the word
+// is taken, so lifting keeps it, the menu by it, as after a hold (2026-12-07, the maintainer: the page turned instead,
+// a tap). Only a press on a word underlines it; one in the margins or on a highlight is still a tap. False if no press
+// was lifted.
+func (s *session) liftPress() bool {
 	if s.sel == nil || !s.sel.byPress {
 		return false
 	}
-	area := s.sel.area()
-	s.sel = nil
-	s.refresh(area, device.WfA2) // the underline off, as it came
-	fmt.Println("pressed, then lifted: a tap")
+	s.sel.byPress = false
+	fmt.Println("pressed, then lifted: the word chosen")
+	s.drop()
 	return true
 }
 
