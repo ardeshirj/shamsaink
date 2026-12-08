@@ -1,6 +1,6 @@
 # Our own book of several languages (e2e/books/mixed): Farsi with English, numbers, a URL and an email inside its
 # sentences; Arabic, Hebrew and Urdu words quoted in a Farsi sentence; an English paragraph with Farsi inside it; dir="auto".
-# Stated fa, en, ar and he, right to left: its interface in Farsi (Farsi is among its languages, docs/LANGUAGES.md).
+# Stated fa, en, ar and he, right to left: its dock in Farsi (Farsi is among its languages, docs/LANGUAGES.md).
 on: sim kobo kindle
 refs: images fa
 book mixed

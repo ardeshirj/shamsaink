@@ -3,6 +3,7 @@ layer: overlay
 templates: [library-book-details.html]
 buttons: ring
 status: built
+english: true
 purpose: "A book's details and actions, opened by a finger held on its cover, in the middle of the screen (2026-11-23, in place of a menu then its details): its title and author, its facts, first Translation: By AI for a book its EPUB declares translated by AI (<meta property> FarsiEPUB's term ai-translated; 2026-12-06), then the share read and whether it is narrated (a tile marks none of them); for a book with a cover picture, Cover: Picture or Words (its cover of words in place of a picture that is no proper cover, kept by the book's ID); then Mark as: Finished, New (one name for both, each button with its icon) and Remove book, each when it applies."
 enter: [{gesture: hold-row, from: library}]
 controls:
@@ -12,3 +13,4 @@ controls:
   - {id: book-new, component: button, action: act, does: "forgets the place, keeps the highlights", when: "the book was opened", emits: "library: .* marked new", walk: "never: forgets the place, so the book opens at its start"}
   - {id: book-remove, component: button, action: replace, to: library-book-remove}
 dismiss: tap-outside
+words: [cover, cover-picture, cover-words, mark-as, mark-as-finished, mark-as-new, remove-book, added, copies, days-ago, file, last-read, narrated, not-opened, read-share, size, source, today, yesterday, yes, no, language, lang-en, lang-fa]

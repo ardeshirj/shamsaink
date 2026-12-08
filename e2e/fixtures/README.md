@@ -47,13 +47,6 @@ Our own English book (`e2e/books/en-basics`), for the walk on a left-to-right bo
 - `places/575342b3f604.place`, `2 0 0.5000`: the book opens at document 2 (the market), page 0, where the walk holds a
   word on its second line. The key is checked as `fa-basics`'s.
 
-## `fa-interface/`
-
-`fa-basics/` with the interface in Farsi (`"language": "fa"` in `settings.json`, Settings' Language, 2026-12-06), for the
-walk in Farsi (`scenarios/walk-fa.txt`): the library's screens and the book's bar and dock in Farsi. Its place is
-`fa-basics/`'s; change the two together. The other fixtures have no `language`: the interface is English, the reader's
-default.
-
 ## A new fixture
 
 A folder beside `fa-basics/`, named after the book it opens when it is for one of ours (then `TestBooks` checks its

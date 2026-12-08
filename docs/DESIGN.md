@@ -153,8 +153,8 @@ flowchart LR
   way, +0.7 MB), so the panels stay Go templates, and their HTML and CSS carry over if the reader ever moves to Rust.
 - **Interface language** (2026-12-06; from 2026-10-31 a switch, "Follow book language", that took each book's): **the
   library, the catalogues and the bar in English**, the open book never changing them; no setting (Settings › Language,
-  English or Farsi, was built and dropped the same day, the maintainer). `settings.json`'s `language`, `"fa"`, set by
-  hand, is a developer's switch: the whole interface in Farsi, for the walks and renders in Farsi. **The dock is the book's** (2026-12-06,
+  English or Farsi, was built and dropped the same day, the maintainer; its hidden `language` key in `settings.json`
+  went on 2026-12-07, with the Farsi renders of the library's screens). **The dock is the book's** (2026-12-06,
   the maintainer): its tabs and what they open (Navigation's row, Contents, Text, Listen) in the open book's language when
   the interface has words in it, else English (`ui.InLanguage`, `session.dockLang`), the bar and the Light panel in the
   interface's; the tabs in one order, left to right, in every language. Its words

@@ -100,8 +100,6 @@ func (rd *reader) choose(t time.Time, splash *ui.Opening) (string, error) {
 	s.view, _ = library.LoadView(rd.dir)
 	s.filter = library.StartFilter(s.view, library.Counts(s.all))
 	s.sp = sliderPanel{rd: rd, set: s.set}
-	// the interface's language, Settings' (lang.go)
-	ui.SetLanguage(s.set.lang())
 	rd.phonesNow(s.set) // the pair connected, remembered for Connect (the bar's headphones went to a book's Listen)
 	s.topBar = ui.TopBar{Time: shownNow().Format("03:04"), Battery: rd.dev.Battery(), Charging: rd.dev.Charging(), Full: rd.dev.Full(), Menu: true}
 	s.cat = rd.catalogues(s.view.Catalogue)

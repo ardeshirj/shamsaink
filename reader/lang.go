@@ -9,18 +9,9 @@ import (
 	"shamsainkreader/library"
 )
 
-// The interface's language (menus, panels, the library and the bar over a book): one for the whole reader, chosen in
-// Settings (Language: English or Farsi, settings.Language), never changed by the book open (2026-12-06; before,
-// "Follow book language" set it from each book's, the library always in English). A book keeps its own direction, and
-// its dock is in its language (session.dockLang).
-
-// lang is the interface's language code for ui.SetLanguage: "fa" or "en".
-func (set *settings) lang() string {
-	if set.Language == "fa" {
-		return "fa"
-	}
-	return "en"
-}
+// The interface is in English: the library, the catalogues, the bar and its panels (2026-12-07, the maintainer: no
+// Farsi interface; Settings' Language went on 2026-12-06, its hidden "language" key on 2026-12-07). A book keeps its
+// own direction, and its dock is in its language (session.dockLang).
 
 // bookLanguage is the language of a book from its metadata (languages in BCP 47, as the metadata gives them) and its
 // title: Farsi if any of the languages is, else the first, else Farsi for a title in Arabic script, else "".

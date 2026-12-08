@@ -166,8 +166,9 @@ type Screen struct {
 	Order     []string  `yaml:"order"`    // the order its renders are shown in on the page (their cases); those not listed follow by name
 	Planned   []string  `yaml:"planned"`  // its renders (cases) of a design not built yet: tagged planned on the page, the rest built
 	Words     []string  `yaml:"words"`    // the strings it uses, in both language tables
-	// shown only with the English interface (the library and its panels: with no book open the interface is English,
-	// docs/design/README.md, "Renders"): its words in the English table only (2026-11-22)
+	// shown only in English (the library, the catalogues, the bar and their panels: the interface is English, the dock
+	// alone in the book's language; docs/design/README.md, "Renders"): its words in the English table only (2026-11-22;
+	// every such screen marked on 2026-12-07, when the Farsi interface went)
 	English bool `yaml:"english"`
 }
 

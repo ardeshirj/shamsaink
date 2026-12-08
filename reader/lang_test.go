@@ -1,8 +1,6 @@
 package main
 
 import (
-	"os"
-	"path/filepath"
 	"testing"
 
 	"github.com/readium/go-toolkit/pkg/manifest"
@@ -21,22 +19,6 @@ func TestBookLanguage(t *testing.T) {
 		if got := bookLanguage(c.langs, c.title); got != c.want {
 			t.Errorf("bookLanguage(%v, %q) = %q, want %q", c.langs, c.title, got, c.want)
 		}
-	}
-}
-
-// The interface's language: English with no setting (a file from before it, or one with the old english_only), Farsi
-// once chosen, kept.
-func TestLanguageSetting(t *testing.T) {
-	dir := t.TempDir()
-	os.WriteFile(filepath.Join(dir, "settings.json"), []byte(`{"font_size": 42, "margin": 70, "english_only": true}`), 0o644)
-	s := loadSettings(dir)
-	if s.lang() != "en" || s.FontSize != 42 {
-		t.Errorf("old settings: %+v", s)
-	}
-	s.Language = "fa"
-	s.save(dir)
-	if s = loadSettings(dir); s.lang() != "fa" || s.FontSize != 42 {
-		t.Errorf("after choosing Farsi: %+v", s)
 	}
 }
 

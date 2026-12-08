@@ -145,11 +145,6 @@ func (s *session) drawListen(waveform uint32) {
 	s.refresh(old.Union(s.sheet.Rect()), waveform)
 }
 
-// applyLanguage sets the interface's language, the one chosen in Settings (lang.go), whatever the book.
-func (s *session) applyLanguage() {
-	ui.SetLanguage(s.set.lang())
-}
-
 // dockLang is the language the dock is drawn in: the book's, when the interface has words in it, else English
 // (2026-12-06, the maintainer: the bar and the library the same in every book, the dock the book's; its tabs in the
 // same order whatever the language, only their words translated).
@@ -368,8 +363,7 @@ func (s *session) inMenu(g device.Gesture) {
 		relayout := s.set.change(id, r.key, r.book.LineSpacing(r.doc))
 		s.set.save(s.rd.dir)
 		r.direct(s.set.Direction[r.key])
-		s.applyLanguage() // the way the pages turn is the interface's direction too
-		if !relayout {    // the page as it was: the sheet alone drawn again
+		if !relayout { // the page as it was: the sheet alone drawn again
 			s.drawSheet()
 			s.refresh(old.Union(s.sheet.Rect()), device.WfREAGL)
 			break

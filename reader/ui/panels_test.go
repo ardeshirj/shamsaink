@@ -254,13 +254,11 @@ func TestPanels(t *testing.T) {
 	book := TopBar{Title: long, Time: "20:48", LightOn: true, Battery: 82, Close: true}
 	save("topbar-library", DrawTopBar(TopBar{Title: "Library", Time: "20:48", Battery: 82, Menu: true}, fonts, w).img)
 	save("topbar-book-ltr", DrawTopBar(book, fonts, w).img)
-	rtl := book // a Farsi book's bar: the interface in Farsi, mirrored (English never is)
+	rtl := book // a Farsi book's bar: English, its title in its own direction
 	rtl.Title = "رود کم‌آب"
-	SetLanguage("fa")
 	save("topbar-book-rtl", DrawTopBar(rtl, fonts, w).img)
 	rtl.Title = long
 	save("topbar-book-rtl-long", DrawTopBar(rtl, fonts, w).img)
-	SetLanguage("en")
 	for _, n := range []int{5, 100} {
 		b := book
 		b.Battery, b.BatteryOn = n, true
@@ -375,12 +373,8 @@ func TestPanelEdges(t *testing.T) {
 	defer v.Close()
 	topBar := DrawTopBar(TopBar{Title: "Title", Time: "20:48", Battery: 50, Close: true}, fonts, w)
 	for name, m := range map[string]*Panel{"text": DrawText(Text{Tab: "text", FontSize: 50, Lines: 1.16, Margin: 60}, fonts, w, h),
-		"text-page": DrawText(Text{Tab: "page", FontSize: 50, Lines: 1.16, Margin: 60}, fonts, w, h),
-		"light":     DrawLight(Light{Level: 40, Warmth: 3, WarmMax: 10}, 160, fonts, w), "light-fa": func() *Panel {
-			SetLanguage("fa")
-			defer SetLanguage("en")
-			return DrawLight(Light{Level: 40, Warmth: 3, WarmMax: 10}, 160, fonts, w)
-		}(),
+		"text-page":      DrawText(Text{Tab: "page", FontSize: 50, Lines: 1.16, Margin: 60}, fonts, w, h),
+		"light":          DrawLight(Light{Level: 40, Warmth: 3, WarmMax: 10}, 160, fonts, w),
 		"highlight-menu": DrawHighlightMenu(false, true, fonts, w), "dock": DrawDock(p, fonts, w, h), "tabs": DrawTabs("progress", true, fonts, w, h), "contents": v.head, "topbar": topBar,
 		"library-head":        LibraryHead(TopBar{Time: "20:48", Battery: 50, Menu: true}, LibraryView{Counts: [4]int{1, 2, 3, 6}, SortOn: true}, fonts, w),
 		"library-menu":        DrawMenu(160, fonts, w),

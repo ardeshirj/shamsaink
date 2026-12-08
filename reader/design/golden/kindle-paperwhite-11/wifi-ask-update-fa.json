@@ -1,7 +1,0 @@
-{
- "placement": "relative",
- "boxes": {
-  "wifi-cancel": [480, 97, 647, 169],
-  "wifi-on": [666, 97, 935, 169]
- }
-}

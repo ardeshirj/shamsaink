@@ -3,6 +3,7 @@ layer: panel
 templates: [library-settings.html]
 buttons: ring
 status: built
+english: true
 purpose: "Settings, rows with no title: Sleep after with a stepper, Sleep screen (Custom or Cover, a grey line for each), the screen cleaned every so many page turns in light mode and in dark (2026-12-06, from the Light panel, crowded): a heading, Clean screen automatically, with its grey line, then a stepper for each mode named In light mode and In dark mode, and on a device with page buttons Reverse page buttons; under them Updates, its own row (2026-11-20, the maintainer: not a button on the version line, not in the menu): the version running as its grey second line, Check at the row's end. A tap applies it at once."
 enter: [{gesture: tap, control: settings, from: menu}]
 controls:

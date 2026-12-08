@@ -3,6 +3,7 @@ layer: panel
 templates: [library-menu.html]
 buttons: panel
 status: built
+english: true
 purpose: "A narrow list hanging from the library bar's menu button: Settings (in dev mode Developer under it) and Leave to the device's interface, the only way out (the leaving screen after it). A book has no menu (2026-12-06: Reading settings' cleaning went to the Light panel)."
 enter: [{gesture: tap, control: topbar-menu, from: library}]
 controls:

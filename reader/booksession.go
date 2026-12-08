@@ -130,7 +130,6 @@ func (rd *reader) open(path string, t time.Time) (*session, error) {
 	s.word = time.NewTimer(time.Hour)
 	s.word.Stop()
 	s.langCode = bookLanguage(s.r.pub.Manifest.Metadata.Languages, s.r.pub.Manifest.Metadata.Title())
-	s.applyLanguage()
 	if rd.lib {
 		s.showPage(device.WfREAGL, false) // over our own library, as a page turn is: no flash
 	} else {

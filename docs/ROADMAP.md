@@ -97,10 +97,10 @@ keyboard first ("Now").
 - Layers: the page buffers hold the engine's pixels only, the clock and highlights over them
 - **The interface's languages** (built 2026-12-06, in place of Follow book language): the library, the catalogues and
   the bar in English, a book's dock (its tabs in one order, and what they open) in the book's language; Settings'
-  Language was built and dropped the same day (`settings.json`'s `language` a developer's switch). Planned: the book's
+  Language was built and dropped the same day, its hidden `language` key on 2026-12-07. Planned: the book's
   title in the middle of the bar, the time at the start (topbar's centred renders). Left: tried on the Kobo; the walks'
-  and scenarios' references kept anew on the devices (`walk-fa` with the interface in Farsi, `fixtures/fa-interface`;
-  the dock's tabs changed every dock snapshot)
+  and scenarios' references kept anew on the devices (`walk-fa`, its library now in English; the dock's tabs changed
+  every dock snapshot)
 - **The book's bars** (decided 2026-12-06, planned renders): no headphones in the bar; no menu in a book: Close (×)
   in its place, back to the library, in place of the back arrow, so the bar's end is the same on both; the dock's tools
   named under their icons, Listen showing headphones connected and opening Connect when none are (the Sound panel's

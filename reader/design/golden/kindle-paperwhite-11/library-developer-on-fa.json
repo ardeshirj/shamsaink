@@ -1,7 +1,0 @@
-{
- "placement": "screen",
- "boxes": {
-  "dev-ssh": [40, 383, 150, 445],
-  "dev-wifi": [40, 226, 150, 288]
- }
-}

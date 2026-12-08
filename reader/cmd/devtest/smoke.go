@@ -36,12 +36,12 @@ type dev struct {
 	// a time step's (timing.go): the next tap made by tapHook, the reader's launch command wrapped by launchWrap
 	tapHook    func(x, y int) error
 	launchWrap func(cmd string) string
-	// the interface's language ("en", "fa"): the fixture's settings', then as the reader logs it (the library's line, a
-	// book's, Settings' Language); the renders the library's screens are held against
+	// the interface's language as the reader logs it (the library's line, a book's): the renders the library's screens
+	// are held against; English since the Farsi interface went (2026-12-07)
 	lang string
 }
 
-// reInterface is a log line saying the interface's language: the library's and a book's opening lines, Settings'.
+// reInterface is a log line saying the interface's language: the library's and a book's opening lines.
 var reInterface = regexp.MustCompile(`interface(?: language:)? (en|fa)\b`)
 
 // uiLang is the interface's language as last known, English unless said otherwise.
@@ -157,11 +157,6 @@ func (d *dev) knownStart(fixture string) (string, error) {
 		}
 		rel, _ := filepath.Rel(dir, path)
 		laid = append(laid, rel)
-		if rel == "settings.json" { // the interface's language the reader starts in
-			var set struct{ Language string }
-			json.Unmarshal(data, &set)
-			d.lang = map[bool]string{true: "fa", false: "en"}[set.Language == "fa"]
-		}
 		_, err = d.sh("cd "+d.a.Dir+" && mkdir -p $(dirname "+rel+") && cat > "+rel, data)
 		return err
 	})

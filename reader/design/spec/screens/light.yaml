@@ -3,6 +3,7 @@ layer: panel
 templates: [light.html]
 buttons: panel
 status: built
+english: true
 purpose: "The light's level and warmth, dark mode, and a full refresh to clean the screen (its automatic version in Settings since 2026-12-06: the panel crowded)."
 enter: [{gesture: tap, control: topbar-light, from: topbar}]
 controls:
