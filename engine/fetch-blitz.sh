@@ -1,7 +1,7 @@
 #!/bin/sh
 # Fetches Blitz into engine/blitz/ (not in git): a clone of DioxusLabs/blitz at the commit we build against, with our
 # patches in patches/ applied (line culling, pictures decoded when drawn, list markers on the right of right-to-left
-# items). Blitz's latest release, v0.3.0-beta.6, not its main: we move with its releases. And Parley, Blitz's text layout, into engine/parley/ (not in git): its crates.io release, checked against
+# items, pictures inside an SVG handed over as their files). Blitz's latest release, v0.3.0-beta.6, not its main: we move with its releases. And Parley, Blitz's text layout, into engine/parley/ (not in git): its crates.io release, checked against
 # Cargo.lock, with patches/parley-*.patch applied (Cargo.toml's [patch.crates-io] points there). Run it once before
 # building:
 #   engine/fetch-blitz.sh
@@ -10,7 +10,7 @@
 set -e
 cd "$(dirname "$0")"
 COMMIT=1c447cb07a60249eeed942f080e6985224ed61ac
-PATCHES="patches/blitz-cull-lines.patch patches/blitz-lazy-images.patch patches/blitz-rtl-markers.patch"
+PATCHES="patches/blitz-cull-lines.patch patches/blitz-lazy-images.patch patches/blitz-rtl-markers.patch patches/blitz-svg-pictures.patch"
 # Parley 0.13.0, Blitz v0.3.0-beta.6's, with linebender/parley#907 (a line's trailing space after text of the other
 # direction moved to the line's end, UAX #9 rule L1), its source part only, rebased onto 0.13 (out-of-flow boxes are
 # their own item kind there). Upstream has the rule since Parley 0.14 (#1000, in place of #907): drop this patch, its

@@ -27,7 +27,7 @@ logs are kept only while it is open (`make kobo-reader-log`); Kobo's system log 
 ├── launcher/Kobo.tgz                the launcher as packaged (install.sh gives it to Kobo)         [make kobo-reader-install]
 ├── launcher.confirmed               the library and firmware build whose start was confirmed (the launcher's)
 ├── getting-started.epub             the guide, copied into books/ on the first start               [make kobo-reader-install]
-├── books/                           by source: farsiepub/, rtlbook/, standard-ebooks/, archive-org/, test/   [scp]
+├── books/                           by source: farsiepub/, rtlbook/, standard-ebooks/, archive-org/, test/   [ssh cat]
 ├── cache/                           HASH.cache pages laid out, the opening screen; safe to delete
 ├── places/  highlights/             ID.place (the page left at), ID.mark, ID.json (highlights)
 ├── library.json  library-view.json  settings.json   written by the reader
@@ -49,6 +49,13 @@ replaced by a new edition keeps its place and highlights (`docs/DESIGN.md`, "The
 book's key was its hash, so books from before keep theirs as their ID.
 
 ## Limits and bugs
+**Fine grey detail shows as a rainbow** (the Libra Colour, 2026-12-08). Its screen (Kaleido 3) has a colour filter over
+the ink: grey detail near the pixel's size (a manga's screentone, hatching) beats against the filter's red, green and
+blue and shows coloured fringes, whatever the driver is asked (`HWTCON_FLAG_CFA_SKIP`, no colour processing, changed
+nothing). Kobo's own reader shows it too. A fixed-layout book's pictures are blurred by 0.8 px once scaled here
+(`softenColour`, `reader/settings.go`), which all but takes it away, less of it than Kobo's reader shows; a Kindle's
+grey screen has no filter, so its pictures stay sharp (experiment 22; `docs/DESIGN.md`, "Fixed-layout books").
+
 **Headphones also connected to a phone may refuse the Kobo their music** (2026-11-22). Headphones connected to two
 devices at once refuse the music's channel (A2DP: "Connection refused" in BlueZ's log) while the phone holds it, and
 give the Kobo only the call's (HFP: mono, 16 kHz, no narration heard right); many hand it over once the phone is quiet.
@@ -204,3 +211,9 @@ Newest last, dated, with how sure we are; the settled ones are above. 4.x's: at 
   from the Kindle in the library, which has no colour: the same kept file (raw RGB), shown in colour here and in grey
   there. Made in the background in 0.3–0.4 s a Standard Ebooks cover (0.6 s in the experiment, before a JPEG's
   colours were read straight from its planes); seen in colour in the framebuffer, the old grey PNGs replaced.
+- **2026-12-08, manga: the rainbow and the softening** (experiment 22). *Give My Regards to Black Jack* (free for
+  secondary use, the author's own files), as KCC's Kobo comic in Kobo's reader and as a fixed-layout EPUB in ours: both
+  showed a rainbow over the grey screentone. Grey updates sent with the driver's colour processing off
+  (`HWTCON_FLAG_CFA_SKIP`, logged as sent) left it as it was; the pictures softened before they reach the screen took it
+  away, 0.8 px best of four (none, 0.5, 0.8, and a resize that does not sharpen). Kobo's reader imported the KCC file only
+  after a USB connection (a reboot did not); it fills the screen, and sometimes stretched a page out of shape.

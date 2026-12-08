@@ -121,6 +121,17 @@ pub unsafe extern "C" fn be_new(
     Box::into_raw(Box::new(Book::new(Arc::new(Callback { read, ctx }), &paths, opts, fonts)))
 }
 
+/// Makes a book just made (be_new, nothing laid out or restored yet) a fixed-layout one: each document one page, at its
+/// own viewport's size, scaled to fit the screen and centred; its pictures blurred by `soften` pixels once scaled (0:
+/// not). Before be_layout and be_restore.
+///
+/// # Safety
+/// `b` comes from be_new.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn be_fixed(b: *mut Book, soften: f32) {
+    unsafe { &mut *b }.set_fixed(soften);
+}
+
 /// Lays out spine document `doc` for the reader (paginating it the first time); its pages are [first, last). Page
 /// numbers after it shift the first time: final once every document is paginated.
 ///

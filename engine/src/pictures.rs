@@ -13,10 +13,13 @@ const LIMIT: usize = 24 << 20;
 
 #[derive(Default)]
 pub struct Cache {
-    // by the file's blob and the size decoded at; None: it could not be decoded
-    decoded: HashMap<(u64, u32, u32), Option<ImageData>>,
-    order: VecDeque<(u64, u32, u32)>,
+    // by the file's blob, the size decoded at and the blur's sigma (its bits); None: it could not be decoded
+    decoded: HashMap<(u64, u32, u32, u32), Option<ImageData>>,
+    order: VecDeque<(u64, u32, u32, u32)>,
     bytes: usize,
+    soften: f32,
+    /// a picture drawn larger than it is enlarged bicubic, not bilinear (a fixed-layout book's: experiment 22)
+    pub bicubic: bool,
 }
 
 /// Whether an image's data is the file as it is (Blitz's own decoded pictures are RGBA, 4 bytes a pixel).
@@ -25,6 +28,11 @@ pub fn is_file(image: &ImageData) -> bool {
 }
 
 impl Cache {
+    /// A cache whose pictures are blurred once scaled, by a Gaussian of sigma `soften` pixels (0: not; `Options::soften`).
+    pub fn new(soften: f32) -> Cache {
+        Cache { soften, ..Default::default() }
+    }
+
     /// The file `image` decoded at the size it is drawn under `transform` (the brush's to the page's pixels), never
     /// larger than it is, and the transform that puts it where the whole picture was. None if it cannot be decoded.
     pub fn get(&mut self, image: &ImageData, transform: Affine) -> Option<(ImageData, Affine)> {
@@ -32,41 +40,93 @@ impl Cache {
         let (w, h) = (image.width, image.height);
         let size = |n: u32, s: f64| ((n as f64 * s).ceil() as u32).clamp(1, n);
         let (tw, th) = (size(w, a.hypot(b)), size(h, c.hypot(d)));
-        let key = (image.data.id(), tw, th);
+        // the softening is meant on the screen: a picture drawn larger than it is (decoded at its own size) is
+        // blurred that much less before it is enlarged
+        let sigma = self.soften / a.hypot(b).max(c.hypot(d)).max(1.0) as f32;
+        let key = (image.data.id(), tw, th, sigma.to_bits());
         if !self.decoded.contains_key(&key) {
-            let pic = decode(image.data.data(), tw, th);
-            self.bytes += pic.as_ref().map_or(0, |p| p.data.len());
-            self.decoded.insert(key, pic);
-            self.order.push_back(key);
-            // the oldest let go, keeping the one just decoded
-            while self.bytes > LIMIT && self.order.len() > 1 {
-                let old = self.order.pop_front().unwrap();
-                if let Some(Some(p)) = self.decoded.remove(&old) {
-                    self.bytes -= p.data.len();
-                }
-            }
+            let pic = decode(image.data.data(), tw, th, sigma);
+            self.add(key, pic);
         }
         let pic = self.decoded[&key].clone()?;
         Some((pic, Affine::scale_non_uniform(w as f64 / tw as f64, h as f64 / th as f64)))
     }
+
+    /// Pixels already decoded (an SVG's `<image>`, decoded by usvg at its own size), blurred as `get` blurs a file's
+    /// (the sigma meant on the screen, under `transform`), kept as they are kept; None when pictures are not softened.
+    pub fn soften(&mut self, image: &ImageData, transform: Affine) -> Option<ImageData> {
+        if self.soften <= 0.0 || image.format != ImageFormat::Rgba8 {
+            return None;
+        }
+        let [a, b, c, d, _, _] = transform.as_coeffs();
+        let sigma = self.soften / a.hypot(b).max(c.hypot(d)) as f32;
+        if !(sigma > 0.0 && sigma.is_finite()) {
+            return None;
+        }
+        let key = (image.data.id(), image.width, image.height, sigma.to_bits());
+        if !self.decoded.contains_key(&key) {
+            let mut px = image.data.data().to_vec();
+            blur_picture(&mut px, image.width as usize, image.height as usize, sigma);
+            let pic = ImageData { data: Blob::new(Arc::new(px)), ..image.clone() };
+            self.add(key, Some(pic));
+        }
+        self.decoded[&key].clone()
+    }
+
+    fn add(&mut self, key: (u64, u32, u32, u32), pic: Option<ImageData>) {
+        self.bytes += pic.as_ref().map_or(0, |p| p.data.len());
+        self.decoded.insert(key, pic);
+        self.order.push_back(key);
+        // the oldest let go, keeping the one just added
+        while self.bytes > LIMIT && self.order.len() > 1 {
+            let old = self.order.pop_front().unwrap();
+            if let Some(Some(p)) = self.decoded.remove(&old) {
+                self.bytes -= p.data.len();
+            }
+        }
+    }
+}
+
+/// Whether a picture under `transform` (its pixels to the page's) is drawn larger than it is.
+pub fn enlarged(transform: Affine) -> bool {
+    let [a, b, c, d, _, _] = transform.as_coeffs();
+    a.hypot(b) > 1.01 || c.hypot(d) > 1.01
 }
 
 /// Decodes a picture at width × height: a JPEG already scaled down while decoded (1/2, 1/4 or 1/8: the smallest at
 /// least nine tenths of the size, as the time goes with the decoded size), anything else at full size, then each pixel
 /// the average of those it covers (or, up to a tenth larger, the nearest).
-fn decode(file: &[u8], width: u32, height: u32) -> Option<ImageData> {
+fn decode(file: &[u8], width: u32, height: u32, soften: f32) -> Option<ImageData> {
     let (w, h, channels, px) = jpeg(file, width, height).or_else(|| {
         let img = image::load_from_memory(file).ok()?;
         let (w, h) = (img.width(), img.height());
         Some(if img.color().has_alpha() { (w, h, 4, img.into_rgba8().into_raw()) } else { (w, h, 3, img.into_rgb8().into_raw()) })
     })?;
+    let mut px = shrink(&px, w, h, channels, width, height);
+    if soften > 0.0 {
+        blur_picture(&mut px, width as usize, height as usize, soften);
+    }
     Some(ImageData {
-        data: Blob::new(Arc::new(shrink(&px, w, h, channels, width, height))),
+        data: Blob::new(Arc::new(px)),
         format: ImageFormat::Rgba8,
         alpha_type: ImageAlphaType::Alpha,
         width,
         height,
     })
+}
+
+/// RGBA pixels blurred by a Gaussian of `sigma` pixels: a grey, opaque picture (a manga's page) in one channel, a
+/// quarter of the work.
+fn blur_picture(px: &mut [u8], w: usize, h: usize, sigma: f32) {
+    if px.chunks_exact(4).all(|p| p[0] == p[1] && p[1] == p[2] && p[3] == 255) {
+        let mut grey: Vec<u8> = px.chunks_exact(4).map(|p| p[0]).collect();
+        blur(&mut grey, w, h, 1, sigma);
+        for (p, g) in px.chunks_exact_mut(4).zip(grey) {
+            p[..3].fill(g);
+        }
+    } else {
+        blur(px, w, h, 4, sigma);
+    }
 }
 
 fn jpeg(file: &[u8], width: u32, height: u32) -> Option<(u32, u32, usize, Vec<u8>)> {
@@ -127,4 +187,44 @@ fn shrink(px: &[u8], w: u32, h: u32, channels: usize, width: u32, height: u32) -
         }
     }
     out
+}
+
+/// Blurs pixels of `n` channels (width × height) in place by a Gaussian of sigma `sigma` pixels (to 2.5 sigma: past it
+/// a weight is under a thousandth), along the rows then down the columns, its weights in 65536ths, the edges repeated.
+/// The columns a whole row at a time, so memory is read in order.
+fn blur(px: &mut [u8], width: usize, height: usize, n: usize, sigma: f32) {
+    let r = (sigma * 2.5).ceil() as usize;
+    let raw: Vec<f32> = (0..=2 * r).map(|i| (-(((i as f32) - r as f32).powi(2)) / (2.0 * sigma * sigma)).exp()).collect();
+    let sum: f32 = raw.iter().sum();
+    let k: Vec<u32> = raw.iter().map(|w| (w / sum * 65536.0).round() as u32).collect();
+    let row = width * n;
+    let mut tmp = vec![0u8; px.len()];
+    // along each row: the row copied with its edge pixels repeated r times on each side, so the sums need no bounds
+    let mut line = vec![0u8; (width + 2 * r) * n];
+    for (src, dst) in px.chunks_exact(row).zip(tmp.chunks_exact_mut(row)) {
+        line[..r * n].iter_mut().enumerate().for_each(|(i, v)| *v = src[i % n]);
+        line[r * n..r * n + row].copy_from_slice(src);
+        line[r * n + row..].iter_mut().enumerate().for_each(|(i, v)| *v = src[row - n + i % n]);
+        for (x, d) in dst.iter_mut().enumerate() {
+            let mut acc = 32768u32;
+            for (j, &w) in k.iter().enumerate() {
+                acc += line[x + j * n] as u32 * w;
+            }
+            *d = (acc >> 16).min(255) as u8;
+        }
+    }
+    // down the columns: each row the weighted sum of the rows around it
+    let mut acc = vec![0u32; row];
+    for y in 0..height {
+        acc.fill(32768);
+        for (j, &w) in k.iter().enumerate() {
+            let from = (y + j).saturating_sub(r).min(height - 1) * row;
+            for (a, &v) in acc.iter_mut().zip(&tmp[from..from + row]) {
+                *a += v as u32 * w;
+            }
+        }
+        for (d, a) in px[y * row..(y + 1) * row].iter_mut().zip(&acc) {
+            *d = (a >> 16).min(255) as u8;
+        }
+    }
 }

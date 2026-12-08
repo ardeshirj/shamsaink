@@ -1,0 +1,33 @@
+# Our own fixed-layout book (e2e/books/fixed-basics: four pictures of panels, right to left, pre-paginated), built and
+# opened by name: each page drawn whole, fitted to the screen and centred, without the text's margins; page 2's
+# screentone softened on a colour screen (the simulator's and the Kobo's, not the Kindle's); page 3's live text scaled
+# with its page; pages turned right to left; Contents to its second entry (page 3); a picture straight in the spine
+# (page 5) and an SVG (page 6, page 4's picture inside it) each a page; the book left by the bar.
+on: sim kobo kindle
+refs: images en
+book fixed-basics
+open books/test/fixed-basics.epub
+snap page1
+turn forward                       # the left edge, in a book read right to left
+expect document 1 page 0: drawn
+snap page2
+turn forward
+expect document 2 page 0: drawn
+snap page3
+turn back
+expect document 1 page 0: drawn
+tap page-top
+expect menu drawn in
+tap dock contents
+expect contents: 2 entries
+tap contents e1                    # the second entry: page 3
+expect went to document 2 page 0
+turn forward
+expect document 3 page 0: drawn
+turn forward
+expect document 4 page 0: drawn
+snap page5
+turn forward
+expect document 5 page 0: drawn
+snap page6
+close

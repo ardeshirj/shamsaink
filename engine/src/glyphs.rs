@@ -10,7 +10,7 @@ use anyrender::{
 };
 use anyrender_vello_cpu::VelloCpuImageRenderer;
 use peniko::kurbo::{Affine, Shape, Stroke, Vec2};
-use peniko::{BlendMode, Color, Fill, FontData, ImageBrush, StyleRef};
+use peniko::{BlendMode, Color, Fill, FontData, ImageBrush, ImageQuality, StyleRef};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -320,12 +320,29 @@ impl PaintScene for Split<'_> {
             return;
         }
         self.rest_draws = true;
-        if let Paint::Image(img) = brush
-            && crate::pictures::is_file(img.image)
-        {
+        if let Paint::Image(img) = brush {
             let to_brush = brush_transform.unwrap_or(Affine::IDENTITY);
-            let Some((pic, scale)) = self.pictures.get(img.image, transform * to_brush) else { return };
-            let brush = ImageBrush { image: &pic, sampler: img.sampler };
+            // a file (an <img>, a CSS background) decoded here at the size drawn; pixels already decoded (an SVG's
+            // <image>, by usvg) softened here when the book's pictures are
+            let (pic, scale) = if crate::pictures::is_file(img.image) {
+                let Some(p) = self.pictures.get(img.image, transform * to_brush) else { return };
+                p
+            } else if let Some(pic) = self.pictures.soften(img.image, transform * to_brush) {
+                (pic, Affine::IDENTITY)
+            } else {
+                (img.image.clone(), Affine::IDENTITY)
+            };
+            let mut sampler = img.sampler;
+            // in a fixed-layout book a picture drawn larger than it is (a 600 px manga page on a 1264 px screen) is
+            // enlarged bicubic, not bilinear: its lines and lettering crisper (experiment 22, chosen by eye); CSS's
+            // crisp-edges and pixelated (Low) kept
+            if self.pictures.bicubic
+                && sampler.quality == ImageQuality::Medium
+                && crate::pictures::enlarged(transform * to_brush * scale)
+            {
+                sampler.quality = ImageQuality::High;
+            }
+            let brush = ImageBrush { image: &pic, sampler };
             self.rest.fill(style, transform, Paint::Image(brush), Some(to_brush * scale), shape, aa);
             return;
         }

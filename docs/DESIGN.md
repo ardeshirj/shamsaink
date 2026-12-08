@@ -90,7 +90,7 @@ flowchart TB
 | Keep | `saved.rs` | ours | a cache file per book (pages, glyph masks): a reopen lays out only the chapter shown |
 | Paint | blitz-paint, anyrender | Blitz | a scene of drawing commands for the page; our patch skips lines off the page |
 | Glyphs | `glyphs.rs` | ours | each glyph drawn once into a mask (by vello_cpu), then copied: 266 → 20 ms a page (07) |
-| The rest | vello_cpu | Linebender | shapes and SVG; runs only on pages that have any |
+| The rest | vello_cpu; usvg, anyrender_svg for SVG | Linebender | shapes and SVG; runs only on pages that have any |
 | Pictures | `pictures.rs`, image, zune-jpeg, png | ours; image-rs | only their size read for layout (our Blitz patch); decoded when drawn, at that size |
 | Screen | `/dev/fb0` mapped; one ioctl a refresh | ours, Go (10) | a file per controller family; Kindle MediaTek done |
 | Ink | the kernel's driver and the panel | Amazon, E Ink | the waveform decides time and look |
@@ -223,6 +223,50 @@ Measured in `experiments/20-dictionaries` (NOTES.md):
   removed. Dot folders are never read as dictionaries. Copied over USB into `dictionaries/` works as well. In dev
   mode `dev/dictionaries-url` points elsewhere (`e2e/scenarios/dictionaries.txt` serves its own).
 
+### Fixed-layout books: manga and comics (2026-12-08)
+A fixed-layout book (`rendition:layout` `pre-paginated`, as manga, comics and picture books come; the reader asks the
+toolkit, `Metadata.EffectiveLayout()`) is shown page for page as its maker drew it (`blitz.Options.Fixed`, the engine's
+`Options::fixed`): each spine document is one page, laid out at the size its `<meta name="viewport" content="width=W,
+height=H">` states (the screen's if it states none), without our margins, text size or line spacing, and painted whole
+at the scale that fits the screen (`Book::fit`: the smaller of width and height ratios, so its proportions kept, never
+stretched), centred, white around it. Live text on such a page is laid out at the page's size and scaled with it (the
+glyph layer leaves scaled text to vello_cpu); a found element's boxes, a word's, read-along's lines go through the same
+scale and offset (`Book::place`), so highlights and Contents work as on any page. Its pages turn in the order the spine
+declares (right to left for manga, an English edition included: its panels keep the Japanese order). The cache keeps
+the setting among the page settings (format 4).
+
+**Softened on a colour screen:** the Kobo Libra Colour's filter shows fine grey detail as a rainbow (its README,
+"Limits"). On it a fixed-layout book's pictures are blurred once scaled, a Gaussian of 0.8 px (`softenColour`,
+`Options::soften`, `pictures.rs`'s `blur`: one channel for a grey picture, rows then whole rows down, 5 weights): the
+best of four tried by eye (experiment 22), and less rainbow than Kobo's own reader shows. It costs nothing measurable:
+a KCC page (1264×1680 JPEG) is ready in 835–906 ms against 870–890 unsoftened, nearly all of it the JPEG's decoding; a
+turn to a page drawn ahead 100 ms. The Kindle's grey screen is not softened. The 0.8 px is on the screen: a picture
+enlarged is blurred by 0.8 over its scale before it is scaled (`Cache::get`), so a 600-pixel page shown at 1264 is not
+softened twice as much (it was, until 2026-12-08: *Haruko* looked blurred). A picture inside an SVG, which reaches the
+glyph layer already decoded, is softened the same (`Cache::soften`).
+
+**Enlarged bicubic:** a fixed-layout book's picture drawn larger than it is (most publishers' pages are 600–800 pixels
+wide, the Kobo's screen 1264) is sampled bicubic, not bilinear (vello_cpu's `ImageQuality::High`, `glyphs.rs`'s
+`fill`), on both devices; pictures in a reflowable book and the reader's own screens are not changed. Five enlargings
+of a *Haruko* page compared by eye on the Kobo (experiment 22): bilinear, bicubic, Lanczos, softened before enlarging,
+bicubic then softened; bicubic, the maintainer's choice, as sharp as Lanczos and cheaper.
+
+**Pages that are not HTML, and SVG** (tried on IDPF's epub3-samples, the standard's own: *Haruko* as HTML pages and as
+JPEGs, *Page Blanche*, *svg-in-spine*, *Sous le vent*). EPUB 3 lets a picture or an SVG stand in the spine itself, as
+many comics come; the engine reads only HTML, so the reader hands it a page of its own for each
+(`reader/bookpicture.go`): under the picture's path with `.page.xhtml` added (contents, places and links keep the
+book's paths), its viewport the picture's size (an SVG's `width` and `height` in pixels, else its `viewBox`), a picture
+as an `<img>` across it, an SVG put in the page itself, since an SVG shown as a picture loads no files of its own and a
+comic's SVG page is often a JPEG placed by an `<image>`. SVG is drawn since 2026-12-08 (Blitz's `svg`: usvg and
+anyrender_svg, +1.58 MB, 29.08 → 30.66 MB on the Kobo; off since experiment 04 to keep the binary small), with a fourth
+patch on Blitz for pictures inside an SVG (section 6). A picture inside an SVG is decoded whole.
+
+Not yet (`ROADMAP.md`, "Later"): colour pages (a book's pages are grey, as every page), text inside an SVG (usvg has
+its own font list, empty here: *Sous le vent*'s title pages are blank), two pages side by side with the
+device turned (`page-spread-*` is read by nobody yet), zooming into a panel, a page's own `rendition:layout` (only the
+book's is read), and the text settings hidden for such a book (they change nothing on it). The journey:
+`e2e/scenarios/fixed-layout.txt` on our own `fixed-basics`.
+
 ### The library as tiles (2026-11-23)
 The library shows its books as tiles, four a row and three rows a page (3 by 2 until 2026-11-24), in place of a row each (`reader/ui/tiles.go`,
 `library-tiles.html`; the rule "A book is its own cover", `principles.yaml`). Each tile is the shape of a book (2 by
@@ -236,7 +280,7 @@ shown; every page's twelve slots are in the same places, so a tap is placed with
   held on it opens (`library-book-details.html`, in place of a menu and then a details panel): the book's facts,
   those first; Cover: Picture or Words; Mark as: Finished, New; Remove book. Tried on the Kindle and left out on the
   way (2026-11-23): a bar under the cover (it ran from the left on one book, the right on the next), then a ring
-  filled clockwise (painted by us: Blitz draws neither a `conic-gradient` nor an SVG here), page edges for a book's
+  filled clockwise (painted by us: Blitz draws no `conic-gradient`, and drew no SVG here until 2026-12-08), page edges for a book's
   thickness, the marks in a strip over the cover or a footer under it, and on the picture with a halo of paper. The
   covers read cleaner bare.
 - **Covers** (`reader/library/covers.go`). The scan notes each book's cover picture (`Book.Cover`: the manifest's
@@ -615,6 +659,7 @@ was found and measured: 06, 07 and 08's NOTES.md.
 | line culling | Blitz v0.3.0-beta.6 | its painter drew every line of a paragraph crossing the page's edge | `engine/patches/blitz-cull-lines.patch` |
 | pictures left undecoded | Blitz v0.3.0-beta.6 | it decoded every picture at full size while loading and kept it (a scan: 76 MB); now only the size, the file kept for our `pictures.rs` to decode when drawn | `engine/patches/blitz-lazy-images.patch` |
 | a right-to-left list's bullets on the right | Blitz v0.3.0-beta.6 | it drew an outside list marker left of the item whatever its direction: a Farsi list's bullets past the left margin (still so on Blitz's main) | `engine/patches/blitz-rtl-markers.patch` |
+| pictures inside an SVG | Blitz v0.3.0-beta.6 | with pictures left undecoded (the patch above), an SVG's `<image>` got a file where Blitz expected pixels and was left out; now the file goes to usvg as it is (JPEG, PNG, GIF, WebP), and is no longer re-encoded as a PNG | `engine/patches/blitz-svg-pictures.patch` |
 | synthetic italics leaning forward | Blitz | its painter skewed a font with no italic face (DejaVu, the reader's own) the wrong way for anyrender's y-down glyph transform: every such italic leaned back into the word before (Holmes's "always *the* woman") | upstream since Blitz's d02c094 (2026-11-17), in v0.3.0-beta.6; our backport (`blitz-italic-skew.patch`) dropped 2026-12-03 |
 | a line's trailing space at its end | Parley 0.13.0 | it kept a line's last space inside text of the other direction (Unicode's bidi rule L1 not applied): an English phrase broken in a Farsi line showed a word-wide gap before its quote mark; Chromium's lines now | `engine/patches/parley-trailing-whitespace.patch`, linebender/parley#907 rebased onto 0.13; upstream since Parley 0.14 (#1000): dropped once a Blitz release uses it |
 | measuring switches | Blitz | `BLITZ_NO_HINT`, `BLITZ_NO_GLYPHS`, for one profiling build only | `experiments/06-device-timing/blitz-knobs.patch` |
@@ -633,7 +678,7 @@ modules; Go's, musl's and Rust's own libraries): `licenses/THIRD-PARTY-LICENSES.
 | Dependency | For | Licence | In the reader |
 |---|---|---|---|
 | readium/go-toolkit | EPUB, positions, SMIL timings | BSD-3 | yes (tag `readium_nocloud`) |
-| Blitz: blitz-dom, blitz-html, blitz-paint | HTML, CSS, layout, painting | MIT / Apache-2.0 | yes, with our three patches (section 6) |
+| Blitz: blitz-dom, blitz-html, blitz-paint | HTML, CSS, layout, painting | MIT / Apache-2.0 | yes, with our four patches (section 6) |
 | Stylo, cssparser, selectors, and small crates with them (app_units, dtoa-short, to_shmem, uluru) | Firefox's CSS engine, inside Blitz | **MPL-2.0** (14 crates) | yes, unchanged |
 | Symphonia | narration's MP3 and AAC decoded for read-along | **MPL-2.0** (7 crates) | yes, unchanged |
 | Parley, fontique, HarfRust, skrifa | text: fonts, shaping, lines | MIT / Apache-2.0 | yes; Parley with one patch (section 6) |
@@ -643,6 +688,7 @@ modules; Go's, musl's and Rust's own libraries): `licenses/THIRD-PARTY-LICENSES.
 | Go's `html/template` | the reader's panels from components | BSD-3 (Go's) | yes (+2 MB) |
 | ICU4X | bidi, line breaking, Unicode data | Unicode-3.0 (22 crates) | yes |
 | image, png, zune-jpeg, jpeg-decoder | pictures | MIT / Apache-2.0 (/ Zlib) | yes |
+| usvg, anyrender_svg, and what they bring (roxmltree, svgtypes, tiny-skia-path, fontdb, ...) | SVG (since 2026-12-08) | MIT / Apache-2.0 (tiny-skia-path, arrayref: BSD) | yes |
 | rayon | both cores | MIT / Apache-2.0 | yes |
 | Linux's framebuffer, mxcfb/MediaTek and input interfaces | screen and touch | the kernel's interface (numbers and struct layouts, no code) | called |
 | SoheilDict (`stardict`, `farsi`) | reading dictionaries, Farsi words taken apart for the lookup | Apache-2.0 | yes |

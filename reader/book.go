@@ -43,6 +43,7 @@ func openPub(ctx context.Context, path string) (*pub.Publication, error) {
 type reading struct {
 	pub      *pub.Publication
 	spine    []string
+	pages    []string // the engine's paths for the spine: a picture's its page's (bookpicture.go)
 	read     blitz.ReadFunc
 	fonts    *blitz.Fonts
 	book     *blitz.Book
@@ -52,6 +53,7 @@ type reading struct {
 	lang     string // the book's language (bookLanguage): which fallback fonts come first
 	bookRTL  bool   // readsRTL: its stated direction, else its language (neither: left to right, as Readium)
 	rtl      bool   // as the pages turn: the book's, or as set for it
+	fixed    bool   // a fixed-layout book (rendition:layout pre-paginated: manga, comics): each document a page, fitted
 	doc, at  int
 	cache    string // DIR/cache/HASH.cache: the file's; safe to delete (laid out again)
 	place    string // DIR/places/ID.place: the book's; deleting it starts the book again
@@ -77,9 +79,10 @@ func openBook(ctx context.Context, path, dir string, o blitz.Options, fonts *bli
 	if err != nil {
 		return nil, err
 	}
-	var spine []string
+	var spine, pages []string
 	for _, l := range p.Manifest.ReadingOrder {
 		spine = append(spine, l.Href.String())
+		pages = append(pages, enginePath(l))
 	}
 	read := func(path string) ([]byte, error) {
 		u, err := url.URLFromDecodedPath(path)
@@ -99,7 +102,8 @@ func openBook(ctx context.Context, path, dir string, o blitz.Options, fonts *bli
 	r := &reading{
 		pub:      p,
 		spine:    spine,
-		read:     read,
+		pages:    pages,
+		read:     readPictures(read),
 		fonts:    fonts,
 		key:      id,
 		hash:     hash,
@@ -107,11 +111,15 @@ func openBook(ctx context.Context, path, dir string, o blitz.Options, fonts *bli
 		anchorAt: [2]int{-1, -1},
 		lang:     bookLanguage(p.Manifest.Metadata.Languages, p.Manifest.Metadata.Title()),
 		bookRTL:  readsRTL(p.Manifest.Metadata),
+		fixed:    p.Manifest.Metadata.EffectiveLayout() == manifest.LayoutFixed,
 		cache:    filepath.Join(dir, "cache", hash+".cache"),
 		place:    filepath.Join(dir, "places", id+".place"),
 		marks:    loadHighlights(dir, id),
 	}
 	r.direct(direction(id))
+	if r.fixed {
+		fmt.Printf("book: fixed layout, each page fitted to the screen; pictures softened %.1f px\n", o.Soften)
+	}
 	r.make(o)
 	// the place file: "DOC AT SHARE", then the hash of the file it was kept for and its path (none before 2026-11-21:
 	// kept by the hash, so for this file)
@@ -165,7 +173,8 @@ func (r *reading) direct(d string) {
 // make makes the engine's book for page settings o, its pages from the cache if it was saved for them.
 func (r *reading) make(o blitz.Options) {
 	o.Lang = r.lang
-	r.book = blitz.New(r.spine, r.read, o, r.fonts)
+	o.Fixed = r.fixed
+	r.book = blitz.New(r.pages, r.read, o, r.fonts)
 	r.restored, r.saved = false, false
 	if data, err := os.ReadFile(r.cache); err == nil {
 		r.restored = r.book.Restore(data)

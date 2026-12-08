@@ -29,6 +29,11 @@ type Options struct {
 	Width, Height, Margin int
 	FontSize, LineHeight  float32
 	Lang                  string // the book's language (BCP 47, "" for none): Hebrew's and the Arabic script's fonts first
+	// Fixed: a fixed-layout book (manga, comics, picture books), each document a page fitted whole to the screen and
+	// centred, margins and text size not used; Soften: its pictures blurred by so many pixels once scaled (0: not; New
+	// only)
+	Fixed  bool
+	Soften float32
 }
 
 // PageInfo says which spine document a page is from and how many lines of text it has.
@@ -132,6 +137,9 @@ func New(spine []string, read ReadFunc, o Options, fonts *Fonts) *Book {
 	h := C.be_new(C.be_read_fn(C.goRead), C.uintptr_t(ctx), (**C.uint8_t)(ptrs), (*C.size_t)(lens), C.size_t(n), f,
 		C.uint32_t(o.Width), C.uint32_t(o.Height), C.uint32_t(o.Margin), C.float(o.FontSize), C.float(o.LineHeight),
 		(*C.uint8_t)(lang), C.size_t(len(o.Lang)))
+	if o.Fixed {
+		C.be_fixed(h, C.float(o.Soften))
+	}
 	return &Book{doc{b: h, ctx: ctx, w: o.Width, h: o.Height}}
 }
 

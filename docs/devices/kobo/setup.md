@@ -109,7 +109,7 @@ Open sessions survive switching it off. A restart of the Kobo switches it off.
 With SSH up, from the Mac (`../install.md`, "Over SSH"; the reader, if open, is restarted on the new build):
 ```sh
 make kobo-reader-install                                     # this tree built, packed and installed
-scp BOOK.epub kobo:/mnt/onboard/.adds/shamsaink/books/SOURCE/
+ssh kobo 'cat > /mnt/onboard/.adds/shamsaink/books/SOURCE/BOOK.epub' < BOOK.epub  # a book (the Kobo has no scp)
 make kobo-check                                              # what the Kobo needs, and the install
 make e2e                                                     # the scenarios (ShamsaInk closed first)
 ```
