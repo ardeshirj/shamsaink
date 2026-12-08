@@ -88,7 +88,7 @@ func (s *session) drawMeaningPage(n int) {
 	if s.mp != nil {
 		s.mp.Close()
 	}
-	bar := ui.TopBar{Time: shownNow().Format("03:04"), Battery: s.dev.Battery(), Charging: s.dev.Charging(), Full: s.dev.Full()}
+	bar := ui.TopBar{Time: shownNow().Format("03:04"), TimeLang: s.dockLang(), Battery: s.dev.Battery(), Charging: s.dev.Charging(), Full: s.dev.Full()}
 	s.mp = ui.NewMeaningPage(*s.meaning, bar, s.rd.fonts, s.scr.W, s.scr.H)
 	s.mp.SetPage(min(n, s.mp.Pages()-1))
 }

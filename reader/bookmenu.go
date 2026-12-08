@@ -158,7 +158,7 @@ func (s *session) dockLang() string {
 // drawTopBar draws the bar over the dock (docs/design/system.html): the book's title, the time, the light and the
 // battery, filled while their panel is open, and Close (×), back to the library, where the library has its menu.
 func (s *session) drawTopBar() {
-	s.topBar = ui.DrawTopBar(ui.TopBar{Title: s.r.pub.Manifest.Metadata.Title(), Time: shownNow().Format("03:04"),
+	s.topBar = ui.DrawTopBar(ui.TopBar{Title: s.r.pub.Manifest.Metadata.Title(), Time: shownNow().Format("03:04"), TimeLang: s.dockLang(),
 		Battery: s.dev.Battery(), Charging: s.dev.Charging(), Full: s.dev.Full(), Close: true, LightOn: s.list != nil && s.kind == "light",
 		BatteryOn: s.list != nil && s.kind == "level"}, s.rd.fonts, s.scr.W)
 	s.barShown = barState(s.dev)

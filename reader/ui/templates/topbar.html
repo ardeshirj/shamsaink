@@ -3,6 +3,7 @@ button at the start and its choice, the time in the middle of the screen, away f
 start and the book's title in the middle (2026-12-06, the maintainer: a Farsi title in the top left corner looked off); at the end the light, the battery and the
 library's menu, or in a book Close (×), its way back to the library, in the same place (2026-12-06: the end the same on
 both screens; the headphones went to the dock's Listen). In right to left it mirrors on its own.
+Over a book the time is in its digits (TimeLang: Persian over a Farsi book, 2026-12-08), the rest the interface's.
 In the library the title is a choice instead, Library or Catalogues (Shelf): two segments, an icon each.
 The engine does not clip text, so DrawTopBar cuts a long title itself, with an ellipsis, comparing the boxes of the title
 and of the words in it (not buttons: DrawTopBar drops them from the panel). */ -}}
@@ -24,10 +25,10 @@ div.topbar.centred { grid-template-columns: max-content minmax(0, 1fr) max-conte
 div.topbar.centred.even { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
 div.topbar.centred .title { width: auto; min-width: 0; text-align: center; }
 div.topbar .end { display: flex; align-items: center; justify-content: flex-end; gap: 0.55em; }
-/* the status (the time, the battery) a little smaller than the buttons; the time larger in Farsi, whose digits in
-   Parastoo are small for their size (the battery the same size in both) */
+/* the status (the time, the battery) a little smaller than the buttons; the time larger in Persian digits (over a
+   Farsi book, TimeLang; marked lang="fa" by textlang), small for their size (the battery the same size in both) */
 div.topbar .end > span:not(.tb), div.topbar .time { font-size: 0.94em; }
-[lang="fa"] div.topbar .time { font-size: 1.08em; }
+div.topbar .time[lang="fa"] { font-size: 1.08em; }
 /* the battery: Phosphor's glyph for its state (BatteryIcon), as large as the buttons' icons; its padding is room as an icon button's */
 .batt { display: flex; align-items: center; padding: 0.25em 0.3em; margin: -0.25em 0; }
 .batt .i { direction: ltr; }
@@ -35,10 +36,10 @@ div.topbar .end > span:not(.tb), div.topbar .time { font-size: 0.94em; }
 .batt.on { background: var(--ink); border-radius: var(--radius); }
 .batt.on .i { color: var(--paper); }
 </style></head><body>
-{{if .Close}}<div class="topbar centred{{if .Even}} even{{end}}"><div class="lead"><span class="time">{{.Time}}</span></div>
+{{if .Close}}<div class="topbar centred{{if .Even}} even{{end}}"><div class="lead"><span class="time"{{textlang .Time}}>{{.Time}}</span></div>
 <div class="title" id="{{id "topbar-title"}}"><span id="{{id "topbar-title-text"}}" dir="auto"{{textlang .Title}}>{{.Title}}</span></div><span class="end">
 {{- else}}<div class="topbar"><div class="lead">{{if .Start}}{{template "iconbutton" ibtn "topbar-start" .Start false}}{{end}}{{if .Shelves}}<div class="shelf">{{template "segments" reg .Shelves}}</div>{{else}}<div class="title" id="{{id "topbar-title"}}"><span id="{{id "topbar-title-text"}}" dir="auto"{{textlang .Title}}>{{.Title}}</span></div>{{end}}</div>
-<span class="time">{{.Time}}</span><span class="end">{{end}}
+<span class="time"{{textlang .Time}}>{{.Time}}</span><span class="end">{{end}}
 {{template "iconbutton" ibtn "topbar-light" "sun" .LightOn -}}
 {{- if ge .Battery 0}}<span class="batt{{if .BatteryOn}} on{{end}}" id="{{id "topbar-battery"}}"><span class="i">{{icon .BatteryIcon}}</span></span>{{end -}}
 {{- if .Menu}}{{template "iconbutton" ibtn "topbar-menu" "list" .MenuOn}}{{end -}}

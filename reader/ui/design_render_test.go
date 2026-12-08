@@ -379,10 +379,10 @@ var designRenders = map[string][]renderCase{
 		return pr(DrawTopBar(TopBar{Title: chapter(), Time: "20:48", Close: true, Battery: 82, BatteryOn: true}, f, w))
 	}}, {"english-book", en, func(f *blitz.Fonts, w, h int) rendered { // the title in the middle, an English book's
 		return pr(DrawTopBar(TopBar{Title: "Chapter one", Time: "20:48", Close: true, Battery: 82}, f, w))
-	}}, {"farsi-book", en, func(f *blitz.Fonts, w, h int) rendered { // the same over a Farsi book
-		return pr(DrawTopBar(TopBar{Title: "فصل یکم", Time: "20:48", Close: true, Battery: 82}, f, w))
+	}}, {"farsi-book", en, func(f *blitz.Fonts, w, h int) rendered { // the same over a Farsi book, the time in its digits
+		return pr(DrawTopBar(TopBar{Title: "فصل یکم", Time: "20:48", TimeLang: "fa", Close: true, Battery: 82}, f, w))
 	}}, {"long-title", en, func(f *blitz.Fonts, w, h int) rendered { // a long Farsi title: on one line, cut with "…"
-		return pr(DrawTopBar(TopBar{Title: "بخش یکم: مرده‌خورها و باران از صبح تا شب در کوچهٔ خالی، و آنچه پس از آن در شهر کهنه گذشت", Time: "20:48", Close: true, Battery: 82}, f, w))
+		return pr(DrawTopBar(TopBar{Title: "بخش یکم: مرده‌خورها و باران از صبح تا شب در کوچهٔ خالی، و آنچه پس از آن در شهر کهنه گذشت", Time: "20:48", TimeLang: "fa", Close: true, Battery: 82}, f, w))
 	}}, {"long-english-title", en, func(f *blitz.Fonts, w, h int) rendered { // a long English title, cut the same
 		return pr(DrawTopBar(TopBar{Title: "The Remarkably Long and Winding Account", Time: "20:48", Close: true, Battery: 82}, f, w))
 	}}},

@@ -16,6 +16,7 @@ type TopBar struct {
 	Start          string // the icon at the start, its button "topbar-start" ("" for none): a screen's way back (the catalogues')
 	Title          string
 	Time           string // "03:04" (12 hours, with its leading zero now that it stands apart in the middle), drawn in the interface's digits; "" hides it
+	TimeLang       string // over a book, the book's language: the time in its digits (2026-12-08, the maintainer: Persian over a Farsi book, as the dock); "" for the interface's
 	LightOn        bool   // the Light panel is open: the sun drawn filled
 	MenuOn         bool   // the same for the menu button
 	BatteryOn      bool   // the same for the battery: its level box is open, the battery drawn inverted
@@ -78,7 +79,10 @@ func DrawTopBar(b TopBar, fonts *blitz.Fonts, w int) *Panel {
 			d.Shelves = append(d.Shelves, button{ID: "shelf-" + s, Icon: ShelfIcons[s], On: s == b.Shelf})
 		}
 	}
-	d.Time = digits(b.Time) // in the interface's digits
+	d.Time = digits(b.Time) // in the interface's digits, or the book's (TimeLang)
+	if b.TimeLang != "" {
+		InLanguage(b.TimeLang, func() { d.Time = digits(b.Time) })
+	}
 	draw := func() *Panel {
 		html, ids := render("topbar.html", d)
 		return drawPanel(html, ids, fonts, w, 300) // at most: cut to its buttons
