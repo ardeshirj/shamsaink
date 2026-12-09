@@ -25,6 +25,15 @@ func pageHash(w, h int, pix []byte) string {
 	return fmt.Sprintf("%x", sum.Sum(nil))
 }
 
+// colourHash is a snapshot's colours' SHA-256, as refs.sum keeps them under its key with ".colour" added: the same
+// part of the screen as pageHash, three bytes a pixel.
+func colourHash(w, h int, rgb []byte) string {
+	sum := sha256.New()
+	fmt.Fprintf(sum, "%d %d colour\n", w, h)
+	sum.Write(rgb[min(3*topRows*w, len(rgb)):])
+	return fmt.Sprintf("%x", sum.Sum(nil))
+}
+
 // readRefs reads refs.sum: each key's hash. A missing file is an empty list.
 func readRefs() (map[string]string, error) {
 	data, err := os.ReadFile(refsSum)
@@ -111,6 +120,27 @@ func writeRefImage(path string, w, h int, pix []byte) error {
 		return err
 	}
 	img := &image.Gray{Pix: pix, Stride: w, Rect: image.Rect(0, 0, w, h)}
+	if err := (&png.Encoder{CompressionLevel: png.BestCompression}).Encode(f, img); err != nil {
+		f.Close()
+		return err
+	}
+	return f.Close()
+}
+
+// writeColourImage keeps a snapshot's colours as a colour PNG.
+func writeColourImage(path string, w, h int, rgb []byte) error {
+	img := image.NewNRGBA(image.Rect(0, 0, w, h))
+	for i := 0; i < w*h; i++ {
+		copy(img.Pix[4*i:], rgb[3*i:3*i+3])
+		img.Pix[4*i+3] = 255
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
+	f, err := os.Create(path)
+	if err != nil {
+		return err
+	}
 	if err := (&png.Encoder{CompressionLevel: png.BestCompression}).Encode(f, img); err != nil {
 		f.Close()
 		return err

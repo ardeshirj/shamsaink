@@ -4,6 +4,7 @@ import (
 	"image"
 
 	blitz "shamsainkengine"
+	"shamsainkreader/device"
 	"shamsainkreader/ui"
 )
 
@@ -89,13 +90,23 @@ func (s *session) compose(r image.Rectangle) *image.Gray {
 func (s *session) refresh(r image.Rectangle, waveform uint32) {
 	r = r.Intersect(s.rd.over.Rect)
 	if !r.Empty() {
-		s.scr.ShowPart(s.compose(r), r, waveform, false)
+		s.scr.ShowPatched(s.compose(r), r, waveform, false, s.colours())
 	}
+}
+
+// colours is the page's colours to show wherever the screen still holds its grey (a colour page of a fixed-layout book
+// on a colour screen, experiment 24): what goes over it (a panel, a highlight) is shown in grey.
+func (s *session) colours() []device.Patch {
+	p := s.shown
+	if p == nil || !p.colour || s.mp != nil || s.cv != nil {
+		return nil
+	}
+	return []device.Patch{{R: p.img.Rect, RGB: p.rgb, Grey: p.img.Pix}}
 }
 
 // showPage shows the whole screen, put together.
 func (s *session) showPage(waveform uint32, flash bool) {
-	s.scr.Show(s.compose(s.rd.over.Rect), waveform, flash)
+	s.scr.ShowPatched(s.compose(s.rd.over.Rect), s.rd.over.Rect, waveform, flash, s.colours())
 }
 
 // clip is the boxes of rs within r, the empty ones left out.

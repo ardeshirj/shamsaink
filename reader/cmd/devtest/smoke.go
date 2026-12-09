@@ -265,6 +265,9 @@ func (d *dev) expect(pattern string, within time.Duration) (string, error) {
 type screen struct {
 	w, h int
 	pix  []byte
+	// rgb is the screen's colours, three bytes a pixel, when it shows any below the clock's strip (a colour screen: a
+	// cover, a colour page); nil for a screen of greys
+	rgb []byte
 }
 
 func (d *dev) screen() (*screen, error) {
@@ -288,10 +291,23 @@ func (d *dev) screen() (*screen, error) {
 	if bpp == 4 {
 		g = 1
 	}
-	s := &screen{w, h, make([]byte, w*h)}
+	s := &screen{w: w, h: h, pix: make([]byte, w*h)}
 	for y := 0; y < h; y++ {
 		for x := 0; x < w; x++ {
 			s.pix[y*w+x] = raw[y*stride+x*bpp+g]
+		}
+	}
+	if bpp == 4 { // red, green, blue, transparency, as the reader writes them
+		rgb, colour := make([]byte, 3*w*h), false
+		for y := 0; y < h; y++ {
+			for x := 0; x < w; x++ {
+				p, i := raw[y*stride+x*4:], 3*(y*w+x)
+				rgb[i], rgb[i+1], rgb[i+2] = p[0], p[1], p[2]
+				colour = colour || (y >= topRows && (p[0] != p[1] || p[1] != p[2]))
+			}
+		}
+		if colour {
+			s.rgb = rgb
 		}
 	}
 	return s, nil

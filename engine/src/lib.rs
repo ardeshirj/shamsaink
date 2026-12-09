@@ -430,15 +430,26 @@ impl Book {
 
     /// Draws page n into `out` (width × height bytes, 8-bit grey, black on white).
     pub fn draw(&mut self, n: usize, out: &mut [u8]) {
-        self.draw_parts(n, out, true, true, None);
+        self.draw_parts(n, out, true, true, None, None);
+    }
+
+    /// Draws page n into `out` as `draw` does, and its colours into `rgb` (width × height × 3 bytes: red, green,
+    /// blue): true if the page has colour enough to show (a page of greys, or a grey picture's JPEG noise, is false,
+    /// and `rgb` then left as it is).
+    pub fn draw_colour(&mut self, n: usize, out: &mut [u8], rgb: &mut [u8]) -> bool {
+        self.draw_parts(n, out, true, true, None, Some(rgb))
     }
 
     /// For showing how a page is drawn (07's `blitz-demo`): one layer of page n, or the page the way it was drawn
     /// before the glyph layer (everything through vello_cpu on a white page); the glyph layer's boxes go to `boxes`.
     pub fn draw_layer(&mut self, n: usize, out: &mut [u8], layer: Layer, boxes: &mut Vec<[i32; 4]>) {
         match layer {
-            Layer::Text => self.draw_parts(n, out, false, true, Some(boxes)),
-            Layer::Rest => self.draw_parts(n, out, true, false, Some(boxes)),
+            Layer::Text => {
+                self.draw_parts(n, out, false, true, Some(boxes), None);
+            }
+            Layer::Rest => {
+                self.draw_parts(n, out, true, false, Some(boxes), None);
+            }
             Layer::AllVello => {
                 let p = self.pages[n];
                 self.layout(p.doc);
@@ -478,7 +489,11 @@ impl Book {
         self.glyphs.masks()
     }
 
-    fn draw_parts(&mut self, n: usize, out: &mut [u8], rest: bool, text: bool, boxes: Option<&mut Vec<[i32; 4]>>) {
+    fn draw_parts(
+        &mut self, n: usize, out: &mut [u8], rest: bool, text: bool, boxes: Option<&mut Vec<[i32; 4]>>,
+        mut rgb: Option<&mut [u8]>,
+    ) -> bool {
+        let mut coloured = 0usize;
         let p = self.pages[n];
         self.layout(p.doc);
         let (w, h, m) = (self.opts.width, self.opts.height, self.opts.margin as f64);
@@ -512,6 +527,17 @@ impl Book {
                 let c = if r == g && g == b { g as u32 } else { (r as u32 * 299 + g as u32 * 587 + b as u32 * 114) / 1000 };
                 *o = (c + 255 - a as u32).min(255) as u8;
             }
+            if let Some(rgb) = rgb.as_deref_mut() {
+                // the colours on white; a pixel counts as coloured when its channels part by more than JPEG's noise
+                let light = |v: u8, a: u8| (v as u32 + 255 - a as u32).min(255) as u8;
+                for (c, px) in rgb[3 * from * w..3 * to * w].chunks_exact_mut(3).zip(self.rgba[4 * from * w..].chunks_exact(4)) {
+                    let (r, g, b) = (light(px[0], px[3]), light(px[1], px[3]), light(px[2], px[3]));
+                    if r.max(g).max(b) - r.min(g).min(b) > 24 {
+                        coloured += 1;
+                    }
+                    c.copy_from_slice(&[r, g, b]);
+                }
+            }
         } else {
             out[from * w..to * w].fill(255);
         }
@@ -534,6 +560,30 @@ impl Book {
         if let Some(b) = boxes {
             *b = split.boxes();
         }
+        // colour enough: one pixel in a thousand (a page of greys has none)
+        let colour = coloured * 1000 > w * h as usize;
+        if let (Some(rgb), true) = (rgb, colour) {
+            // what the grey page gained after the pictures (its text, white around a fixed page) put into the colours:
+            // a pixel darkened by text keeps its hue, scaled by how much darker; outside the slice, white
+            rgb[..3 * from * w].fill(255);
+            rgb[3 * to * w..].fill(255);
+            for (c, &g1) in rgb[3 * from * w..3 * to * w].chunks_exact_mut(3).zip(&out[from * w..to * w]) {
+                let (r, g, b) = (c[0] as u32, c[1] as u32, c[2] as u32);
+                let g0 = if r == g && g == b { g } else { (r * 299 + g * 587 + b * 114) / 1000 };
+                let g1 = g1 as u32;
+                if g1 == g0 {
+                    continue;
+                }
+                if g1 == 255 || g0 == 0 {
+                    c.fill(g1 as u8);
+                } else {
+                    for v in c.iter_mut() {
+                        *v = (*v as u32 * g1 / g0).min(255) as u8;
+                    }
+                }
+            }
+        }
+        colour
     }
 
     /// Where a document's page goes on the screen: a fixed-layout one scaled to fit whole and centred (its viewport

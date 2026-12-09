@@ -295,11 +295,11 @@ keyboard first ("Now").
   `Bookmark` rows) after, if readers ask.
 
 - Manga and comics, after fixed-layout books (2026-12-08, experiment 22; `DESIGN.md`, "Fixed-layout books"):
-  - **Colour pages** on the Libra Colour: a page with colour pictures handed over in colour and shown as the covers are
-    (`ShowRGBA`); measured first: the colour refresh's time, the filter's half resolution, the memory. Volume 1 of *Black
-    Jack* has 9 colour pages to try it on.
   - **Faster pictures:** a page is ready in ~0.85 s on the Kobo, nearly all of it the JPEG's decoding (jpeg-decoder,
     no SIMD on ARM): zune-jpeg, already a dependency, to measure; and PNG pages (1–1.4 s, our `fixed-basics`).
+  - **Touches the screen makes itself** (the Kobo, charging or not: `docs/devices/kobo/README.md`, 2026-12-08): a page
+    turned with nobody touching it, ~100 ms after a turn; seen only on picture pages, likely their refresh; to confirm, and whether
+    the reader should ignore touches then.
   - **A tap lost while a page is drawn ahead** (once in two runs of `fixed-layout` on the Kobo): the dock's Contents
     tapped while the next page was being drawn (1–1.4 s for its PNG) turned the page instead; to reproduce and explain
     before the pages are made faster, which would hide it.

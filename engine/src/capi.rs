@@ -227,6 +227,19 @@ pub unsafe extern "C" fn be_draw(b: *mut Book, page: usize, out: *mut u8) {
     b.draw(page, unsafe { std::slice::from_raw_parts_mut(out, len) });
 }
 
+/// Draws a page into `out` as be_draw does, and its colours into `rgb` (width × height × 3 bytes): 1 if the page has
+/// colour enough to show, 0 if not (`rgb` then left as it is).
+///
+/// # Safety
+/// `b` comes from be_open; `out` has width × height writable bytes, `rgb` three times as many.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn be_draw_colour(b: *mut Book, page: usize, out: *mut u8, rgb: *mut u8) -> i32 {
+    let b = unsafe { &mut *b };
+    let len = (b.opts.width * b.opts.height) as usize;
+    let (out, rgb) = unsafe { (std::slice::from_raw_parts_mut(out, len), std::slice::from_raw_parts_mut(rgb, 3 * len)) };
+    b.draw_colour(page, out, rgb) as i32
+}
+
 /// The line spacing of spine document `doc` as laid out: its most common line height over the text size (0: no text).
 ///
 /// # Safety

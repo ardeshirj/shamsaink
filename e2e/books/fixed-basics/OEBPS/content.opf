@@ -21,10 +21,12 @@
     <item id="i4" href="img/p4.png" media-type="image/png"/>
     <item id="i5" href="img/p5.png" media-type="image/png"/>
     <item id="i6" href="img/p6.svg" media-type="image/svg+xml"/>
+    <item id="i7" href="img/p7.png" media-type="image/png"/>
     <item id="p1" href="p1.xhtml" media-type="application/xhtml+xml"/>
     <item id="p2" href="p2.xhtml" media-type="application/xhtml+xml"/>
     <item id="p3" href="p3.xhtml" media-type="application/xhtml+xml"/>
     <item id="p4" href="p4.xhtml" media-type="application/xhtml+xml"/>
+    <item id="p7" href="p7.xhtml" media-type="application/xhtml+xml"/>
   </manifest>
   <spine page-progression-direction="rtl">
     <itemref idref="p1" properties="rendition:page-spread-center"/>
@@ -33,5 +35,6 @@
     <itemref idref="p4" properties="rendition:page-spread-right"/>
     <itemref idref="i5" properties="rendition:page-spread-left"/>
     <itemref idref="i6" properties="rendition:page-spread-right"/>
+    <itemref idref="p7" properties="rendition:page-spread-left"/>
   </spine>
 </package>
