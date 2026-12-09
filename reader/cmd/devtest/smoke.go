@@ -546,7 +546,13 @@ func (d *dev) start() (stop func(), line string, err error) {
 	d.mark = d.logLines()
 	// dev mode off (SHAMSAINK_DEV=0, before the scenario's env, which may turn it on): the screens are the readers', as the
 	// kept renders are, on a device with dev/ too
-	launch := "cd " + d.a.Dir + " && nohup env SHAMSAINK_DEV=0 " + d.env + " sh launch.sh " + d.book + " >/dev/null 2>&1 </dev/null &"
+	// on a device the bar's clock and battery fixed, as the simulator's are (its SHAMSAINK_CLOCK, its battery's files), so a
+	// screen with the bar (rtl-fa's Contents) is the same run after run (2026-12-08); a scenario's env may set others
+	fixed := ""
+	if d.place() != "sim" {
+		fixed = "SHAMSAINK_CLOCK=2026-01-01T10:00 SHAMSAINK_BATTERY=80 "
+	}
+	launch := "cd " + d.a.Dir + " && nohup env SHAMSAINK_DEV=0 " + fixed + d.env + " sh launch.sh " + d.book + " >/dev/null 2>&1 </dev/null &"
 	if d.launchWrap != nil {
 		launch = d.launchWrap(launch)
 	}

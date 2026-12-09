@@ -102,7 +102,7 @@ func (rd *reader) choose(t time.Time, splash *ui.Opening) (string, error) {
 	s.filter = library.StartFilter(s.view, library.Counts(s.all))
 	s.sp = sliderPanel{rd: rd, set: s.set}
 	rd.phonesNow(s.set) // the pair connected, remembered for Connect (the bar's headphones went to a book's Listen)
-	s.topBar = ui.TopBar{Time: shownNow().Format("03:04"), Battery: rd.dev.Battery(), Charging: rd.dev.Charging(), Full: rd.dev.Full(), Menu: true}
+	s.topBar = withBattery(ui.TopBar{Time: shownNow().Format("03:04"), Menu: true}, rd.dev)
 	s.cat = rd.catalogues(s.view.Catalogue)
 	defer func() {
 		if s.shelf == "catalogues" {
@@ -369,7 +369,7 @@ func (s *libraryScreen) keep() {
 // a wake).
 func (s *libraryScreen) headChanged() {
 	rd := s.rd
-	now := ui.TopBar{Time: shownNow().Format("03:04"), Battery: rd.dev.Battery(), Charging: rd.dev.Charging(), Full: rd.dev.Full()}
+	now := withBattery(ui.TopBar{Time: shownNow().Format("03:04")}, rd.dev)
 	tb := &s.topBar
 	if now.Time == tb.Time && now.Battery == tb.Battery && now.Charging == tb.Charging && now.Full == tb.Full {
 		return

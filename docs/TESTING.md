@@ -36,7 +36,9 @@ The reader built for Linux (x86 in CI, arm64 in Docker on the Mac), started with
 - **Battery, charging, light, power button:** small files a scenario can write (`DIR/battery` = `14`), so low battery,
   charging and sleep are testable.
 - **Clock:** `SHAMSAINK_CLOCK=2026-01-01T10:00` fixes the bar's clock, so no strip of the screen is left out of a
-  comparison on the simulator.
+  comparison on the simulator. On the Kobo and the Kindle devtest starts the reader with it too, and with
+  `SHAMSAINK_BATTERY=80` (the bar's battery at 80%, not charging; sleep and the usage log keep the real one), so a
+  screen with the bar is the same run after run there as well (2026-12-08, rtl-fa's Contents).
 - **Dev mode:** `SHAMSAINK_DEV=1` turns it on (a `dev/` folder beside the reader does on a device), `0` keeps it off;
   never in a release (`reader/main.go`).
 - **Sound:** a silent sink that consumes the audio at real speed, so read-along's clock and marks run as on the Kobo.

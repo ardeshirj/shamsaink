@@ -158,9 +158,9 @@ func (s *session) dockLang() string {
 // drawTopBar draws the bar over the dock (docs/design/system.html): the book's title, the time, the light and the
 // battery, filled while their panel is open, and Close (×), back to the library, where the library has its menu.
 func (s *session) drawTopBar() {
-	s.topBar = ui.DrawTopBar(ui.TopBar{Title: s.r.pub.Manifest.Metadata.Title(), Time: shownNow().Format("03:04"), TimeLang: s.dockLang(),
-		Battery: s.dev.Battery(), Charging: s.dev.Charging(), Full: s.dev.Full(), Close: true, LightOn: s.list != nil && s.kind == "light",
-		BatteryOn: s.list != nil && s.kind == "level"}, s.rd.fonts, s.scr.W)
+	s.topBar = ui.DrawTopBar(withBattery(ui.TopBar{Title: s.r.pub.Manifest.Metadata.Title(), Time: shownNow().Format("03:04"),
+		TimeLang: s.dockLang(), Close: true, LightOn: s.list != nil && s.kind == "light",
+		BatteryOn: s.list != nil && s.kind == "level"}, s.dev), s.rd.fonts, s.scr.W)
 	s.barShown = barState(s.dev)
 	if s.cv != nil { // the contents' header is the bar
 		s.cv.SetHead(s.topBar)
@@ -182,7 +182,8 @@ func (s *session) barChanged() {
 
 // barState is what the bar's battery and clock show: they are drawn again when it changes.
 func barState(d *device.Device) string {
-	return fmt.Sprint(d.Battery(), d.Charging(), d.Full(), shownNow().Format("03:04"))
+	b, charging, full := shownBattery(d)
+	return fmt.Sprint(b, charging, full, shownNow().Format("03:04"))
 }
 
 // closeMenu takes the bar, the dock and any panel off the page.
@@ -298,9 +299,9 @@ func (s *session) inMenu(g device.Gesture) {
 	case id == "topbar-close": // back to the library
 		s.leave()
 	case id == "topbar-battery": // its level in a box under it, closed by the next tap
-		b := s.dev.Battery()
+		b, charging, full := shownBattery(s.dev)
 		box := s.topBar.Box("topbar-battery")
-		s.list, s.kind = ui.DrawBattery(b, ui.BatteryState(b, s.dev.Charging(), s.dev.Full()), s.topBar.Rect().Dy(), box, s.rd.fonts, s.scr.W), "level"
+		s.list, s.kind = ui.DrawBattery(b, ui.BatteryState(b, charging, full), s.topBar.Rect().Dy(), box, s.rd.fonts, s.scr.W), "level"
 		s.drawTopBar() // the battery inverted while its level is open
 		s.refresh(s.list.Rect().Union(s.topBar.Rect()), device.WfREAGL)
 	case id == "topbar-light": // the Light panel under the bar, the sun filled

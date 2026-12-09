@@ -306,6 +306,22 @@ func shownNow() time.Time {
 	return time.Now()
 }
 
+// shownBattery is the battery the bar shows: the device's, or the level SHAMSAINK_BATTERY gives (per cent, on battery),
+// so a device's screens with the bar are the same run after run, as the simulator's are with its battery's files
+// (devtest sets it on a device, docs/TESTING.md). Sleep and the usage log keep the real battery.
+func shownBattery(d *device.Device) (level int, charging, full bool) {
+	if n, err := strconv.Atoi(os.Getenv("SHAMSAINK_BATTERY")); err == nil {
+		return n, false, false
+	}
+	return d.Battery(), d.Charging(), d.Full()
+}
+
+// withBattery is the bar tb with the battery it shows (shownBattery).
+func withBattery(tb ui.TopBar, d *device.Device) ui.TopBar {
+	tb.Battery, tb.Charging, tb.Full = shownBattery(d)
+	return tb
+}
+
 // isDir tells whether p is a folder.
 func isDir(p string) bool {
 	fi, err := os.Stat(p)
