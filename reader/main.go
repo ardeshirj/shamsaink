@@ -187,6 +187,10 @@ type drawn struct {
 	img     *image.Gray
 	doc, at int
 	last    int
+	// a fixed-layout page on a colour screen: its colours (three bytes a pixel), shown wherever the page's grey is
+	// (colour pages, experiment 24); colour false for a page of greys
+	rgb    []byte
+	colour bool
 }
 
 type drawnPages []*drawn
@@ -215,7 +219,15 @@ func (ps drawnPages) get(r *reading, doc, at, n int) *drawn {
 			p = q
 		}
 	}
-	r.book.Draw(n, p.img)
+	if r.colour {
+		if p.rgb == nil {
+			p.rgb = make([]byte, 3*len(p.img.Pix))
+		}
+		p.colour = r.book.DrawColour(n, p.img, p.rgb)
+	} else {
+		r.book.Draw(n, p.img)
+		p.colour = false
+	}
 	p.doc, p.at = doc, at
 	ps.touch(p)
 	return p

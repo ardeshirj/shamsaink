@@ -184,6 +184,12 @@ func (d *doc) Draw(n int, img *image.Gray) {
 	C.be_draw(d.b, C.size_t(n), (*C.uint8_t)(unsafe.Pointer(&img.Pix[0])))
 }
 
+// DrawColour draws page n into img as Draw does, and its colours into rgb (three bytes a pixel, red, green, blue, img's
+// rows in turn): true if the page has colour enough to show (a page of greys: false, rgb left as it is).
+func (d *doc) DrawColour(n int, img *image.Gray, rgb []byte) bool {
+	return C.be_draw_colour(d.b, C.size_t(n), (*C.uint8_t)(unsafe.Pointer(&img.Pix[0])), (*C.uint8_t)(unsafe.Pointer(&rgb[0]))) != 0
+}
+
 func (d *doc) Find(spine int, id string) (int, []image.Rectangle) { return d.find(spine, id, false) }
 
 // FindLines is Find, but a paragraph (or a div of paragraphs) gives the line boxes of its text, one a line, up to 256:

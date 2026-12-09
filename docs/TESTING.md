@@ -79,7 +79,11 @@ themselves, drawn from books, stay out of git (CLAUDE.md): `make e2e-sim SAVE=1`
 attached to the run, so the change can be seen. **Pages of our own books** (`e2e/books/`, since 2026-11-12) are
 committed too, as grey PNGs beside their hashes (`e2e/refs/LANG/HASH.png`, a scenario with `refs: images LANG`; a page alike on two targets kept once; the simulator's
 only, what CI runs, so a device with another screen, the Kindle, is held by hashes):
-a changed page shows in the diff, and CI's failure folder has the old page and the difference.
+a changed page shows in the diff, and CI's failure folder has the old page and the difference. **A screen with colour**
+on it (a colour page, since 2026-12-08: experiment 24) has a second line, `NAME.colour`, the hash of its colours (three
+bytes a pixel, below the clock's strip), its picture a colour PNG; a page whose colours changed or went fails
+(`failure/colours.png`, the page now). A screen with colour and no such line yet only says so, as references from
+before were kept.
 
 **Measured (2026-11-05): who draws the same bytes.** `blitz-pages` (the engine with `parallel`, the reader's fonts) drew
 all 119 pages of *Buried Alive* on each target, compared pixel by pixel with the Kobo's own:

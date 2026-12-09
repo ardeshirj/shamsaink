@@ -692,6 +692,62 @@ func (p *player) snap(name string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	said, err := p.snapGrey(s, name)
+	if err != nil {
+		return "", err
+	}
+	colour, err := p.snapColour(s, name)
+	if err != nil {
+		return "", err
+	}
+	if colour != "" {
+		said += "; " + colour
+	}
+	return said, nil
+}
+
+// snapColour checks a snapshot's colours against refs.sum's KEY.colour, or keeps them (a colour screen: a cover, a colour
+// page; colour pages, experiment 24). A screen of greys has no colour line; one with colours and no line yet only says
+// so, as references from before colour were kept.
+func (p *player) snapColour(s *screen, name string) (string, error) {
+	key := p.target + "/" + p.scenario + "/" + name + ".colour"
+	refs, err := readRefs()
+	if err != nil {
+		return "", err
+	}
+	want, kept := refs[key]
+	if s.rgb == nil {
+		if kept {
+			return "", fmt.Errorf("the page has no colour, its reference had (%s)", key)
+		}
+		return "", nil
+	}
+	hash := colourHash(s.w, s.h, s.rgb)
+	if p.save {
+		if p.images != "" && strings.HasPrefix(p.target, "sim") {
+			if err := writeColourImage(refImage(p.images, hash), s.w, s.h, s.rgb); err != nil {
+				return "", err
+			}
+			if err := keepRef(key, hash); err != nil {
+				return "", err
+			}
+			return "its colours kept (" + refImage(p.images, hash) + ")", pruneRefImages()
+		}
+		return "its colours kept", keepRef(key, hash)
+	}
+	switch {
+	case !kept:
+		return "in colour, no colour reference (run with --save)", nil
+	case hash == want:
+		return "its colours identical", nil
+	}
+	os.MkdirAll(p.failure, 0o755)
+	writeColourImage(filepath.Join(p.failure, "colours.png"), s.w, s.h, s.rgb)
+	return "", fmt.Errorf("the page's colours differ from their reference (failure/colours.png: the page now)")
+}
+
+// snapGrey checks a snapshot's greys against refs.sum, or keeps them.
+func (p *player) snapGrey(s *screen, name string) (string, error) {
 	data := pgm(s.w, s.h, s.pix)
 	if err := os.WriteFile(filepath.Join(p.out, name+".pgm"), data, 0o644); err != nil {
 		return "", err

@@ -208,3 +208,67 @@ func TestFixedLayoutSoftenEnlarged(t *testing.T) {
 		}
 	}
 }
+
+// A colour page keeps its colours (experiment 24): the picture's red and blue where they are, white around the page,
+// and its greys as Draw gives them; a page of greys says it has none.
+func TestFixedLayoutColour(t *testing.T) {
+	pic := image.NewRGBA(image.Rect(0, 0, 400, 600))
+	for y := 0; y < 600; y++ {
+		for x := 0; x < 400; x++ {
+			c := color.RGBA{R: 214, G: 40, B: 40, A: 255} // red on the left half, blue on the right
+			if x >= 200 {
+				c = color.RGBA{R: 29, G: 78, B: 137, A: 255}
+			}
+			pic.SetRGBA(x, y, c)
+		}
+	}
+	var b bytes.Buffer
+	if err := png.Encode(&b, pic); err != nil {
+		t.Fatal(err)
+	}
+	grey := fixedBook(t)
+	read := func(p string) ([]byte, error) {
+		switch strings.TrimPrefix(p, "/") {
+		case "c.xhtml":
+			return []byte(`<html xmlns="http://www.w3.org/1999/xhtml"><head><meta name="viewport" content="width=400, height=600"/>` +
+				`<style>body{margin:0}img{display:block;width:400px;height:600px}</style></head><body><img src="c.png"/></body></html>`), nil
+		case "c.png":
+			return b.Bytes(), nil
+		}
+		return grey(p)
+	}
+	// 300×300: the page at half size, 200×300, from x = 50
+	bk := blitz.New([]string{"a.xhtml", "c.xhtml"}, read, blitz.Options{Width: 300, Height: 300, FontSize: 30, Fixed: true}, nil)
+	defer bk.Close()
+	bk.Layout(0)
+	bk.Layout(1)
+	img, want := image.NewGray(image.Rect(0, 0, 300, 300)), image.NewGray(image.Rect(0, 0, 300, 300))
+	rgb := make([]byte, 3*300*300)
+	if bk.DrawColour(0, img, rgb) {
+		t.Error("a page of greys says it has colour")
+	}
+	if !bk.DrawColour(1, img, rgb) {
+		t.Fatal("the colour page says it has no colour")
+	}
+	bk.Draw(1, want)
+	if !bytes.Equal(img.Pix, want.Pix) {
+		t.Error("DrawColour's greys differ from Draw's")
+	}
+	at := func(x, y int) [3]byte { i := 3 * (y*300 + x); return [3]byte{rgb[i], rgb[i+1], rgb[i+2]} }
+	near := func(got, want [3]byte) bool {
+		for i := range got {
+			if d := int(got[i]) - int(want[i]); d < -6 || d > 6 {
+				return false
+			}
+		}
+		return true
+	}
+	for _, c := range []struct {
+		x, y int
+		want [3]byte
+	}{{100, 150, [3]byte{214, 40, 40}}, {200, 150, [3]byte{29, 78, 137}}, {20, 150, [3]byte{255, 255, 255}}, {280, 150, [3]byte{255, 255, 255}}} {
+		if got := at(c.x, c.y); !near(got, c.want) {
+			t.Errorf("at (%d, %d) the colour is %v, want %v", c.x, c.y, got, c.want)
+		}
+	}
+}

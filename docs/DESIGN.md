@@ -261,7 +261,19 @@ comic's SVG page is often a JPEG placed by an `<image>`. SVG is drawn since 2026
 anyrender_svg, +1.58 MB, 29.08 → 30.66 MB on the Kobo; off since experiment 04 to keep the binary small), with a fourth
 patch on Blitz for pictures inside an SVG (section 6). A picture inside an SVG is decoded whole.
 
-Not yet (`ROADMAP.md`, "Later"): colour pages (a book's pages are grey, as every page), text inside an SVG (usvg has
+**In colour on a colour screen** (2026-12-08, experiment 24; the Kobo Libra Colour). The engine paints a page's
+pictures in colour anyway and made them grey at the end; for a fixed-layout book on a colour screen it also keeps the
+colours (`Book::draw_colour`, `DrawColour`): the pictures on white, the page's text put in (a pixel darkened by text
+keeps its hue, scaled), white around the page. A page is colour when one pixel in a thousand has its channels more than
+24 apart (more than a grey JPEG's noise): a black-and-white manga's pages stay grey, their colours not kept. The page's
+buffer keeps them (`drawn.rgb`, 3 bytes a pixel: ~19 MB for the three buffers, only once a colour book is open), and
+the screen shows them as the library shows its covers (`Screen.ShowPatched`): wherever the screen still has the page's
+grey, so a panel, the menu or a highlight over the page is grey there with nothing new to know. Drawing costs the same
+(*Page Blanche*: 2.4–2.8 s a page either way, its 1200×1577 JPEGs); the turn after a colour page ~50 ms later, the
+screen's colour refresh still going (as the covers', experiment 19). The Kindle's grey screen draws them grey. The
+snapshots check them (`TESTING.md`, section 4): `fixed-basics`' page 7.
+
+Not yet (`ROADMAP.md`, "Later"): text inside an SVG (usvg has
 its own font list, empty here: *Sous le vent*'s title pages are blank), two pages side by side with the
 device turned (`page-spread-*` is read by nobody yet), zooming into a panel, a page's own `rendition:layout` (only the
 book's is read), and the text settings hidden for such a book (they change nothing on it). The journey:

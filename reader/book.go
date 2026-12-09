@@ -54,6 +54,7 @@ type reading struct {
 	bookRTL  bool   // readsRTL: its stated direction, else its language (neither: left to right, as Readium)
 	rtl      bool   // as the pages turn: the book's, or as set for it
 	fixed    bool   // a fixed-layout book (rendition:layout pre-paginated: manga, comics): each document a page, fitted
+	colour   bool   // fixed, on a colour screen: its pages drawn with their colours (experiment 24)
 	doc, at  int
 	cache    string // DIR/cache/HASH.cache: the file's; safe to delete (laid out again)
 	place    string // DIR/places/ID.place: the book's; deleting it starts the book again
@@ -117,6 +118,7 @@ func openBook(ctx context.Context, path, dir string, o blitz.Options, fonts *bli
 		marks:    loadHighlights(dir, id),
 	}
 	r.direct(direction(id))
+	r.colour = r.fixed && o.Soften > 0 // Soften is set on a colour screen only (settings.options)
 	if r.fixed {
 		fmt.Printf("book: fixed layout, each page fitted to the screen; pictures softened %.1f px\n", o.Soften)
 	}

@@ -29,6 +29,7 @@ int be_restore(Book *b, const uint8_t *data, size_t len);  // a cache on a book 
 size_t be_pages(Book *b);
 void be_page_info(Book *b, size_t page, size_t *doc, size_t *lines);
 void be_draw(Book *b, size_t page, uint8_t *out);  // width*height bytes of 8-bit grey
+int be_draw_colour(Book *b, size_t page, uint8_t *out, uint8_t *rgb);  // and its colours, 3 bytes a pixel: 1 if any
 float be_line_spacing(Book *b, size_t doc);           // doc's most common line height over the text size (0: no text)
 int64_t be_find(Book *b, size_t doc, const uint8_t *id, size_t id_len, int32_t *rects, size_t max, size_t *n);
 // be_find, but a paragraph gives its text's line boxes, one a line (what read-along marks)

@@ -28,7 +28,8 @@ control's name or a regular expression mistyped fails there, at its line.
 it: `step.txt`, the log's last lines (`log.txt`), the screen (`screen.pgm`) and, for a snapshot, the reference and `difference.png` (the screen faded, each pixel that differs in red). A snapshot is held
 against its SHA-256 in `e2e/refs.sum` (committed; the pages stay out of git); the reference and the difference are drawn
 only where the local copy of that reference is (the Mac that kept it), elsewhere (CI) the screen alone. A scenario on our
-own books (`refs: images LANG` in its header) also commits its pages, `e2e/refs/LANG/HASH.png` (a folder for the book's language,
+own books (`refs: images LANG` in its header) also commits its pages (a page with colour on it also its colours, a
+`NAME.colour` line and a colour PNG: `docs/TESTING.md`, section 4), `e2e/refs/LANG/HASH.png` (a folder for the book's language,
 each page named by its hash in `refs.sum`, so the simulator's and the Kobo's identical pages are one file): the reference and
 the difference then come from there, CI included. Only the simulator's pages are kept as pictures (what CI runs): a device
 with another screen (the Kindle) is held by its hashes, its difference drawn from the Mac's local copy. The reader's crash

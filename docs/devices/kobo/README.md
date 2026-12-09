@@ -217,3 +217,14 @@ Newest last, dated, with how sure we are; the settled ones are above. 4.x's: at 
   (`HWTCON_FLAG_CFA_SKIP`, logged as sent) left it as it was; the pictures softened before they reach the screen took it
   away, 0.8 px best of four (none, 0.5, 0.8, and a resize that does not sharpen). Kobo's reader imported the KCC file only
   after a USB connection (a reboot did not); it fills the screen, and sometimes stretched a page out of shape.
+- **2026-12-08, colour pages** (experiment 24). A fixed-layout book's colour pages shown in colour as the covers are
+  (`Screen.ShowPatched`), seen in colour in the framebuffer and by the maintainer: drawing costs the same as grey, the
+  turn after a colour page ~50 ms later (the colour refresh). A test's environment setting left out of the launcher's
+  list (`SHAMSAINK_GREY=1`) stayed in Nickel and drew every later reader's pages grey: `launch.sh` now keeps every
+  `SHAMSAINK_` name out of Nickel.
+- **2026-12-08, touches the screen made itself** (charging or not). The `fixed-layout` scenario turned a page
+  too many in about one run in four (on main too, before colour pages). With every touch logged: the test's tap (its
+  touch id, 7, 0.3 ms down), then ~100 ms later, as the page's ink moved, a touch of the screen's own (id 354, at
+  305,181, 226 ms down), taken as a tap, with nobody touching the Kobo (the maintainer confirmed). Unplugged too: 2 of 3 runs, and main's reader 2 of 4, so not
+  the charger and not colour pages; only on picture pages so far (the text scenarios, with as many turns, had none),
+  so likely the refresh of a whole page of dark ink. A scenario with a failure there reruns.
