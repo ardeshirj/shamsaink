@@ -49,6 +49,8 @@ greys as `Draw` gives them; a page of greys says it has none.
 
 A turn too many failed `fixed-layout` on the Kobo in one run in four to two in four, here and on main's reader, charging
 or not: a touch the screen made itself ~100 ms after a turn (`docs/devices/kobo/README.md`, 2026-12-08), not colour.
+Its cause, found after: the screen's stylus layer reporting a pen over the glass (pressure 0) while a whole page's ink
+moves; the reader now takes that as no touch (`reader/device/touch.go`), and 10 runs of 10 passed.
 
 ## A switch that leaked
 
