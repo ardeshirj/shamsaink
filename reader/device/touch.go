@@ -23,7 +23,10 @@ const (
 	absMTSlot       = 0x2f
 	absMTPositionX  = 0x35
 	absMTPositionY  = 0x36
+	absMTToolType   = 0x37
 	absMTTrackingID = 0x39
+	absMTPressure   = 0x3a
+	mtToolPen       = 1                       // ABS_MT_TOOL_TYPE's value for a stylus (MT_TOOL_PEN)
 	swipeMin        = 80                      // px a finger moves for a swipe, not a tap
 	holdTime        = 1000 * time.Millisecond // a finger held this long is a hold (500 ms made holds by accident, 800 still some while turning pages)
 	pressTime       = 600 * time.Millisecond  // a finger still this long is pressed, where the reader asks for it (QuickHold): a drag may start from it
@@ -139,6 +142,17 @@ func readTouches(f *os.File, turn func(x, y int) (int, int), out chan<- Event, t
 	var t0 time.Duration      // the kernel's time of the finger's first report: how long it was down, read on lifting
 	var mu sync.Mutex         // the timer's goroutine sends the hold
 	var holding, pressed bool // pressed: a Pressed sent (QuickHold), not yet a hold or a drag
+	// A stylus over the glass, not on it (the pen's tool type, pressure 0), is not a touch. The Kobo Libra Colour's
+	// screen reports one by itself while a whole page's ink moves, and marks it as touching (measured 2026-12-08, every
+	// input event and refresh logged over five runs of e2e's fixed-layout, nobody touching it: 5 in ~55 whole-screen
+	// refreshes, each 116-385 ms after the refresh was sent, under REAGL and GC16 alike; always tool type 1, pressure 0,
+	// distance 15, 16 reports over 223-226 ms, at the touch's x 1499, y 296-323). Taken as a tap it turned a page too
+	// many. The tool type and the pressure follow the tracking id in each report, so they are judged at its sync
+	// (its last report gives the id again and lifts it before the sync: no gesture from a touch that never started); a
+	// stylus that comes down (pressure above 0) is a touch from then, and lifted once it is over the glass again (not
+	// seen on a device: no stylus here).
+	var pen bool
+	pressure := int32(-1) // -1: not said (a finger's, a test's tap)
 	var timer, press *time.Timer
 	stop := func() { // the timers of the finger down
 		if timer != nil {
@@ -147,6 +161,26 @@ func readTouches(f *os.File, turn func(x, y int) (int, int), out chan<- Event, t
 		if press != nil {
 			press.Stop()
 		}
+	}
+	lift := func(at time.Duration) { // the finger down is lifted: its tap, swipe or drop
+		mu.Lock()
+		down = false
+		stop()
+		h := holding
+		holding, pressed = false, false
+		mu.Unlock()
+		// how long the finger was down (the kernel's times, not when we read them), for holds and the taps near
+		// one: to tell holds made by accident (a grip, a slow press) from those meant
+		if ms := (at - t0).Milliseconds(); h || ms >= longTap {
+			fmt.Printf("touch: %s at %d,%d, %d ms down\n", map[bool]string{true: "hold", false: "long tap"}[h], x0, y0, ms)
+		}
+		if h {
+			out <- Event{Gesture: Gesture{X: lx, Y: ly, Hold: Dropped}}
+			return
+		}
+		g := Gesture{X: x0, Y: y0, DX: lx - x0, DY: ly - y0}
+		g.Swipe = g.DX*g.DX+g.DY*g.DY > swipeMin*swipeMin
+		out <- Event{Gesture: g}
 	}
 	for {
 		if _, err := io.ReadFull(f, ev[:]); err != nil {
@@ -177,28 +211,30 @@ func readTouches(f *os.File, turn func(x, y int) (int, int), out chan<- Event, t
 					holding, pressed = false, false
 					mu.Unlock()
 					down, started, id = true, false, val
+					pen, pressure = false, -1 // said again after the id, when they are
 				}
-			} else if down {
+			} else if down && started {
+				lift(at)
+			} else if down { // lifted before a report of it was complete, or a stylus never on the glass: no gesture
 				mu.Lock()
 				down = false
-				stop()
-				h := holding
-				holding, pressed = false, false
 				mu.Unlock()
-				// how long the finger was down (the kernel's times, not when we read them), for holds and the taps near
-				// one: to tell holds made by accident (a grip, a slow press) from those meant
-				if ms := (at - t0).Milliseconds(); h || ms >= longTap {
-					fmt.Printf("touch: %s at %d,%d, %d ms down\n", map[bool]string{true: "hold", false: "long tap"}[h], x0, y0, ms)
-				}
-				if h {
-					out <- Event{Gesture: Gesture{X: lx, Y: ly, Hold: Dropped}}
-					continue
-				}
-				g := Gesture{X: x0, Y: y0, DX: lx - x0, DY: ly - y0}
-				g.Swipe = g.DX*g.DX+g.DY*g.DY > swipeMin*swipeMin
-				out <- Event{Gesture: g}
 			}
+		case typ == evAbs && code == absMTToolType:
+			pen = val == mtToolPen
+		case typ == evAbs && code == absMTPressure:
+			pressure = val
 		case typ == evSyn && code == synReport:
+			if down && pen && pressure == 0 { // a stylus over the glass: no touch, or the end of its touch
+				if started {
+					lift(at)
+				} else {
+					mu.Lock()
+					down = false
+					mu.Unlock()
+				}
+				continue
+			}
 			mu.Lock()
 			if down {
 				lx, ly = x, y

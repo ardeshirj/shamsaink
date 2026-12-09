@@ -222,9 +222,14 @@ Newest last, dated, with how sure we are; the settled ones are above. 4.x's: at 
   turn after a colour page ~50 ms later (the colour refresh). A test's environment setting left out of the launcher's
   list (`SHAMSAINK_GREY=1`) stayed in Nickel and drew every later reader's pages grey: `launch.sh` now keeps every
   `SHAMSAINK_` name out of Nickel.
-- **2026-12-08, touches the screen made itself** (charging or not). The `fixed-layout` scenario turned a page
-  too many in about one run in four (on main too, before colour pages). With every touch logged: the test's tap (its
-  touch id, 7, 0.3 ms down), then ~100 ms later, as the page's ink moved, a touch of the screen's own (id 354, at
-  305,181, 226 ms down), taken as a tap, with nobody touching the Kobo (the maintainer confirmed). Unplugged too: 2 of 3 runs, and main's reader 2 of 4, so not
-  the charger and not colour pages; only on picture pages so far (the text scenarios, with as many turns, had none),
-  so likely the refresh of a whole page of dark ink. A scenario with a failure there reruns.
+- **2026-12-08, a stylus the screen reports by itself** (charging or not). The `fixed-layout` scenario turned a page
+  too many in one run in four to four in five (on main too, before colour pages), with nobody touching the Kobo (the
+  maintainer confirmed). With every input event and every refresh logged over five runs: each was the screen's stylus
+  layer reporting a pen over the glass, not on it (tool type pen, pressure 0, distance 15), marked as touching all the
+  same; always 16 reports over 223–226 ms at the touch's x 1499, y 296–323 (the screen's ~310,181), its last report
+  giving its id again and lifting it at once. 5 in ~55 whole-screen refreshes, each 116–385 ms after the refresh was
+  sent, while the ink moved (370–440 ms), under REAGL (3) and GC16 (2) alike: not one waveform, not the flash, not the
+  charger, not colour. Only seen in `fixed-layout` (picture pages); the text scenarios, with as many turns, had none.
+  The reader now takes a pen over the glass as no touch (`reader/device/touch.go`): `fixed-layout` 10 runs of 10
+  without a turn too many. A stylus's tip on the glass (pressure above 0) is still a touch, untried: no stylus here.
+  Not looked at: whether Kobo's reader sees the same, and why picture pages.

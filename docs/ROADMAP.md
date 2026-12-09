@@ -293,13 +293,38 @@ keyboard first ("Now").
   reader of our own or gopher-lua (existing tools first). To measure first: on a library read in KOReader on the Kobo,
   how many places and highlights land on the same words. The same for Kobo's reader (`KoboReader.sqlite`, its
   `Bookmark` rows) after, if readers ask.
+- **Learn to read Persian** (2026-12-09, the maintainer), for people who know no Persian: reading taught on e-ink
+  with real narration, where phone apps already drill vocabulary. Four pieces, from a mockup of four screens:
+  - **Letter lessons:** a small book per few letters, each letter in its four joined forms (alone, start, middle, end),
+    its sound and example words, each narrated.
+  - **Graded mini-books:** short stories of our own text using only the letters and words taught so far, read along
+    word by word; a tapped word shows its sound in Latin letters and its meaning and is kept for review.
+  - **Tap the letter you hear:** after a lesson, a sound played and four letters to tap; no timer, one refresh a tap.
+  - **Review:** the words tapped in any narrated book come back on later days as a gap in their own sentence, spaced
+    out (fewer when known), so every narrated book gains it, not only the lessons.
+
+  **Levels**, a series of books per level, the reading aids dropped one at a time:
+  - **0, the letters:** the letter lessons, with a mini-book after every few.
+  - **1, first words** (about 300): sounds over every word, every vowel mark written.
+  - **2** (about 800): sounds only over a word's first use, vowel marks only where a word could be misread.
+  - **3** (about 1,500): no aids; a tapped word still shows its sound and meaning.
+  - **Then real books:** easy books from FarsiEPUB's library, children's books first.
+
+  A book's level, and for level 0 the letters it covers, is in its metadata. Then a catalogue can offer the next book
+  (an OPDS facet, "Level"). Each level's word list is the one the next level's stories assume.
+
+  Over EPUB: the lessons and mini-books are plain EPUB 3 (media overlays for the narration, `<ruby>` for the sounds,
+  the book's own glossary or SoheilDict for meanings), readable in other EPUB 3 readers without the games. The games
+  are the reader's, built from what a book holds: no scripts in the book (Blitz has no JavaScript engine). To measure
+  first, on the Kobo: Blitz drawing `<ruby>` and the vowel marks cleanly; a single letter tapped reliably; the
+  narration's word timings exact enough for one word underlined at a time. Most of the work is the books themselves
+  (the order, the word lists, sounds and meanings) and their narration: who writes and records them is FarsiEPUB's to
+  decide, or open beginner material found first. A first lesson and mini-book made by hand and tried on the Kobo
+  before any game.
 
 - Manga and comics, after fixed-layout books (2026-12-08, experiment 22; `DESIGN.md`, "Fixed-layout books"):
   - **Faster pictures:** a page is ready in ~0.85 s on the Kobo, nearly all of it the JPEG's decoding (jpeg-decoder,
     no SIMD on ARM): zune-jpeg, already a dependency, to measure; and PNG pages (1–1.4 s, our `fixed-basics`).
-  - **Touches the screen makes itself** (the Kobo, charging or not: `docs/devices/kobo/README.md`, 2026-12-08): a page
-    turned with nobody touching it, ~100 ms after a turn; seen only on picture pages, likely their refresh; to confirm, and whether
-    the reader should ignore touches then.
   - **A tap lost while a page is drawn ahead** (once in two runs of `fixed-layout` on the Kobo): the dock's Contents
     tapped while the next page was being drawn (1–1.4 s for its PNG) turned the page instead; to reproduce and explain
     before the pages are made faster, which would hide it.
