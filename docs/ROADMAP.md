@@ -313,6 +313,14 @@ keyboard first ("Now").
   A book's level, and for level 0 the letters it covers, is in its metadata. Then a catalogue can offer the next book
   (an OPDS facet, "Level"). Each level's word list is the one the next level's stories assume.
 
+  **Progress kept by the reader, not in the book:** the EPUB stays as it came (a change would make it a new edition
+  by its hash, a catalogue's new edition would wipe it, a copy given away would carry it, and a zip rewritten on the
+  device risks the book). The book holds what never changes: its level, a lesson's letters, its glossary, its place
+  in the series (`belongs-to-collection`, `group-position`). The reader holds what the reader does, by the book's ID
+  as `places/` and `highlights/`: per book, the lessons finished and the games' answers (kept across a new edition);
+  one review list across all books, each word with where it was met and when it comes back; the levels finished,
+  from those and the series. Carried to another device later, by copying the folder over USB.
+
   Over EPUB: the lessons and mini-books are plain EPUB 3 (media overlays for the narration, `<ruby>` for the sounds,
   the book's own glossary or SoheilDict for meanings), readable in other EPUB 3 readers without the games. The games
   are the reader's, built from what a book holds: no scripts in the book (Blitz has no JavaScript engine). To measure
