@@ -4,6 +4,22 @@ ShamsaInk's versions, newest first. A version is a git tag `vX.Y.Z`; pushing one
 packages and puts them on GitHub's Releases page. A version's section here is its release's notes. How versions are numbered and released
 is at the end, under "Versions and releases".
 
+## 0.16.0-beta (2026-12-08)
+Manga and comics, each page as its maker drew it, and a large library opened faster.
+- **Fixed-layout books** (manga, comics, picture books): each page is shown whole, fitted to the screen and centred,
+  without the margins and text settings of an ordinary book, and turned in the book's own order (right to left for
+  manga). Contents and highlights work on them as on any page.
+- **Pages made as pictures or drawings open too:** a book whose pages are pictures or SVG drawings, as many comics and
+  Japanese manga are made, used to show blank pages or garbled text; each now shows as a page.
+- **Small pages enlarged sharply:** a page smaller than the screen, as most publishers' are, is enlarged smoothly
+  rather than blurred.
+- **Less rainbow on the Kobo Libra Colour:** its colour screen shows fine grey patterns, such as manga's shading, as
+  rainbow stripes; pictures in these books are softened very slightly there. The Kindle's grey screen is unchanged.
+- **Not yet:** pages in colour (shown in grey, as every page), text inside an SVG drawing, two pages side by side.
+- **A large library opens faster:** a book is read again only when its file has changed, so looking for new books
+  among 1,000 takes a fraction of a second rather than several (4.5 s → 0.14 s on the Kobo, 22 s → 0.35 s on the
+  Kindle). The first time after updating, every book is read once more.
+
 ## 0.15.2-beta (2026-12-08)
 The clock over a Farsi book in Persian digits again.
 - **The bar's clock follows the book:** over a Farsi book its time is in Persian digits, as it was before the
