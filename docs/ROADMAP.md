@@ -281,6 +281,18 @@ keyboard first ("Now").
   and at a lower ppi the text comes out larger. The idea: sizes in millimetres from each device's ppi (in
   `reader/device/`), the library's columns and rows as many as fit with a cover at least ~25–30 mm wide, and the
   other screens (panels, dock, bars) checked the same way. When a larger or lower-ppi device becomes a target.
+- Import from KOReader (2026-12-08, the maintainer): a reader moving over keeps each book's place and highlights.
+  KOReader keeps them per book in a Lua table (`metadata.epub.lua`), in a `.sdr` folder beside the book, in
+  `koreader/docsettings/` or under a hash of the file (`hashdocsettings`), whichever its setting says: all three to
+  look in. Its place (`last_xpointer`, `percent_finished`) and highlights (`annotations`, or `highlight` and
+  `bookmarks` before 2024: `pos0`/`pos1` as crengine XPointers, the text, a note, the date, the colour) become ours
+  (`DOC AT SHARE`, a highlight's `from`/`to` in its document's text): an XPointer names the spine item and the element,
+  so mostly a walk; where it fails, found by the highlight's text, as `unplaced.json` needs anyway. Notes wait for
+  notes in ShamsaInk (DESIGN.md, "The library's books"). Where: a button in Settings, run once, saying what it found
+  and what it couldn't place; KOReader's files only read, never changed. Reading the Lua: a table literal, so a small
+  reader of our own or gopher-lua (existing tools first). To measure first: on a library read in KOReader on the Kobo,
+  how many places and highlights land on the same words. The same for Kobo's reader (`KoboReader.sqlite`, its
+  `Bookmark` rows) after, if readers ask.
 
 - Manga and comics, after fixed-layout books (2026-12-08, experiment 22; `DESIGN.md`, "Fixed-layout books"):
   - **Colour pages** on the Libra Colour: a page with colour pictures handed over in colour and shown as the covers are
