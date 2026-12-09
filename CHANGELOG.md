@@ -4,6 +4,16 @@ ShamsaInk's versions, newest first. A version is a git tag `vX.Y.Z`; pushing one
 packages and puts them on GitHub's Releases page. A version's section here is its release's notes. How versions are numbered and released
 is at the end, under "Versions and releases".
 
+## 0.17.0-beta (2026-12-09)
+Comics and picture books in colour on the Kobo Libra Colour.
+- **Pages in colour:** a manga's, comic's or picture book's colour pages keep their colours on the Kobo Libra Colour,
+  as covers do; a page of greys stays grey, and the bar, the panels and highlights over a page too. The Kindle's grey
+  screen shows them in grey, as before.
+- **No page turned by itself on the Kobo:** while a whole page of pictures was being drawn, the Kobo Libra Colour's
+  screen sometimes reported a stylus near it with none there, and the reader took it for a tap and turned a page
+  further. A stylus near the screen without touching it is no longer a tap.
+- **Not yet:** text inside an SVG drawing, two pages side by side.
+
 ## 0.16.0-beta (2026-12-08)
 Manga and comics, each page as its maker drew it, and a large library opened faster.
 - **Fixed-layout books** (manga, comics, picture books): each page is shown whole, fitted to the screen and centred,
