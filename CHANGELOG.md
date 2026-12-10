@@ -4,6 +4,20 @@ ShamsaInk's versions, newest first. A version is a git tag `vX.Y.Z`; pushing one
 packages and puts them on GitHub's Releases page. A version's section here is its release's notes. How versions are numbered and released
 is at the end, under "Versions and releases".
 
+## 0.18.0-beta (2026-12-09)
+Footnotes and sound in place, without leaving the page.
+- **Footnotes open where you are:** tapping a note's number shows the note in a card beside it, in the note's own
+  language and direction; tap anywhere else to close it. The page no longer turns, and notes are no longer shown
+  again at the end of the chapter, as in Kobo's reader and Apple Books.
+- **Speakers in a book play their sound:** a speaker beside a word or a sentence plays it once through your
+  headphones, as language books have by each word. No headphones connected: the Listen tab opens, to connect them.
+  The Kindle shows that it can't play sound yet.
+- **Hear a single word:** in a narrated book, a held word's menu has a speaker that says just that word.
+- **Boxes drawn whole:** a framed box at the top or bottom of a page, such as a question's choice, is no longer cut
+  off; nor is the catalogue's "Show N books" button at the bottom of Filter.
+- **Not yet:** a box kept whole with what follows it across a page (CSS `break-inside`), and the small text over a
+  word (ruby), drawn beside it for now.
+
 ## 0.17.0-beta (2026-12-09)
 Comics and picture books in colour on the Kobo Libra Colour.
 - **Pages in colour:** a manga's, comic's or picture book's colour pages keep their colours on the Kobo Libra Colour,
