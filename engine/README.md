@@ -1,9 +1,10 @@
 # The engine
 
-ShamsaInk's layout engine in Rust: [Blitz](https://github.com/DioxusLabs/blitz) (Stylo, Taffy, Parley) with our own
-pagination (`lib.rs`), glyph layer between Blitz's painter and vello_cpu (`glyphs.rs`), pictures decoded when drawn
-(`pictures.rs`), a cache file per book (`saved.rs`), EPUB reading (`epub.rs`) and a C interface for Go (`capi.rs`,
-`blitz_engine.h`; the cgo binding is `engine/go`, module `shamsainkengine`). Crate `blitz-engine`, library `blitz_engine`.
+ShamsaInk's layout engine in Rust: [Blitz](https://github.com/DioxusLabs/blitz), a browser engine (Stylo, Taffy,
+Parley), with our own pagination (`lib.rs`), glyph layer between Blitz's painter and vello_cpu (`glyphs.rs`), pictures
+decoded when drawn (`pictures.rs`), a cache file per book (`saved.rs`), EPUB reading (`epub.rs`) and a C interface for
+Go (`capi.rs`, `blitz_engine.h`; the cgo binding is `engine/go`, module `shamsainkengine`). Crate `blitz-engine`,
+library `blitz_engine`.
 
 Blitz is not in git: `engine/fetch-blitz.sh` clones it into `engine/blitz/` at its pinned release (v0.3.0-beta.6: we follow its releases, not its main) and applies
 `patches/blitz-*.patch` (line culling, pictures sized from their headers, right-to-left list bullets on the right). It also fetches Parley 0.13.0, Blitz's text

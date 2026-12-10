@@ -139,7 +139,7 @@ flowchart LR
   as Go template blocks; each panel's template uses them. The functions that build a component's value (`btn`, `pick`,
   `step`, `list`) record each button's id as they go, so a button drawn is a button that can be tapped, with no list
   kept in Go. The templates are in the binary (`go:embed`), parsed once.
-- **Modern CSS** (Blitz is a modern engine): custom properties, flex with `gap`, grid, logical sides. Not all CSS is in
+- **Modern CSS** (Blitz is a modern browser engine): custom properties, flex with `gap`, grid, logical sides. Not all CSS is in
   Blitz, and a page ends at its last line of text (a box's edge below it is cut off; `drawPanel` adds an empty line),
   so panels are checked by drawing them: `TestPanels`, `TestPanelEdges`.
 - **A tap redraws the panel:** the settings change in Go, the panel is rendered and laid out again, and only its area

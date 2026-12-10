@@ -57,9 +57,9 @@ browser and has declined narrated books.
 
 ShamsaInk is the reader built for it. It sets right-to-left books the way a browser sets them, and when an EPUB carries
 its own narration (EPUB 3 Media Overlays), it reads the book along with you², underlining each word as it is spoken.
-Blitz, a CSS engine written in Rust, draws the pages, so books and the reader's own panels are ordinary HTML and CSS,
-and each device sits behind one small interface, which makes it easy to adapt to new devices. Here is the same page of
-*Buried Alive*, chapter 2, in all three:
+Blitz, a browser engine written in Rust, draws the pages, so books and the reader's own panels are ordinary HTML and
+CSS, and each device sits behind one small interface, which makes it easy to adapt to new devices. Here is the same page
+of *Buried Alive*, chapter 2, in all three:
 
 <table>
 <tr>
@@ -161,9 +161,9 @@ Why rewrite what modern open source already does well? We tried, and measured:
 
 - **A browser's CSS is years of work.** Our own layout matched a browser on four Farsi books, but only for
   the CSS those books use: on a real English book it got 89 pages right where [Blitz](https://github.com/DioxusLabs/blitz)
-  got 383 of 388. Blitz is a modern CSS engine in Rust built on Firefox's style engine, with Parley for text. So Blitz
-  draws the pages, and we add the pagination, a glyph layer and a cache that make it as fast as KOReader's engine on
-  these devices.
+  got 383 of 388. Blitz is a browser engine in Rust (HTML and CSS, without JavaScript), built on Firefox's style
+  engine, with Parley for text. So Blitz draws the pages, and we add the pagination, a glyph layer and a cache that
+  make it as fast as KOReader's engine on these devices.
 - **EPUB is a large standard.** [Readium's Go toolkit](https://github.com/readium/go-toolkit) reads it for us: the chapters in
   reading order, the table of contents, reading positions and the narration timings that tell us which word is being
   spoken. It is an established open source toolkit, and it runs on these devices as it is.
