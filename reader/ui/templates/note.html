@@ -1,0 +1,12 @@
+{{/* A book's note in place (note.go, DrawNote; 2026-12-09): a note link tapped (epub:type noteref: a footnote, a
+lesson's answer) shows its note in a card hung by the link, as the meaning card is by its word (under it, over it when
+there is no room), as wide as the page's text, as high as the note (at most half the screen), in the note's own
+language and direction. Only its text and simple inline marks (reader/booknote.go cleans it): its links back to the
+page left out, as the card is the way back. A tap off it closes it; the page never turns. As Kobo's reader, Apple
+Books and KOReader show notes. */ -}}
+{{template "head" ""}}<style>
+div.note { border: var(--line) solid var(--ink); border-radius: var(--radius); padding: 0.3em 0.7em 0.4em; }
+div.note p { margin: 0 0 0.2em; }
+div.note p:last-child { margin-bottom: 0; }
+</style></head><body>
+<div class="note" id="note" dir="{{.Dir}}"{{with .Lang}} lang="{{.}}"{{end}}>{{.HTML}}</div></body></html>

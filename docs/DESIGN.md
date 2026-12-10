@@ -22,7 +22,8 @@ open(book source, page size, settings)    lay out (the chapter shown first, the 
 page count
 draw page n into a buffer Go owns
 page and boxes of an element id           read-along
-id at a point                             taps, selection (not built yet)
+words on page n, their text               selection, a word's meaning
+what a tap on page n can do               speakers (<audio>, its sound), links (href, epub:type) (2026-12-09)
 ```
 
 In Go: `bench/` (`engine.Document`: `Pages`, `Draw`, `Find`, `Close`; engines by name: "gotext", "cre"

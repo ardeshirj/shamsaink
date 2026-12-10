@@ -30,7 +30,7 @@ values; one of them changed moves every line.
 | `clean_light`, `clean_dark` | 3, 5 | page turns between full cleanings of the screen, day and night |
 | `light`, `warmth` | 30, 7 | the light's level and warmth |
 
-### `places/f7411c884975.place`
+### `places/3689a11d02c0.place`
 
 `3 0 0.5000`: the book opens at document 3 (the bridge, its narrated chapter), page 0, a page of text, where the walk
 holds a word on its third line for the highlight's menu and read aloud starts. The name is the built book's key
@@ -44,7 +44,7 @@ Our own English book (`e2e/books/en-basics`), for the walk on a left-to-right bo
 2026-11-13, IDPF's Moby-Dick, downloaded).
 
 - `settings.json`: the default's.
-- `places/575342b3f604.place`, `2 0 0.5000`: the book opens at document 2 (the market), page 0, where the walk holds a
+- `places/1d11ca9ff6de.place`, `2 0 0.5000`: the book opens at document 2 (the market), page 0, where the walk holds a
   word on its second line. The key is checked as `fa-basics`'s.
 
 ## A new fixture

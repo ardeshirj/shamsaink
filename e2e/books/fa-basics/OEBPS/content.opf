@@ -19,6 +19,8 @@
     <item id="c3" href="c3.xhtml" media-type="application/xhtml+xml" media-overlay="c3-mo"/>
     <item id="c3-mo" href="c3.smil" media-type="application/smil+xml"/>
     <item id="c3-audio" href="c3.mp3" media-type="audio/mpeg"/>
+    <item id="say-audio" href="say.mp3" media-type="audio/mpeg"/>
+    <item id="speaker" href="speaker.svg" media-type="image/svg+xml"/>
     <item id="c4" href="c4.xhtml" media-type="application/xhtml+xml"/>
     <item id="css" href="style.css" media-type="text/css"/>
   </manifest>

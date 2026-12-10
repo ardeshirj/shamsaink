@@ -6,3 +6,5 @@ p { text-align: justify; margin: 0; text-indent: 1.5em; }
 h1 + p { text-indent: 0; }
 .title { text-align: center; margin-top: 30%; }
 .title p { text-align: center; text-indent: 0; }
+/* A speaker by the bridge's title (a tap plays say.mp3): the size of the heading's text, so its line keeps its height. */
+img.say-icon { height: 1em; width: 1em; vertical-align: middle; }

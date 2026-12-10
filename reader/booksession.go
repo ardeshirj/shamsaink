@@ -61,6 +61,7 @@ type session struct {
 	meaning *ui.Meaning // one word chosen: what the dictionaries have for it (nil: none), while its menu or meaning is open
 	mp      *ui.List    // its whole meaning on a page of its own (the Card's More), while open
 	from    blitz.Word  // the first word chosen on the page, or the word a highlight was tapped on: where Listen from here starts
+	sayCue  int         // one word chosen with a narration cue of its own: its index in narration, which the menu's speaker plays (-1: none)
 
 	left bool // the book left
 
@@ -302,6 +303,8 @@ func (s *session) input(e device.Event) {
 	case s.mn != nil || s.nav != nil || s.sheet != nil || s.list != nil:
 		s.inMenu(e.Gesture)
 	case !e.Swipe && s.tapped(e.Gesture): // a highlight tapped: selected
+	case !e.Swipe && s.spoken(e.Gesture): // a speaker tapped: its sound (booksay.go)
+	case !e.Swipe && s.noted(e.Gesture): // a note link tapped: its note in place (booknote.go)
 	default:
 		s.turn(e.Gesture)
 	}
@@ -327,6 +330,13 @@ func (s *session) button(b int, held bool) {
 			dx = 100
 		}
 		s.inContents(device.Gesture{Swipe: true, DX: dx})
+	case s.mn != nil && s.sel == nil: // a note shown in place: closed, and the page turned, in the page's one refresh
+		s.mn = nil
+		d, at := s.r.doc, s.r.at
+		s.turn(s.buttonTap(b))
+		if s.r.doc == d && s.r.at == at { // no page to turn to (the book's first or last): the card closed alone
+			s.showPage(device.WfREAGL, false)
+		}
 	case s.mn != nil:
 	default:
 		closing := s.nav != nil || s.sheet != nil || s.list != nil

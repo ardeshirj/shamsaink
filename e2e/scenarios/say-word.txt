@@ -1,0 +1,47 @@
+# A speaker in a book (an <audio> drawn by its fallback icon, as a lesson that teaches words has one by each word): a tap
+# on it plays its sound once, the speaker underlined while it does, through Listen's path (reader/booksay.go). Our own
+# fa-basics has one by its bridge's title (say.mp3, half a second of a tone; e2e/books/fa-basics/README.md), at about
+# (562, 255) at the fixture's settings on the Kobo's screen (its box, at the heading's size, about 100 px: wider than a
+# finger needs; a smaller one is taken within 45 px of its middle, TestReach). With no headphones connected, the tap
+# opens the dock's Listen tab with Connect, as Listen does. The simulator's pretend pair (sim-headphones); on the Kobo
+# its own, connected before the run. A word held whose narration cue is that word alone has a speaker in its menu
+# (hl-say): a tap plays the cue once, the word underlined; a word of a sentence narrated whole has none.
+#     make e2e SCENARIO=e2e/scenarios/say-word.txt
+on: sim kobo                       # the Kindle has no sound of ours yet: its notice is the dock's Listen's
+refs: images fa                    # our own book: its pages committed as pictures (e2e/refs/)
+book fa-basics
+env MARK_LOG=1
+sim-headphones on
+open books/test/fa-basics.epub
+tap page-top
+expect menu drawn
+tap dock contents
+expect contents: 4 entries
+tap contents e2                    # the third entry: the bridge
+expect went to document 3 page 0
+tap 562 255                        # the speaker
+expect say .*/?say\.mp3: 0\.5\d s
+expect read aloud a speaker's
+expect mark speaker: document 3 page 5, 1 boxes
+expect read aloud: stopped         # by itself, once said
+tap 602 255                        # again, by its edge: as often as wanted
+expect say .*/?say\.mp3
+expect read aloud: stopped
+hold 1160 480                      # the chapter's first word, narrated a word at a time (w1): its menu has a speaker
+expect word sound: w1
+expect highlight menu: words chosen
+snap say-word-menu                 # the speaker at the top of the menu
+tap-menu hl-say
+expect read aloud the word
+expect mark w1: document 3 page 5, 1 boxes
+expect read aloud: stopped
+hold 1160 920                      # a word of the second paragraph, narrated a sentence at a time: no speaker
+expect highlight menu: words chosen
+snap say-sentence-menu             # no speaker: its cue is the sentence
+tap 632 1500                       # off the menu: closed
+sim-headphones off
+tap 562 255                        # no headphones: Listen's tab, Connect
+expect dock: listen
+snap say-connect                   # the bar, and the dock at Listen with Connect
+tap topbar topbar-close            # the book left from the bar the speaker opened
+expect left at document

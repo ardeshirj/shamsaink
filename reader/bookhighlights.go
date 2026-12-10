@@ -577,6 +577,12 @@ func (s *session) still(clean bool) {
 	if sel.hl < 0 {
 		s.meaning, ws = s.lookUp()
 	}
+	s.sayCue = -1
+	if ws != nil && s.narrated { // one word chosen in a narrated book: a speaker by it when it has a cue of its own
+		if s.sayCue = s.wordCue(s.from); s.sayCue >= 0 {
+			ws.Say = true
+		}
+	}
 	s.mn = ui.DrawHighlightMenu(sel.hl >= 0, s.narrated, ws, s.rd.fonts, s.scr.W)
 	s.mn.Hang(box, 0, s.scr.H)
 	s.mn.Centre(box, s.scr.W)
@@ -586,6 +592,11 @@ func (s *session) still(clean bool) {
 		fmt.Println("selection: the screen cleaned after the drag")
 	} else {
 		s.refresh(old.Union(sel.area()).Union(s.mn.Rect()), device.WfREAGL)
+	}
+	if s.sayCue >= 0 && ws != nil && ws.Say { // the speaker's place, for a test that taps it (devtest's tap-menu hl-say)
+		b := s.mn.Box("hl-say")
+		c := b.Min.Add(b.Max).Div(2)
+		fmt.Printf("word sound: %s, its speaker at %d,%d\n", s.narration[s.sayCue].id, c.X, c.Y)
 	}
 	r := s.mn.Rect() // where it is, for a test that taps its entries by name (devtest scenario)
 	fmt.Printf("highlight menu: %s at %d,%d\n", map[bool]string{true: "a highlight", false: "words chosen"}[sel.hl >= 0], r.Min.X, r.Min.Y)
@@ -633,6 +644,9 @@ func (s *session) closeMark() {
 	rect := s.mn.Rect()
 	if s.sel != nil {
 		rect = rect.Union(s.sel.area())
+	}
+	if s.sel == nil { // a book's note in place (booknote.go)
+		fmt.Println("note: closed")
 	}
 	s.mn, s.sel, s.meaning = nil, nil, nil
 	s.refresh(rect, device.WfREAGL)

@@ -4,7 +4,7 @@
 groups:
   - {name: "Opening and closing", screens: [splash, loading, sleep, leaving]}
   - {name: "Library", screens: [library, library-sort, library-book-details, library-book-remove, catalogue, catalogue-menu, catalogue-filters, catalogue-book, shelf-name]}
-  - {name: "Reading", screens: [reading, dock, contents, text, highlight-menu, meaning, meaning-page]}
+  - {name: "Reading", screens: [reading, dock, contents, text, highlight-menu, meaning, meaning-page, note]}
   - {name: "The bar", screens: [topbar, menu, light, sound, battery]}
   - {name: "Settings", screens: [library-settings, dictionaries, library-developer]}
   - {name: "Wi-Fi and updates", screens: [wifi-ask, update-available, update-progress]}

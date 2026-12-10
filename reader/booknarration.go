@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"encoding/binary"
 	"fmt"
@@ -32,9 +33,11 @@ import (
 type cue struct {
 	doc        int
 	id         string
-	file       string  // the audio file, by its path in the EPUB
-	begin, end float64 // s, in the file
-	at         float64 // s, on the narration's clock from where it started
+	file       string          // the audio file, by its path in the EPUB
+	begin, end float64         // s, in the file
+	at         float64         // s, on the narration's clock from where it started
+	box        image.Rectangle // a cue with no id (a speaker's sound, booksay.go): what is underlined, on page
+	page       int
 }
 
 // narrated says whether the book has a narration, without reading it.
@@ -395,6 +398,12 @@ func (s *session) readAloud(from *blitz.Word) {
 	if first < 0 {
 		return
 	}
+	s.playCues(s.narration[first:], fmt.Sprintf("from word %d", first))
+}
+
+// playCues plays cues, a narration or a stretch of it, from the first: its words underlined as they are said, the
+// headphones' own volume. what says in the log where it starts.
+func (s *session) playCues(cues []cue, what string) {
 	t := time.Now()
 	if s.snd == nil || s.snd.dead.Load() {
 		snd, err := openSink(s.dev)
@@ -409,7 +418,7 @@ func (s *session) readAloud(from *blitz.Word) {
 	if !device.Sim() { // Kobo's player, its buffer larger than the one lead_ms was set with (booksink.go)
 		lead += sinkLater
 	}
-	nar := newNarrator(s.narration, first, r.read, lead)
+	nar := newNarrator(cues, 0, s.r.read, lead)
 	nar.begin()
 	s.nar = nar
 	s.dev.Active()
@@ -417,8 +426,7 @@ func (s *session) readAloud(from *blitz.Word) {
 	if !s.snd.settled.Load() { // the player still waking (booksink.go): the first word underlined at once, so the press is seen
 		s.underline(nar.cues[0]) // to be answered; the voice follows
 	}
-	fmt.Printf("read aloud from word %d (document %d): started after %.0f ms, %d parts\n",
-		first, s.narration[first].doc, ms(t), len(nar.parts))
+	fmt.Printf("read aloud %s (document %d): started after %.0f ms, %d parts\n", what, cues[0].doc, ms(t), len(nar.parts))
 	s.due()
 }
 
@@ -468,6 +476,9 @@ func (s *session) speak() {
 func (s *session) underline(c cue) {
 	nar := s.nar
 	lines := s.r.book.FindAllLines(c.doc, c.id) // a paragraph in its lines, not as one box, on every page it is on
+	if c.id == "" && !c.box.Empty() {           // a speaker's sound: its box
+		lines = []blitz.LineBox{{Page: c.page, Box: c.box}}
+	}
 	if len(lines) == 0 {
 		return
 	}
@@ -485,7 +496,7 @@ func (s *session) underline(c cue) {
 		}
 	}
 	if markLog { // for the end-to-end tests (MARK_LOG=1): what was marked, and in how many boxes (one a line)
-		fmt.Printf("mark %s: document %d page %d, %d boxes\n", c.id, c.doc, page, len(here))
+		fmt.Printf("mark %s: document %d page %d, %d boxes\n", cmp.Or(c.id, "speaker"), c.doc, page, len(here))
 	}
 	s.narratedPage(c.doc, page)
 	s.markLines(here)

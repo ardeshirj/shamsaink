@@ -19,6 +19,8 @@ import "C"
 
 import (
 	"image"
+	"strconv"
+	"strings"
 	"sync"
 	"unsafe"
 )
@@ -270,6 +272,34 @@ func (d *doc) Text(spine, b0, s0, b1, s1 int) string {
 	p := C.be_text(d.b, C.size_t(spine), C.uint32_t(b0), C.uint32_t(s0), C.uint32_t(b1), C.uint32_t(s1), &n)
 	defer C.be_bytes_free(p, n)
 	return string(C.GoBytes(unsafe.Pointer(p), C.int(n)))
+}
+
+// A Hit is one box of something a tap on a page can do: a sound to play (Kind "audio", URL its file) or a link (Kind
+// "link", URL its target, Role its epub:type, "noteref" for a note's link). URLs as the book has them, relative to
+// the page's document.
+type Hit struct {
+	Kind, URL, Role string
+	Box             image.Rectangle
+}
+
+// Hits are what a tap on page n can do, in document order: its <audio> elements and its links, a Hit a box.
+func (d *doc) Hits(n int) []Hit {
+	var k C.size_t
+	p := C.be_hits(d.b, C.size_t(n), &k)
+	defer C.be_bytes_free(p, k)
+	var hs []Hit
+	for line := range strings.SplitSeq(string(C.GoBytes(unsafe.Pointer(p), C.int(k))), "\n") {
+		f := strings.Split(line, "\t")
+		if len(f) != 7 {
+			continue
+		}
+		var v [4]int
+		for i := range v {
+			v[i], _ = strconv.Atoi(f[1+i])
+		}
+		hs = append(hs, Hit{Kind: f[0], URL: f[5], Role: f[6], Box: image.Rect(v[0], v[1], v[2], v[3])})
+	}
+	return hs
 }
 
 func (d *doc) PageLines() []PageInfo {

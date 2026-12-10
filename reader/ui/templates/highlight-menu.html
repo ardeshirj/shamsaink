@@ -6,16 +6,20 @@ has it and its first meaning at the top, and Meaning, which puts the whole of it
 dictionary", the word underlined just above it not repeated (2026-12-07). Listen from here when the book is narrated. A narrow list centred on the words, never past the page's
 margins (Panel.Centre), an entry a row with its icon, as the library's menus. A tap off it closes it, the words left as
 they were. */ -}}
-{{template "head" ""}}<style>
+{{define "say"}}{{if .Say}}<span class="say" id="{{id "hl-say"}}">{{icon "speaker-high"}}</span>{{end}}{{end}}
+{{- template "head" ""}}<style>
 ul.menu.with-word { max-width: 22em; }
 .menu li.def { display: block; padding-block: 0.3em 0.4em; }
 .menu li.def p { margin: 0; }
 .menu li.def p.w { font-weight: bold; }
 .menu li.def p.s { font-size: 0.9em; }
 .menu li.def p.none { font-size: 0.85em; color: #444; }
+.menu li.def.say { display: flex; align-items: center; gap: 0.4em; padding-inline-end: 0.2em; }
+.menu li.def.say > div, .menu li.def.say > p.none { flex: 1; }
+.menu li.def span.say { padding: 0.15em 0.35em; }
 </style></head><body>
 <ul class="menu end{{if .Word}} with-word{{end}}" id="highlight-menu">
-{{- with .Word}}<li class="def">{{if .None}}<p class="none" dir="auto">{{$.Note}}</p></li>{{else}}<p class="w"><bdi dir="{{.WordDir}}" lang="{{.WordLang}}">{{.Word}}</bdi></p><p class="s" dir="{{.Dir}}" lang="{{.Lang}}">{{.Sense}}</p></li>
+{{- with .Word}}<li class="def{{if .Say}} say{{end}}">{{if .None}}<p class="none" dir="auto">{{$.Note}}</p>{{template "say" .}}</li>{{else}}{{if .Say}}<div>{{end}}<p class="w"><bdi dir="{{.WordDir}}" lang="{{.WordLang}}">{{.Word}}</bdi></p><p class="s" dir="{{.Dir}}" lang="{{.Lang}}">{{.Sense}}</p>{{if .Say}}</div>{{end}}{{template "say" .}}</li>
 {{- template "menuitem" mi "hl-meaning" "book-open-text" (t "meaning")}}{{end}}{{end}}
 {{- if .Made}}{{template "menuitem" mi "hl-remove" "trash" (t "remove-highlight")}}{{else}}{{template "menuitem" mi "hl-make" "highlighter-circle" (t "highlight")}}{{end}}
 {{- if .Narrated}}{{template "menuitem" mi "hl-listen" "play" (t "listen-here")}}{{end}}</ul></body></html>

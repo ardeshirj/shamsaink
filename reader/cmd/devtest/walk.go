@@ -171,6 +171,9 @@ func plan(spec *design.Spec, has []string) (routes []route, left map[string]stri
 			if automatic[en.Gesture] {
 				why = "shown by the reader itself (" + en.Gesture + ")"
 			}
+			if en.Walk != "" {
+				why = en.Walk
+			}
 			if from := spec.Screens[en.From]; from != nil {
 				for _, c := range from.Controls {
 					if c.ID != en.Control {
