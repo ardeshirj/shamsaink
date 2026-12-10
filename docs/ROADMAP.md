@@ -34,13 +34,15 @@ feature and fix without a computer. In this order:
    (`DESIGN.md`, "Wi-Fi on demand"; the crash was a double tap, `devices/kobo/README.md`)
 2. Updates installed over Wi-Fi: done 2026-11-20 (`DESIGN.md`, "Updates over Wi-Fi"): v0.4.0-beta, the first signed
    release, installed itself on the Kobo and the Kindle from farsiepub.org's `latest.json`
-3. OPDS (stage 7)
+3. OPDS (stage 7): done, first in 0.6.0-beta (2026-11-22; `DESIGN.md`, "Books from catalogues"): FarsiEPUB's catalogue
+   built in, other catalogues by a file, Browse and Filter; narrated copies (0.12.0) and covers (0.15.0) since
 4. The keyboard designed once, its digit layout built first for Get a book (stage 7)
 5. Its English and Farsi layouts (stage 7)
 6. The Kindle's Wi-Fi: done 2026-11-20, early, with step 2 (through Amazon's `lipc`, simpler than the Kobo's;
    `DESIGN.md`, "Wi-Fi on demand"; `devices/kindle/README.md`)
 
-Steps 1, 2 and 6 are in "Over Wi-Fi" below. **Daily use on the Kobo** (stage 5) carries on alongside, done when
+Steps 1, 2 and 6 are in "Over Wi-Fi" below, step 3 in stage 7 ("Books over the air"); the keyboard (steps 4 and 5)
+has not started. **Daily use on the Kobo** (stage 5) carries on alongside, done when
 ShamsaInk is the reader picked for Farsi books. Then stage 6, the rest of 7, 8, and the Kindle's (9).
 
 ### Why this order
@@ -122,7 +124,8 @@ keyboard first ("Now").
   settings are added)
 
 **7. A library** (its text rows are in the betas)
-- Books over the air, **OPDS** (2026-11-02; step 3 of "Now" since 2026-11-19, after updates): the aim is one tap
+- Books over the air, **OPDS** (2026-11-02; step 3 of "Now" since 2026-11-19, after updates; **shipped**, first in
+  0.6.0-beta, 2026-11-22): the aim is one tap
   from a list of books to a book ready to read, no computer or cable. **FarsiEPUB's library built in** (its feed's
   address ships with the reader, nothing to type), and **other catalogues allowed** (Standard Ebooks, Gutenberg, any
   OPDS feed): added by a small file in `shamsaink/` copied over USB until there is a keyboard. In the library's header,
