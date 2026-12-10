@@ -55,10 +55,11 @@ An e-ink device is made for reading: easy on the eyes, free of distraction, with
 overlooked on these devices: Plato sets its paragraphs reversed, and KOReader breaks its lines differently from a
 browser and has declined narrated books.
 
-ShamsaInk is the reader built for it. It sets right-to-left books the way a browser sets them, and reads a narrated book
-along with you², underlining each word as it is spoken. Blitz, a CSS engine written in Rust, draws the pages, so books and
-the reader's own panels are ordinary HTML and CSS, and each device sits behind one small interface, which makes it easy
-to adapt to new devices. Here is the same page of *Buried Alive*, chapter 2, in all three:
+ShamsaInk is the reader built for it. It sets right-to-left books the way a browser sets them, and when an EPUB carries
+its own narration (EPUB 3 Media Overlays), it reads the book along with you², underlining each word as it is spoken.
+Blitz, a CSS engine written in Rust, draws the pages, so books and the reader's own panels are ordinary HTML and CSS,
+and each device sits behind one small interface, which makes it easy to adapt to new devices. Here is the same page of
+*Buried Alive*, chapter 2, in all three:
 
 <table>
 <tr>
@@ -86,7 +87,7 @@ ShamsaInk
 <td align="center">42–67%</td>
 <td align="center">88–99%</td>
 </tr>
-<tr><th colspan="3" align="left">🎧 Reads along: each narrated word underlined as it is spoken</th></tr>
+<tr><th colspan="3" align="left">🎧 Reads along: each word of a narrated EPUB (EPUB 3 Media Overlays) underlined as it is spoken</th></tr>
 <tr>
 <td align="center">❌</td>
 <td align="center">❌ (<a href="https://github.com/koreader/koreader/issues/9548">declined</a>)</td>
@@ -116,9 +117,10 @@ books are what it was made to read well, but it opens any EPUB.
   and direction come out right, with no `dir` attributes needed in the book; any other EPUB opens as well. It uses real CSS (flex, grid, custom properties), so books with their own styling look as designed.
 - **Is quick.** The quickest of the readers on these devices at every step timed: a page turn, a new book opened in
   under a second (3–5× sooner than KOReader), a book reopened ([How quick](#how-quick), below).
-- **Reads along.** For books with narration (EPUB media overlays), it plays the voice through Bluetooth headphones and
-  marks each word as it is spoken, on the Kobo (on the Kindle, not yet: the Kindle's own software drops headphones it
-  is not playing to). The headphones' own delay is a setting we have not built yet.
+- **Reads along.** For an EPUB that carries its own narration (EPUB 3 Media Overlays: the recording and each word's
+  timing inside the book), it plays the voice through Bluetooth headphones and marks each word as it is spoken, on the
+  Kobo (on the Kindle, not yet: the Kindle's own software drops headphones it is not playing to). The headphones' own
+  delay is a setting we have not built yet.
 - **Is made for the screen.** Page turns without flashes, partial refreshes for panels and menus, a dark mode, the
   front light and its warmth, touch and the Kobo's page buttons, contents, highlights, sleep and wake, and a sleep
   screen from your own pictures. The interface is in English or Farsi, laid out right to left for a book in Farsi,

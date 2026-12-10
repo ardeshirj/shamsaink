@@ -46,7 +46,7 @@ Tap the top of the page to bring up the controls. Tap the page again to put them
 - **Navigation** shows where you are and how many pages are left in this part. Tap anywhere on the progress bar to go there, or use the arrows to go to the previous or next chapter. After a jump, "Back to page N" takes you back to where you were.
 - **Contents** shows the book's chapters. Tap one to go there.
 - **Text** changes how the book looks.
-- **Listen** plays a narrated book aloud through Bluetooth headphones. In a book with no narration it is drawn light.
+- **Listen** plays a narrated book aloud through Bluetooth headphones: an EPUB that carries its own recording and each word's timing (EPUB 3 Media Overlays). In a book with no narration it is drawn light.
 
 The dock speaks the book's language: in a Farsi book its tabs and what they open are in Farsi, the tabs in the same places as in any book.
 
