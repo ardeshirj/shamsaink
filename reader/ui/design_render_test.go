@@ -751,6 +751,8 @@ var designRenders = map[string][]renderCase{
 	}}},
 	"update-progress": {{"downloading", en, func(f *blitz.Fonts, w, h int) rendered { return rel(DrawUpdateProgress("v0.4.0-beta", 40, f, w)) }},
 		{"restarting", en, func(f *blitz.Fonts, w, h int) rendered { return rel(DrawUpdateProgress("v0.4.0-beta", -1, f, w)) }}},
+	// a lesson's answer tapped (a note link): its note in a card, in the note's language (our own words)
+	"note": {{"answer", enFa, func(f *blitz.Fonts, w, h int) rendered { return rel(DrawNote(noteSample[Language()], f, w, h/2)) }}},
 	"highlight-menu": {{"new", enFa, func(f *blitz.Fonts, w, h int) rendered { return rel(DrawHighlightMenu(false, true, nil, f, w)) }},
 		{"made", enFa, func(f *blitz.Fonts, w, h int) rendered { return rel(DrawHighlightMenu(true, false, nil, f, w)) }},
 		// a highlight tapped: its bands, a bracket at each end to move it, its menu under it
@@ -762,7 +764,15 @@ var designRenders = map[string][]renderCase{
 		// one word chosen that the language's dictionary hasn't: the word, a grey line saying so (2026-12-07)
 		{"word-none", enFa, func(f *blitz.Fonts, w, h int) rendered { return pageNoMeaning(f, w, h, false) }},
 		// one word chosen in a language with no dictionary on the device (2026-12-07)
-		{"word-no-dictionary", enFa, func(f *blitz.Fonts, w, h int) rendered { return pageNoMeaning(f, w, h, true) }}},
+		{"word-no-dictionary", enFa, func(f *blitz.Fonts, w, h int) rendered { return pageNoMeaning(f, w, h, true) }},
+		// a word with its own sound in the book (a SMIL cue for it alone), a speaker by it, one tap plays it
+		{"word-say", enFa, func(f *blitz.Fonts, w, h int) rendered {
+			return pageMeaningWith(meaningSample, f, w, h, false, "", true)
+		}},
+		// the same, the word not in the dictionary: the speaker by the grey line
+		{"word-none-say", enFa, func(f *blitz.Fonts, w, h int) rendered {
+			return pageMeaningWith(meaningSample, f, w, h, false, NoneMissing, true)
+		}}},
 	// Meaning tapped: the whole of it in the menu's place, by the word (2026-12-07)
 	"meaning": {{"card", enFa, func(f *blitz.Fonts, w, h int) rendered { return pageMeaning(f, w, h, true) }},
 		// a word with many meanings: the Card cut after the last that fits, More under it saying how many are left
@@ -1235,16 +1245,17 @@ func pageNoMeaning(f *blitz.Fonts, w, h int, noDict bool) rendered {
 	if noDict {
 		none = NoneNoDictionary
 	}
-	return pageMeaningWith(meaningSample, f, w, h, false, none)
+	return pageMeaningWith(meaningSample, f, w, h, false, none, false)
 }
 
 // pageMeaningOf is pageMeaning with the word and its dictionaries of samples.
 func pageMeaningOf(samples map[string]meaningCase, f *blitz.Fonts, w, h int, card bool) rendered {
-	return pageMeaningWith(samples, f, w, h, card, "")
+	return pageMeaningWith(samples, f, w, h, card, "", false)
 }
 
-// pageMeaningWith is pageMeaningOf; with none (WordSense.None), the menu says why there is no meaning.
-func pageMeaningWith(samples map[string]meaningCase, f *blitz.Fonts, w, h int, card bool, none string) rendered {
+// pageMeaningWith is pageMeaningOf; with none (WordSense.None), the menu says why there is no meaning; with say, the
+// word has its own sound, a speaker by it (WordSense.Say).
+func pageMeaningWith(samples map[string]meaningCase, f *blitz.Fonts, w, h int, card bool, none string, say bool) rendered {
 	lang := Language()
 	b := blitz.New([]string{"page.html"}, readFor(pageText[lang]), blitz.Options{Width: w, Height: h, Margin: 60, FontSize: 50}, f)
 	defer b.Close()
@@ -1275,6 +1286,7 @@ func pageMeaningWith(samples map[string]meaningCase, f *blitz.Fonts, w, h int, c
 		if none != "" {
 			ws = &WordSense{Word: s.word, WordDir: dir, WordLang: lang, None: none}
 		}
+		ws.Say = say
 		p = DrawHighlightMenu(false, true, ws, f, w)
 	}
 	box := word.Box.Union(start).Union(end)
@@ -1282,4 +1294,10 @@ func pageMeaningWith(samples map[string]meaningCase, f *blitz.Fonts, w, h int, c
 	p.Centre(box, w)
 	p.Over(img)
 	return rendered{img: img, boxes: p.Boxes(), placement: "screen"}
+}
+
+// noteSample is a note as a lesson has one, by the interface's language: an answer checked (our own words).
+var noteSample = map[string]Note{
+	"en": {HTML: `<p>Right! <i>âb</i>, water: <span lang="fa" dir="rtl">آ</span> then <span lang="fa" dir="rtl">ب</span>.</p>`, Dir: "ltr", Lang: "en"},
+	"fa": {HTML: `<p>درست است! <b>آب</b>: اول «آ»، بعد «ب».</p>`, Dir: "rtl", Lang: "fa"},
 }

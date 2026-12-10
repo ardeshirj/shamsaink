@@ -358,6 +358,10 @@ func (s *session) inMenu(g device.Gesture) {
 		s.showMeaning()
 	case id == "meaning-more" && s.meaning != nil:
 		s.openMeaningPage()
+	case id == "hl-say": // the word's own sound, the menu closed first so its underline shows
+		i := s.sayCue
+		s.closeMark()
+		s.sayWord(i)
 	case id == "hl-listen":
 		from := s.from
 		s.closeMark()

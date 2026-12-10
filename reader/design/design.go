@@ -142,11 +142,13 @@ type Control struct {
 	Walk   string `yaml:"walk"`
 }
 
-// Enter is how a screen is reached: a gesture on another screen, or a tap on one of its controls.
+// Enter is how a screen is reached: a gesture on another screen, or a tap on one of its controls; Walk, as a
+// control's, why the walk does not take it ("never: why", the scenario that does).
 type Enter struct {
 	Gesture string `yaml:"gesture"`
 	Control string `yaml:"control"`
 	From    string `yaml:"from"`
+	Walk    string `yaml:"walk"`
 }
 
 // Screen is one thing drawn over the page, and the flow out of and into it (spec/screens/*.yaml).

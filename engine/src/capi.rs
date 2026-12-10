@@ -353,6 +353,29 @@ pub unsafe extern "C" fn be_words(b: *mut Book, page: usize, words: *mut i32, ma
     ws.len()
 }
 
+/// What a tap on a page can do (Book::hits), as UTF-8 text, a line a box: kind ("audio" or "link"), left, top, right,
+/// bottom, URL, epub:type, separated by tabs (any tab or line break in a URL or type made a space). Its length goes
+/// into `len`; free it with be_bytes_free.
+///
+/// # Safety
+/// `b` comes from be_new; `len` is writable.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn be_hits(b: *mut Book, page: usize, len: *mut usize) -> *mut u8 {
+    let clean = |s: &str| s.replace(['\t', '\n', '\r'], " ");
+    let mut t = String::new();
+    for h in unsafe { &mut *b }.hits(page) {
+        let kind = match h.kind {
+            crate::HitKind::Audio => "audio",
+            crate::HitKind::Link => "link",
+        };
+        let [l, top, r, bot] = h.rect;
+        t.push_str(&format!("{kind}\t{l}\t{top}\t{r}\t{bot}\t{}\t{}\n", clean(&h.url), clean(&h.role)));
+    }
+    let t = t.into_bytes().into_boxed_slice();
+    unsafe { *len = t.len() };
+    Box::into_raw(t) as *mut u8
+}
+
 /// The text of spine document `doc` from (block, byte) to (block, byte) (Book::text), UTF-8: its length goes into
 /// `len`; free it with be_bytes_free.
 ///

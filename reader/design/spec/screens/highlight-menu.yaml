@@ -9,5 +9,6 @@ controls:
   - {id: hl-meaning, component: menu-item, action: replace, to: meaning, does: shows the word's whole meaning in the menu's place, when: "one word chosen, and a dictionary for its language has it", emits: "meaning: ", walk: "never: needs a dictionary on the device (scenarios to come)"}
   - {id: hl-make, component: menu-item, action: act, does: highlights the words chosen, when: "words are chosen", emits: "highlight \\d+ made", walk: "never: a highlight is removed by holding it again (scenarios/basics.txt)"}
   - {id: hl-remove, component: menu-item, action: act, does: removes the highlight held, when: "a highlight is held", emits: "highlight \\d+ removed", walk: "never: needs a highlight held (scenarios/basics.txt)"}
+  - {id: hl-say, component: menu-item, action: act, does: "plays the word's own sound once (its SMIL cue alone), the word underlined", when: "one word chosen that the book's narration has a cue for alone", emits: "read aloud the word", walk: "never: needs a narrated word (scenarios/say-word.txt)"}
   - {id: hl-listen, component: menu-item, action: act, does: starts the narration from the word, when: "the book is narrated", emits: "read aloud from word", walk: "never: the narration plays on (scenarios/readalong-granularity.txt)"}
 dismiss: tap-outside

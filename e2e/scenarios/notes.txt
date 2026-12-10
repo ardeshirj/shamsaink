@@ -1,0 +1,28 @@
+# A book's note in place (reader/booknote.go): a note link (epub:type noteref) tapped shows its note in a card by the
+# link, and the page does not turn; a tap off the card closes it; a page button closes it and turns the page. Our own
+# en-basics has one in its park (chapter 3): a superscript 1 after "fountain" (e2e/books/en-basics/README.md), its note
+# at the chapter's end with a link back, which the card leaves out. As lesson 1's answers, each a note link.
+on: sim kobo
+refs: images en
+fixture: en-basics
+book en-basics
+open books/test/en-basics.epub
+tap page-top
+expect menu drawn
+tap dock contents
+expect contents: 3 entries
+tap contents e2                    # the third entry: the park
+expect went to document 3 page 0
+snap note-page
+
+tap 1070 910                       # the 1 after "fountain", on the paragraph's first line
+expect note: n1 shown at \d+,\d+
+snap note-card                     # the note under its link, its "Back" link left out
+tap 600 300                        # off the card, on the heading: closed, the page not turned
+expect note: closed
+snap note-page-closed
+
+tap 1070 910                       # again; then a page button: closed, the page turned
+expect note: n1 shown at \d+,\d+
+press forward
+expect page \d+: drawn( before)?, \d+ ms

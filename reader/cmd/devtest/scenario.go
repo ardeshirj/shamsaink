@@ -36,7 +36,8 @@ import (
 //	turn forward|back         a tap on the page that turns it, by the book's own direction
 //	press forward|back|power  a page button pressed and let go: the lower (forward) or the upper (back), as the reader
 //	                          has them unless reversed; or the power button (to sleep, or to wake)
-//	tap-menu CONTROL          an entry of the highlight's menu, found where the reader says it put it: tap-menu hl-make
+//	tap-menu CONTROL          an entry of the highlight's menu, found where the reader says it put it: tap-menu hl-make;
+//	                          hl-say, the speaker by a word, where the reader's "word sound:" line says
 //	tap X Y [for MS]          a tap at the screen's pixels (for what is the book's: a word); for MS: the finger down that
 //	                          long, still (a long tap: under the hold's 1 s, over the press's 0.6 s on a book's page)
 //	swipe X Y X2 Y2, hold X Y [to X2 Y2] [rest MS]  (rest: still that long where it was moved to, before it is lifted)
@@ -98,6 +99,7 @@ type player struct {
 	images     string // refs: images LANG: the references as pictures too, committed in e2e/refs/LANG (refImage)
 	hlX, hlY   int    // where the highlight's menu was put, from the reader's log
 	hlSeen     bool
+	say        *image.Point    // where the highlight menu's speaker (hl-say) was put, from the reader's log
 	brackets   [2]*image.Point // where the selection's start and end brackets are, from the reader's log (nil: another page)
 	stop       func()
 	closedBook bool
@@ -108,6 +110,9 @@ type player struct {
 }
 
 var reMenuAt = regexp.MustCompile(`highlight menu: .* at (\d+),(\d+)`)
+
+// reSayAt is where the reader put the highlight menu's speaker (hl-say), whose place in the menu depends on the word
+var reSayAt = regexp.MustCompile(`word sound: .*, its speaker at (\d+),(\d+)`)
 
 var reBrackets = regexp.MustCompile(`brackets: the start at (another page|(\d+),(\d+)), the end at (another page|(\d+),(\d+))`)
 
@@ -411,6 +416,12 @@ func (p *player) step(a []string) (string, error) {
 		if err := need(1); err != nil || !p.hlSeen {
 			return "", fmt.Errorf("tap-menu CONTROL, after the highlight's menu opened")
 		}
+		if a[1] == "hl-say" { // by the word, where the reader said it put it
+			if p.say == nil {
+				return "", fmt.Errorf("tap-menu hl-say: the reader has not said where the speaker is (expect word sound: first)")
+			}
+			return "", d.tapAt(p.say.X, p.say.Y)
+		}
 		r, err := d.boxes("highlight-menu-new-" + p.b.lang)
 		if err != nil {
 			return "", err
@@ -486,6 +497,11 @@ func (p *player) step(a []string) (string, error) {
 			p.hlX, _ = strconv.Atoi(m[1])
 			p.hlY, _ = strconv.Atoi(m[2])
 			p.hlSeen = true
+		}
+		if m := reSayAt.FindStringSubmatch(line); m != nil {
+			x, _ := strconv.Atoi(m[1])
+			y, _ := strconv.Atoi(m[2])
+			p.say = &image.Point{x, y}
 		}
 		if m := reBrackets.FindStringSubmatch(line); m != nil {
 			for i, at := range [][]string{m[2:4], m[5:7]} {

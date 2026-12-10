@@ -368,6 +368,9 @@ func (d *dev) hasControl(screen, id string) error {
 }
 
 func (d *dev) hasMenuControl(id string) error {
+	if id == "hl-say" { // by the word: its place from the reader's log (scenario.go, reSayAt)
+		return nil
+	}
 	for _, lang := range langs {
 		for _, kind := range []string{"new", "made"} {
 			if r, err := d.boxes("highlight-menu-" + kind + "-" + lang); err == nil {

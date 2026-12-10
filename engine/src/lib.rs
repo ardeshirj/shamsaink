@@ -745,6 +745,67 @@ impl Book {
         out
     }
 
+    /// What a tap on page n can do, in document order: each `<audio>` (its sound, its `src` or else its first
+    /// `<source>`'s) and each `<a href>` (its target and `epub:type`), one `Hit` a box on this page (a link over two
+    /// lines is two). An `<audio>` that shows its fallback content (a speaker picture, as Blitz draws no player) has
+    /// that content's box (2026-12-09, lesson 1: the speaker's 1.6em picture). URLs as the book has them, relative to
+    /// the page's document.
+    pub fn hits(&mut self, n: usize) -> Vec<Hit> {
+        let Some(&p) = self.pages.get(n) else { return vec![] };
+        self.layout(p.doc);
+        let m = self.margin();
+        let mut found: Vec<(HitKind, String, String, Vec<(f64, f64, f64, f64)>)> = vec![];
+        {
+            let Some(d) = self.docs[p.doc].as_mut() else { return vec![] };
+            let d = d.as_mut();
+            d.set_viewport_scroll(blitz_dom::Point { x: 0.0, y: 0.0 });
+            let d: &BaseDocument = d;
+            let mut stack = vec![d.root_node().id];
+            while let Some(id) = stack.pop() {
+                let Some(node) = d.get_node(id) else { continue };
+                stack.extend(node.children.iter().rev());
+                let Some(e) = node.element_data() else { continue };
+                let (kind, url, role) = match &*e.name.local {
+                    "audio" => {
+                        let src = e.attr(blitz_dom::LocalName::from("src")).map(str::to_string).or_else(|| {
+                            node.children.iter().filter_map(|&c| d.get_node(c)?.element_data()).find_map(|s| {
+                                (&*s.name.local == "source").then(|| s.attr(blitz_dom::LocalName::from("src")).map(str::to_string)).flatten()
+                            })
+                        });
+                        let Some(src) = src else { continue };
+                        (HitKind::Audio, src, String::new())
+                    }
+                    "a" => {
+                        let Some(href) = e.attr(blitz_dom::LocalName::from("href")) else { continue };
+                        // epub:type, however the parser kept its prefix
+                        let role = e
+                            .attrs()
+                            .iter()
+                            .find(|a| &*a.name.local == "epub:type" || (&*a.name.local == "type" && a.name.prefix.as_deref() == Some("epub")))
+                            .map(|a| a.value.to_string())
+                            .unwrap_or_default();
+                        (HitKind::Link, href.to_string(), role)
+                    }
+                    _ => continue,
+                };
+                let rects = d.node_client_rects(id).iter().map(|r| (r.x, r.y, r.width, r.height)).collect();
+                found.push((kind, url, role, rects));
+            }
+        }
+        let mut out = vec![];
+        for (kind, url, role, rects) in found {
+            for (x, ry, w, h) in rects {
+                if w <= 0.0 || h <= 0.0 || self.page_at(p.doc, ry + h / 2.0) != Some(n) {
+                    continue;
+                }
+                let y = ry - p.top + m;
+                let rect = self.place(p.doc, [x.floor() as i32, y.floor() as i32, (x + w).ceil() as i32, (y + h).ceil() as i32]);
+                out.push(Hit { kind, url: url.clone(), role: role.clone(), rect });
+            }
+        }
+        out
+    }
+
     /// The text of spine document `doc` from (block, byte) `from` to `to`, as `words` gives them (blocks joined by a
     /// line break).
     pub fn text(&mut self, doc: usize, from: (u32, u32), to: (u32, u32)) -> String {
@@ -928,6 +989,24 @@ pub struct Word {
     pub block: u32,
     pub start: u32,
     pub end: u32,
+    pub rect: [i32; 4],
+}
+
+/// What a tap on a page can do (`Book::hits`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HitKind {
+    /// an `<audio>`: `url` is its sound
+    Audio,
+    /// an `<a href>`: `url` is its target, `role` its `epub:type` (a note's link: "noteref")
+    Link,
+}
+
+/// One box of something a tap on a page can do (`Book::hits`): its URL as the book has it, its box on the page.
+#[derive(Clone, Debug)]
+pub struct Hit {
+    pub kind: HitKind,
+    pub url: String,
+    pub role: String,
     pub rect: [i32; 4],
 }
 
