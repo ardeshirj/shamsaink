@@ -15,52 +15,42 @@ ShamsaInk is an EPUB reader for e-ink devices, for right-to-left languages, Engl
 Arabic, Urdu and Hebrew set right to left properly, and narrated books read along word by word.
 
 ## 2. Where it stands
-- In beta since 11 November 2026 (`v0.3.6-beta` the latest): one command over USB installs, upgrades or removes it
-  ([the README](../README.md), [devices/install.md](devices/install.md)).
+- In beta since 11 November 2026 (the latest in [CHANGELOG.md](../CHANGELOG.md)): one command over USB installs,
+  upgrades or removes it ([the README](../README.md), [devices/install.md](devices/install.md)); since 0.4.0-beta it
+  updates itself over Wi-Fi.
 - Works on the **Kobo Libra Colour** (firmware 6.0; 5 or newer), the primary device, as its own reader that takes over
   the screen while a book is open, and on a jailbroken **Kindle Paperwhite** (11th generation, firmware 5.19.2) the same
   way, started from the Kindle's own library.
 - Opens an EPUB as it is, with real CSS, right-to-left text and Farsi shaping, at the speed of KOReader's engine, as a
-  single static binary. Experiments 01–15 showed how (`experiments/README.md`).
-- A library of books, page turns by touch or by the Kobo's page buttons, contents, highlights, text size, the light
-  and its warmth, a dark mode, sleep and wake, sleep screens, and an interface in English or in Farsi.
+  single static binary. Experiments 01–22 showed how (`experiments/README.md`).
+- A library of covers, catalogues over Wi-Fi (FarsiEPUB's built in), right-to-left books in any language, fixed-layout
+  and colour pages, highlights, a word's meaning, footnotes where you are, the dock in the book's language, the light,
+  dark mode and sleep screens.
 - Reads aloud over Bluetooth headphones on the Kobo, marking each word of a narrated book as it is spoken
   (experimental).
 
 ## 3. Now
 **Decided 2026-11-19 (the maintainer): the reader over Wi-Fi, updates first**, so the beta testers get every later
-feature and fix without a computer. In this order:
-1. Wi-Fi on demand on the Kobo, the crash on opening after a long sleep (stage 5) fixed first: done 2026-11-20
-   (`DESIGN.md`, "Wi-Fi on demand"; the crash was a double tap, `devices/kobo/README.md`)
-2. Updates installed over Wi-Fi: done 2026-11-20 (`DESIGN.md`, "Updates over Wi-Fi"): v0.4.0-beta, the first signed
-   release, installed itself on the Kobo and the Kindle from farsiepub.org's `latest.json`
-3. OPDS (stage 7): done, first in 0.6.0-beta (2026-11-22; `DESIGN.md`, "Books from catalogues"): FarsiEPUB's catalogue
-   built in, other catalogues by a file, Browse and Filter; narrated copies (0.12.0) and covers (0.15.0) since
-4. The keyboard designed once, its digit layout built first for Get a book (stage 7)
-5. Its English and Farsi layouts (stage 7)
-6. The Kindle's Wi-Fi: done 2026-11-20, early, with step 2 (through Amazon's `lipc`, simpler than the Kobo's;
-   `DESIGN.md`, "Wi-Fi on demand"; `devices/kindle/README.md`)
+feature and fix without a computer. Done: Wi-Fi on demand on both devices, updates over Wi-Fi, OPDS (`DESIGN.md`,
+"Wi-Fi on demand", "Updates over Wi-Fi", "Books from catalogues"). Left, in order, not started:
+1. The keyboard designed once, its digit layout built first for Get a book (stage 7)
+2. Its English and Farsi layouts (stage 7)
 
-Steps 1, 2 and 6 are in "Over Wi-Fi" below, step 3 in stage 7 ("Books over the air"); the keyboard (steps 4 and 5)
-has not started. **Daily use on the Kobo** (stage 5) carries on alongside, done when
-ShamsaInk is the reader picked for Farsi books. Then stage 6, the rest of 7, 8, and the Kindle's (9).
+**Daily use on the Kobo** (stage 5) carries on alongside, done when ShamsaInk is the reader picked for Farsi books.
+Then stage 6, the rest of 7, 8, and the Kindle's (9).
 
 ### Why this order
-Daily use decides what the reader needs before more is designed, so what blocks a week of reading comes first. With
-the betas out (2026-11-19), updates over Wi-Fi come before the rest: every later feature and fix then reaches the
-testers without a computer. Wi-Fi on demand is the least they need; OPDS and the keyboard follow on the same Wi-Fi, the
-keyboard designed once so Get a book's digits are not thrown away. The layout comes before the rest of the library
+Daily use decides what the reader needs before more is designed, so what blocks a week of reading comes first. The
+keyboard is designed once so Get a book's digits are not thrown away. The layout comes before the rest of the library
 because every new screen is built from its layers and components. Read-along waits for steady daily reading, its
-sound running through the same session. The Kindle joined the beta (2026-11-07) once its launcher made it the same
-reader as the Kobo's; read-along on it waits for its own player.
+sound running through the same session; on the Kindle it waits for its own player.
 
 ## 4. Next
 ### The stages
 Stages 0–4 are done (the proof of concept, experiments 01–09; refresh, 10; a minimal reader inside KOReader, 11–12; the
-Kobo's own host, 13; the reader's code). From stage 5 on, in order of priority, "Over Wi-Fi" and stage 7's OPDS and
-keyboard first ("Now").
+Kobo's own host, 13; the reader's code). From stage 5 on, in order of priority, the keyboard first ("Now").
 
-**5. Daily use on the Kobo** (alongside "Over Wi-Fi")
+**5. Daily use on the Kobo** (alongside "Now")
 - A night asleep on battery
 - The Kobo's second core on while the reader is used (built 2026-11-22, `reader/device/cores.go`; to try on the
   Kindle, where it does nothing): off while we run, since Kobo's interface manages it and we stop that interface; now
@@ -77,75 +67,45 @@ keyboard first ("Now").
   pause removed. Later: a hold to quit, a Power panel (Back to Kobo, Restart, Power off)
 - A failsafe: a crash or hang gets the device back to its own interface on its own, checked by killing it in every
   state (a book open, asleep, narrating); the watchdog covers the hang
-- Words chosen by accident (2026-11-07: three of four holds in a day on the left edge, while going back): the holds
-  and long taps logged since (`touch: hold|long tap at X,Y, N ms down`, `held at X,Y: word ..., N px from it`) read
-  2026-12-03: of about 800 page turns on the Kobo (Nov 17 to Dec 4), 9 taps lasted 500–999 ms (5 of them 800–999), and
-  as many on the Kindle, so a hold under 1 s would choose words by accident about once in 160 turns. Decided then: a
-  press at 0.6 s on the page starts choosing words (a drag may start), lifted still before 1 s it was a tap after all (since 2026-12-07 its word chosen: the underline shown, the page turning surprised)
-  (`device.QuickHold`; `holdTime` stays 1000 ms). Left: holds selecting only on the text, not in the margins, or not
+- Words chosen by accident: built (since 0.11.0-beta; a finger held still 0.6 s starts choosing words, lifted before
+  1 s it was a tap after all; `device.QuickHold`), from the logs read 2026-12-03 (a hold under 1 s would have chosen
+  words by accident about once in 160 page turns). Left: holds selecting only on the text, not in the margins
 
-**Over Wi-Fi** (2026-11-19, the maintainer: steps 1, 2 and 6 of "Now"; stage 7 has 3 to 5)
-- The launcher's row from the reader's folder (the first self-updating release, 0.4.0-beta, went without it; an
-  update still replaces the launcher's library when it differs, loaded when Nickel next starts): (a) the launcher (`reader/kobo/launcher/plugin.cpp`) reads its row's mark (a small
+**Over Wi-Fi, what is left**
+- The launcher's row from the reader's folder (an update still replaces the launcher's library when it differs,
+  loaded when Nickel next starts): (a) the launcher (`reader/kobo/launcher/plugin.cpp`) reads its row's mark (a small
   PNG) and name from `.adds/shamsaink/`, its built-in ones as fallback, so brand changes ride with the reader; after
   that the launcher changes only when Kobo's firmware forces it, and then the reader places `Kobo.tgz` and says it
   takes effect after the Kobo restarts; (b) tried: whether a Kobo firmware update removes the launcher from
   `/usr/local/Kobo/imageformats/`
-- An upgrade keeps the user's data: effectively done (`devices/install.md`: a package never holds settings, places,
-  highlights, the cache or books; the first update over Wi-Fi, 2026-11-20, moved only the package's 25 files). Left:
-  the cache format versioned, an old one dropped cleanly
+- The cache's format versioned, an old one dropped cleanly (an upgrade already keeps the user's data:
+  `devices/install.md`)
 
 **6. The layout** (`design/system.html`)
 - Layers: the page buffers hold the engine's pixels only, the clock and highlights over them
-- **The interface's languages** (built 2026-12-06, in place of Follow book language): the library, the catalogues and
-  the bar in English, a book's dock (its tabs in one order, and what they open) in the book's language; Settings'
-  Language was built and dropped the same day, its hidden `language` key on 2026-12-07. Planned: the book's
-  title in the middle of the bar, the time at the start (topbar's centred renders). Left: tried on the Kobo; the walks'
-  and scenarios' references kept anew on the devices (`walk-fa`, its library now in English; the dock's tabs changed
-  every dock snapshot)
-- **The book's bars** (decided 2026-12-06, planned renders): no headphones in the bar; no menu in a book: Close (×)
-  in its place, back to the library, in place of the back arrow, so the bar's end is the same on both; the dock's tools
-  named under their icons, Listen showing headphones connected and opening Connect when none are (the Sound panel's
-  place); Reading settings' cleaning moved to the Light panel under Clean screen; later a Font tab in Text, with More
-  fonts
-- The interface in the other right-to-left languages (Arabic, Hebrew and more; today English laid out right to
-  left): promised as "planned" on FarsiEPUB's ShamsaInk page (2026-11-12)
+- The interface's languages (since 0.13.0-beta): `walk-fa` run on the Kobo and the Kindle since (it passes on CI's
+  simulator; the devices' last recorded runs, 2026-12-09, were `basics`, `walk-en`, `rtl-fa` and `fixed-layout`)
+- A book's dock and panels in Arabic, Hebrew and Urdu words (today in English, laid out right to left): promised as
+  "planned" on FarsiEPUB's ShamsaInk page (2026-11-12)
 - A book with no stated direction, read right to left (`ur-basics`, 2026-11-13: its pages turn right to left but its
   paragraphs are laid out left to right; `LANGUAGES.md`, "Known gaps"): the reader giving the engine `direction: rtl`
 - A highlight across a change of direction (`mixed`, chapter 1, 2026-11-13): its band also shades part of "Prince"
   in the English title next to it; cosmetic, left for later
-- Components: icon button, slider, tabs, list, battery
-- The dock (status and battery, place, Close, Contents, Mark, Light, Text, Listen), in place of today's menu
+- Components: the battery as one of its own (drawn by the bar's template today; icon button, slider, tabs and list
+  rows are built, `reader/design/spec/components/`)
 - The screens not built, each specified when built: the glance (a held margin), the word panel (a held word:
-  meaning, four colours, a note, Listen from here; replaces the highlight's menu), footnotes in place, listening and
-  its paused player, Sound (the headphones), landscape (two pages), the keyboard
+  meaning, four colours, a note, Listen from here; replaces the highlight's menu), listening and its paused player,
+  Sound (the headphones), landscape (two pages), the keyboard
 - Settings on a page of their own, in sections, if the panels outgrow a panel (2026-11-22, the maintainer: each
   setting now has a grey line saying what it does, so Settings is about 570 px tall on the Kobo; to look at again as
   settings are added)
 
 **7. A library** (its text rows are in the betas)
-- Books over the air, **OPDS** (2026-11-02; step 3 of "Now" since 2026-11-19, after updates; **shipped**, first in
-  0.6.0-beta, 2026-11-22): the aim is one tap
-  from a list of books to a book ready to read, no computer or cable. **FarsiEPUB's library built in** (its feed's
-  address ships with the reader, nothing to type), and **other catalogues allowed** (Standard Ebooks, Gutenberg, any
-  OPDS feed): added by a small file in `shamsaink/` copied over USB until there is a keyboard. In the library's header,
-  a two-part choice (Library | Catalogues, 2026-11-20; On this Kobo | FarsiEPUB before), not a setting; the list, and
-  downloads into the library. **Built 2026-11-22: reading catalogues and downloading into the library** (`DESIGN.md`,
-  "Books from catalogues"; tried on both devices). **The screens built and wired 2026-11-22** (sections, two
-  dropdowns, downloads and Read; tried on both devices, a scenario in CI). **Browse, Filter and books first built 2026-11-23**
-  (in place of the second dropdown; "Only what the catalogue can answer", "A place is a row, a filter a chip", "Books on
-  the catalogue's screen": the list icon opens Browse, the sections as ticked rows; the funnel opens Filter, the OPDS
-  facets as chips, what is in force under the title, removable; the main screen books alone, a first page of sections
-  only landing on a section's books; tried on the Kobo by hand, the scenario rewritten and not yet run; the Kindle not
-  yet). Next: OPDS groups, search and logins (with the keyboard), our own filters for a catalogue whole
-  on one page (Wikisource's) if wanted, OPDS 2 after Readium's rework.
-  FarsiEPUB's feed is live (OPDS 1.2, since 2026-11-20); go-toolkit only recognises OPDS (experiment 18), so the
-  parser is ours. Narrated books, large and hard to copy by hand, gain the most. **New editions, settled 2026-11-22:**
-  (1) the catalogue's address and the entry's Atom `<id>` recorded at download and (2) the entry's file gone over by a
-  later download, so the library's new-edition rule applies as it is (`DESIGN.md`, "Books from catalogues"). Not used:
-  a book's own `dc:identifier` (FarsiEPUB's entries' ids are not their EPUBs'). Still to check against Gutenberg's and
-  Standard Ebooks' real feeds: one entry with several EPUBs (one kept per device)
-- **The keyboard, designed once as one component** (step 4, 2026-11-19): its layouts, how taps reach it (Blitz's
+- **OPDS, what is left** (shipped since 0.6.0-beta; `DESIGN.md`, "Books from catalogues"): groups, search and logins
+  (with the keyboard); our own filters for a catalogue whole on one page (Wikisource's) if wanted; OPDS 2 after
+  Readium's rework; one entry with several EPUBs (one kept per device) checked against Gutenberg's and Standard Ebooks'
+  real feeds
+- **The keyboard, designed once as one component** (step 1 of "Now"): its layouts, how taps reach it (Blitz's
   events, or `Panel.At` with big keys and the field drawn again from Go at each key), the keys' sizes
   (`docs/design/TODO.md`, "The keyboard"); then **its digit layout built first**, for Get a book (not a separate keypad
   to throw away). Kobo's own keyboard can't be used: it is part of Nickel, which is stopped while we run (only our
@@ -157,9 +117,8 @@ keyboard first ("Now").
   request (`GET /api/v1/codes/{code}/book`): the EPUB saved into the library and opened. Refusals in plain words:
   expired (press the button again), too many tries (wait an hour), shared too widely. Wi-Fi is "Over Wi-Fi"'s, the
   download into the library the OPDS work's
-- The keyboard's **English and Farsi layouts** (step 5): the library's search, catalogues added on the device,
+- The keyboard's **English and Farsi layouts** (step 2 of "Now"): the library's search, catalogues added on the device,
   maybe joining a Wi-Fi network without the device's settings
-- Covers in the list, with a cache of them
 
 **8. Read-along on the Kobo** (experimental in the betas; how it plays: `DESIGN.md`, section 4, sound)
 - The hour: no drop-outs or drift over an hour, Nickel stopped
@@ -210,6 +169,21 @@ keyboard first ("Now").
     library for classic Bluetooth audio known). Licences to the packages' third-party list (`reader/scripts/licenses.sh`) when shipped: Bumble
     Apache-2.0, Python PSF, `libsbc` LGPL-2.1 as a separate library
 - `install.ps1` for Windows, once it can be tried there
+
+**Learn to read Farsi** (decided 2026-12-10, the maintainer): a graded series of plain EPUB 3 books for people who know
+no Farsi, made in FarsiEPUB (its `learn/`; its roadmap holds the series' plan: levels, the books' two templates, the
+word list, narration). ShamsaInk's part:
+- First, measured on the Kobo (FarsiEPUB's first book waits on it): Blitz drawing `<ruby>` and the vowel marks
+  cleanly; a single letter tapped reliably; the narration's word timings exact enough for one word underlined at a time
+- One tiny lesson of our own text in `e2e/books/` for the tests, as `fa-basics`
+- The reader's side, built from what a book holds (no scripts in the book; Blitz has no JavaScript engine): a tapped
+  word's sound in Latin letters and its meaning (the book's glossary or SoheilDict), kept for review; "tap the letter
+  you hear" after a lesson (a sound, four letters, no timer, one refresh a tap); review on later days, each word a gap
+  in its own sentence, spaced out, so every narrated book gains it
+- Progress kept by the reader, not in the book (a changed EPUB would be a new edition by its hash, and a copy given
+  away would carry it): by the book's ID, as `places/` and `highlights/`, the lessons finished and the games' answers;
+  one review list across all books; the levels finished, from those and the series (`belongs-to-collection`,
+  `group-position`); carried to another device by copying the folder over USB
 
 **Alongside**
 - End-to-end tests (`TESTING.md`, `e2e/README.md`; on CI):
@@ -296,43 +270,6 @@ keyboard first ("Now").
   reader of our own or gopher-lua (existing tools first). To measure first: on a library read in KOReader on the Kobo,
   how many places and highlights land on the same words. The same for Kobo's reader (`KoboReader.sqlite`, its
   `Bookmark` rows) after, if readers ask.
-- **Learn to read Persian** (2026-12-09, the maintainer), for people who know no Persian: reading taught on e-ink
-  with real narration, where phone apps already drill vocabulary. Four pieces, from a mockup of four screens:
-  - **Letter lessons:** a small book per few letters, each letter in its four joined forms (alone, start, middle, end),
-    its sound and example words, each narrated.
-  - **Graded mini-books:** short stories of our own text using only the letters and words taught so far, read along
-    word by word; a tapped word shows its sound in Latin letters and its meaning and is kept for review.
-  - **Tap the letter you hear:** after a lesson, a sound played and four letters to tap; no timer, one refresh a tap.
-  - **Review:** the words tapped in any narrated book come back on later days as a gap in their own sentence, spaced
-    out (fewer when known), so every narrated book gains it, not only the lessons.
-
-  **Levels**, a series of books per level, the reading aids dropped one at a time:
-  - **0, the letters:** the letter lessons, with a mini-book after every few.
-  - **1, first words** (about 300): sounds over every word, every vowel mark written.
-  - **2** (about 800): sounds only over a word's first use, vowel marks only where a word could be misread.
-  - **3** (about 1,500): no aids; a tapped word still shows its sound and meaning.
-  - **Then real books:** easy books from FarsiEPUB's library, children's books first.
-
-  A book's level, and for level 0 the letters it covers, is in its metadata. Then a catalogue can offer the next book
-  (an OPDS facet, "Level"). Each level's word list is the one the next level's stories assume.
-
-  **Progress kept by the reader, not in the book:** the EPUB stays as it came (a change would make it a new edition
-  by its hash, a catalogue's new edition would wipe it, a copy given away would carry it, and a zip rewritten on the
-  device risks the book). The book holds what never changes: its level, a lesson's letters, its glossary, its place
-  in the series (`belongs-to-collection`, `group-position`). The reader holds what the reader does, by the book's ID
-  as `places/` and `highlights/`: per book, the lessons finished and the games' answers (kept across a new edition);
-  one review list across all books, each word with where it was met and when it comes back; the levels finished,
-  from those and the series. Carried to another device later, by copying the folder over USB.
-
-  Over EPUB: the lessons and mini-books are plain EPUB 3 (media overlays for the narration, `<ruby>` for the sounds,
-  the book's own glossary or SoheilDict for meanings), readable in other EPUB 3 readers without the games. The games
-  are the reader's, built from what a book holds: no scripts in the book (Blitz has no JavaScript engine). To measure
-  first, on the Kobo: Blitz drawing `<ruby>` and the vowel marks cleanly; a single letter tapped reliably; the
-  narration's word timings exact enough for one word underlined at a time. Most of the work is the books themselves
-  (the order, the word lists, sounds and meanings) and their narration: who writes and records them is FarsiEPUB's to
-  decide, or open beginner material found first. A first lesson and mini-book made by hand and tried on the Kobo
-  before any game.
-
 - Manga and comics, after fixed-layout books (2026-12-08, experiment 22; `DESIGN.md`, "Fixed-layout books"):
   - **Faster pictures:** a page is ready in ~0.85 s on the Kobo, nearly all of it the JPEG's decoding (jpeg-decoder,
     no SIMD on ARM): zune-jpeg, already a dependency, to measure; and PNG pages (1–1.4 s, our `fixed-basics`).
