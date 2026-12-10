@@ -43,8 +43,14 @@ const ROOT: &str = "file:///book/";
 /// Our browser defaults after Blitz's own: `dir="auto"` takes its direction from the text, as in a browser (HTML's
 /// "auto" directionality: the first strong letter). Blitz's defaults keep only its isolation, so such a paragraph
 /// was laid out in the book's direction; `unicode-bidi: plaintext` has Parley find each paragraph's direction from
-/// its first strong letter instead. Parsed once, so every chapter shares Stylo's cascade data for them.
-const OUR_UA_CSS: &str = r#"[dir="auto" i] { unicode-bidi: plaintext; }"#;
+/// its first strong letter instead. A footnote (`<aside epub:type="footnote">`, a book's note or lesson 1's answers) is
+/// not drawn in the text: its link shows it in place, as Kobo's reader, Apple Books and KOReader do (EPUB 3's
+/// Structural Semantics; the attribute matched both in its namespace and by the name `epub:type`, as an HTML parser
+/// leaves it). Parsed once, so every
+/// chapter shares Stylo's cascade data for them.
+const OUR_UA_CSS: &str = r#"@namespace epub "http://www.idpf.org/2007/ops";
+[dir="auto" i] { unicode-bidi: plaintext; }
+aside[epub|type~="footnote" i], aside[epub\:type~="footnote" i] { display: none; }"#;
 
 fn ua_stylesheets() -> Vec<UserAgentStylesheet> {
     static OURS: std::sync::LazyLock<UserAgentStylesheet> =
@@ -1112,6 +1118,17 @@ fn collect(doc: &BaseDocument, id: blitz_dom::NodeId, out: &mut Vec<Block>) {
                     LineBox { top: top + m.block_min_coord as f64, bottom: top + m.block_max_coord as f64, text }
                 })
                 .collect::<Vec<_>>();
+            // a border drawn around its lines (lesson 1's answer choices), its padding inside it, goes with its first and
+            // last line, so a page that starts or ends there shows it whole (2026-12-09: a choice's border was cut off at
+            // a page's top or bottom); a box with no border (a paragraph; the html element, whose padding is the page's
+            // margins) is as it was, its pages unchanged
+            let mut lines = lines;
+            if let (Some(first), true) = (lines.first_mut(), l.border.top > 0.0) {
+                first.top = first.top.min(pos.y as f64);
+            }
+            if let (Some(last), true) = (lines.last_mut(), l.border.bottom > 0.0) {
+                last.bottom = last.bottom.max((pos.y + l.size.height) as f64);
+            }
             let heading = node
                 .element_data()
                 .map(|e| matches!(e.name.local.as_ref(), "h1" | "h2" | "h3" | "h4" | "h5" | "h6"))
@@ -1126,8 +1143,22 @@ fn collect(doc: &BaseDocument, id: blitz_dom::NodeId, out: &mut Vec<Block>) {
             return; // its inline content is in these lines
         }
     }
+    // a border around blocks (lesson 1's "Try it", its rule above its paragraphs) goes with its first and last line, as
+    // an inline root's below
+    let start = out.len();
     for c in boxes(node) {
         collect(doc, c, out);
+    }
+    if out.len() > start && node.element_data().is_some() {
+        let (pos, l) = (node.absolute_position(0.0, 0.0), node.final_layout());
+        if l.border.top > 0.0 {
+            let first = &mut out[start].lines[0];
+            first.top = first.top.min(pos.y as f64);
+        }
+        if l.border.bottom > 0.0 {
+            let last = out.last_mut().and_then(|b| b.lines.last_mut()).unwrap();
+            last.bottom = last.bottom.max((pos.y + l.size.height) as f64);
+        }
     }
 }
 

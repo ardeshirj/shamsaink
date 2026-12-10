@@ -9,7 +9,8 @@ import (
 )
 
 // A page's speakers and links (Book.Hits): an <audio> drawn by its fallback icon has the icon's box, its sound its src or
-// else its first <source>'s; a note's link has its target and epub:type; the order is the document's.
+// else its first <source>'s; a note's link has its target and epub:type, its footnote is not drawn; the order is the
+// document's.
 func TestHits(t *testing.T) {
 	dir := os.Getenv("FONTS")
 	if dir == "" {
@@ -45,6 +46,9 @@ func TestHits(t *testing.T) {
 	if hs[2].Box.Empty() {
 		t.Error("the note's link has no box")
 	}
+	if _, note := b.Find(0, "n1"); len(note) != 0 { // a footnote is shown by its link, not in the text
+		t.Errorf("the footnote drawn in the text: %v", note)
+	}
 }
 
 // A speaker's sound as a path in the book: against its document's path, fragment and query dropped; none outside it.
@@ -70,5 +74,17 @@ func TestReach(t *testing.T) {
 	big := image.Rect(0, 0, 300, 300)
 	if reach(big) != big {
 		t.Errorf("a box larger than the reach grown: %v", reach(big))
+	}
+}
+
+// TestAway: a tap at the end of a long link, by a short one, is the long one's (by their middles it was the short's).
+func TestAway(t *testing.T) {
+	long, short := image.Rect(0, 100, 400, 140), image.Rect(410, 100, 440, 140)
+	p := image.Pt(395, 120)
+	if away(p, long) != 0 || away(p, short) <= away(p, long) {
+		t.Errorf("a tap inside the long link: %d from it, %d from the short one", away(p, long), away(p, short))
+	}
+	if d := away(image.Pt(405, 150), long); d != 6*6+11*11 {
+		t.Errorf("off a corner: %d", d)
 	}
 }

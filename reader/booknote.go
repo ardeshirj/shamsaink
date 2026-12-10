@@ -32,8 +32,7 @@ func (s *session) noted(g device.Gesture) bool {
 		if h.Kind != "link" || !slices.Contains(strings.Fields(h.Role), "noteref") || !p.In(reach(h.Box)) {
 			continue
 		}
-		c := h.Box.Min.Add(h.Box.Max).Div(2)
-		if d := (p.X-c.X)*(p.X-c.X) + (p.Y-c.Y)*(p.Y-c.Y); dist < 0 || d < dist {
+		if d := away(p, h.Box); dist < 0 || d < dist {
 			b := h.Box
 			link, target, dist = &b, h.URL, d
 		}

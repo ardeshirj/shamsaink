@@ -45,8 +45,7 @@ func (s *session) speakerAt(g device.Gesture) (string, image.Rectangle) {
 		if !p.In(reach(h.Box)) {
 			continue
 		}
-		c := h.Box.Min.Add(h.Box.Max).Div(2)
-		if d := (p.X-c.X)*(p.X-c.X) + (p.Y-c.Y)*(p.Y-c.Y); dist < 0 || d < dist {
+		if d := away(p, h.Box); dist < 0 || d < dist {
 			best, box, dist = resolve(r.spine[r.doc], h.URL), h.Box, d
 		}
 	}
@@ -57,6 +56,14 @@ func (s *session) speakerAt(g device.Gesture) (string, image.Rectangle) {
 func reach(b image.Rectangle) image.Rectangle {
 	c := b.Min.Add(b.Max).Div(2)
 	return b.Union(image.Rect(c.X-sayReach, c.Y-sayReach, c.X+sayReach, c.Y+sayReach))
+}
+
+// away is how far p is from box b, squared: 0 inside it, else to its nearest edge, so a tap inside one link of a line of
+// them (lesson 1's answer choices, short and long side by side) takes that link, never a nearer neighbour's middle.
+func away(p image.Point, b image.Rectangle) int {
+	dx := max(b.Min.X-p.X, 0, p.X-(b.Max.X-1))
+	dy := max(b.Min.Y-p.Y, 0, p.Y-(b.Max.Y-1))
+	return dx*dx + dy*dy
 }
 
 // resolve is ref, as a page's document has it, as a path in the book: against the document's own path, without a
