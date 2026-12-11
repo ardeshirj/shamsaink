@@ -173,8 +173,9 @@ Kobo's own host, 13; the reader's code). From stage 5 on, in order of priority, 
 **Learn to read Farsi** (decided 2026-12-10, the maintainer): a graded series of plain EPUB 3 books for people who know
 no Farsi, made in FarsiEPUB (its `learn/`; its roadmap holds the series' plan: levels, the books' two templates, the
 word list, narration). ShamsaInk's part:
-- First, measured on the Kobo (FarsiEPUB's first book waits on it): Blitz drawing `<ruby>` and the vowel marks
-  cleanly; a single letter tapped reliably; the narration's word timings exact enough for one word underlined at a time
+- Measured 2026-12-10 (experiment 25): the vowel marks and a letter's four forms draw right; **`<ruby>` is not laid
+  out** (the reading drawn inline after its word): a ruby patch for Blitz to size first (FarsiEPUB told). Left, on the
+  Kobo: a single letter tapped reliably; the word timings exact enough for one word underlined at a time
 - One tiny lesson of our own text in `e2e/books/` for the tests, as `fa-basics`
 - The reader's side, built from what a book holds (no scripts in the book; Blitz has no JavaScript engine): a tapped
   word's sound in Latin letters and its meaning (the book's glossary or SoheilDict), kept for review; "tap the letter
@@ -251,15 +252,18 @@ word list, narration). ShamsaInk's part:
   `fallback_fonts`), only the chosen family loaded (memory), the book's body given it, pages and the cache per font.
   Which device fonts draw Farsi right (joining, Persian digits and letters such as پ چ ژ گ) to check, and whether
   their licences allow use in place.
-- Other scripts (2026-12-10, the maintainer asked): where each stands, not measured yet. **Vietnamese**: Latin with
-  stacked marks, DejaVu covers it, likely fine. **Japanese, Chinese, Korean**: no font of ours (Noto Sans CJK is
-  16–20 MB, more than a package), furigana as `<ruby>` (the same measurement as Learn to read Farsi's), and vertical
-  text (`writing-mode: vertical-rl`, most Japanese novels), which Blitz doesn't lay out: an issue on Blitz first, ours
-  only if readers ask. **Thai, Lao, Khmer, Burmese**: a font, and lines broken by a dictionary (no spaces between
-  words; whether Parley carries the data, to check). **Indian scripts**: fonts, the shaping as Farsi's. In order: (a)
-  `vi-basics` and a horizontal `ja-basics`, our own text, to measure where we stand; (b) fonts from the device's own
-  folder ("More fonts", (c)), so a reader adds a script without a bigger package; (c) vertical text only on demand.
-  Not first: the devices' own readers already do Japanese well; ShamsaInk's place is right to left
+- Other scripts (measured 2026-12-10, experiment 25). Drawn right today: Latin (Vietnamese included), Greek,
+  Cyrillic, Armenian, Georgian, Hebrew, the Arabic script. Not supported, and what each lacks:
+  - **Indian scripts, Ethiopic, Chinese, Korean:** a font, and a small change of ours: a script's font registered in
+    every generic family (`fallback_fonts`, as Hebrew's and Arabic's are). Tried with Noto: Hindi and Japanese right.
+  - **Japanese:** the same; `<ruby>` (below); vertical text (`writing-mode: vertical-rl`), which Blitz doesn't lay
+    out: an issue on Blitz, ours only if readers ask.
+  - **Thai, Lao, Khmer, Burmese:** a font, and engine work for their line breaks (a dictionary; Thai runs off the
+    page today, a font or not).
+
+  Fonts without a bigger package: the device's own folder ("More fonts", (b)); the Kindle's already has Noto for
+  Devanagari, Bengali, Tamil, Telugu, Gujarati, Kannada, Malayalam, and Korean, Chinese and Japanese fonts (no Thai,
+  Khmer or Burmese); the Kobo's to list.
 - An interface adapting to the screen's size (2026-11-23, the maintainer): today every screen is laid out in pixels
   for the two devices we support (both 300 ppi, within 2% of each other in size): the library 3 tiles by 2 whatever
   the screen, margins, gaps and text fixed in px. On a smaller screen (a Kobo Clara, 1072×1448: covers ~25 mm wide)
