@@ -251,6 +251,15 @@ word list, narration). ShamsaInk's part:
   `fallback_fonts`), only the chosen family loaded (memory), the book's body given it, pages and the cache per font.
   Which device fonts draw Farsi right (joining, Persian digits and letters such as پ چ ژ گ) to check, and whether
   their licences allow use in place.
+- Other scripts (2026-12-10, the maintainer asked): where each stands, not measured yet. **Vietnamese**: Latin with
+  stacked marks, DejaVu covers it, likely fine. **Japanese, Chinese, Korean**: no font of ours (Noto Sans CJK is
+  16–20 MB, more than a package), furigana as `<ruby>` (the same measurement as Learn to read Farsi's), and vertical
+  text (`writing-mode: vertical-rl`, most Japanese novels), which Blitz doesn't lay out: an issue on Blitz first, ours
+  only if readers ask. **Thai, Lao, Khmer, Burmese**: a font, and lines broken by a dictionary (no spaces between
+  words; whether Parley carries the data, to check). **Indian scripts**: fonts, the shaping as Farsi's. In order: (a)
+  `vi-basics` and a horizontal `ja-basics`, our own text, to measure where we stand; (b) fonts from the device's own
+  folder ("More fonts", (c)), so a reader adds a script without a bigger package; (c) vertical text only on demand.
+  Not first: the devices' own readers already do Japanese well; ShamsaInk's place is right to left
 - An interface adapting to the screen's size (2026-11-23, the maintainer): today every screen is laid out in pixels
   for the two devices we support (both 300 ppi, within 2% of each other in size): the library 3 tiles by 2 whatever
   the screen, margins, gaps and text fixed in px. On a smaller screen (a Kobo Clara, 1072×1448: covers ~25 mm wide)
