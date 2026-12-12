@@ -52,10 +52,20 @@ const OUR_UA_CSS: &str = r#"@namespace epub "http://www.idpf.org/2007/ops";
 [dir="auto" i] { unicode-bidi: plaintext; }
 aside[epub|type~="footnote" i], aside[epub\:type~="footnote" i] { display: none; }"#;
 
-fn ua_stylesheets() -> Vec<UserAgentStylesheet> {
+/// A book written right to left that states no direction on a document's root (`Options::rtl`): the root right to left,
+/// as Readium sets `dir="rtl"` on such a book's `<html>`. A browser default, so the book's own `dir` and CSS win.
+const RTL_UA_CSS: &str = "html:not([dir]) { direction: rtl; }";
+
+fn ua_stylesheets(rtl: bool) -> Vec<UserAgentStylesheet> {
     static OURS: std::sync::LazyLock<UserAgentStylesheet> =
         std::sync::LazyLock::new(|| UserAgentStylesheet::parse(OUR_UA_CSS));
-    vec![UserAgentStylesheet::default_sheet(), OURS.clone()]
+    static RTL: std::sync::LazyLock<UserAgentStylesheet> =
+        std::sync::LazyLock::new(|| UserAgentStylesheet::parse(RTL_UA_CSS));
+    let mut v = vec![UserAgentStylesheet::default_sheet(), OURS.clone()];
+    if rtl {
+        v.push(RTL.clone());
+    }
+    v
 }
 
 /// Gives Blitz the book's files (stylesheets, fonts, images) from the Source, at once; adds the time spent, Blitz's
@@ -126,6 +136,9 @@ pub struct Options {
     /// pictures blurred after they are scaled, by this Gaussian's sigma in screen pixels (0: not): a colour screen's
     /// filter shows grey screentone as a rainbow (experiment 22: 0.8 px all but takes it away on the Kobo Libra Colour)
     pub soften: f32,
+    /// the book written right to left (its language; not its page order, which an English manga reverses): a
+    /// document's root with no `dir` of its own set right to left (`RTL_UA_CSS`)
+    pub rtl: bool,
 }
 
 /// What a book's language says about its fonts: Hebrew and the languages written in the Arabic script other than Farsi
@@ -151,7 +164,7 @@ impl BookScript {
 
 impl Default for Options {
     fn default() -> Self {
-        Options { width: 1072, height: 1448, margin: 60, font_size: 34.0, line_height: 0.0, orphans: 2, widows: 2, keep: 2, script: BookScript::Other, fixed: false, soften: 0.0 }
+        Options { width: 1072, height: 1448, margin: 60, font_size: 34.0, line_height: 0.0, orphans: 2, widows: 2, keep: 2, script: BookScript::Other, fixed: false, soften: 0.0, rtl: false }
     }
 }
 
@@ -263,6 +276,12 @@ impl Book {
         }
     }
 
+    /// Makes a book just made read right to left where a document states no direction (`Options::rtl`). Before
+    /// layout and restore.
+    pub fn set_rtl(&mut self) {
+        self.opts.rtl = true;
+    }
+
     /// Makes a book just made (`new`, nothing laid out or restored) a fixed-layout one, its pictures softened by
     /// `soften` (`Options::fixed`, `Options::soften`).
     pub fn set_fixed(&mut self, soften: f32) {
@@ -295,7 +314,7 @@ impl Book {
         let mut w = saved::W(saved::MAGIC.to_vec());
         w.u32(saved::VERSION);
         let o = self.opts;
-        for v in [o.width, o.height, o.margin, o.font_size.to_bits(), o.line_height.to_bits(), o.orphans as u32, o.widows as u32, o.script as u32, o.fixed as u32, o.soften.to_bits()] {
+        for v in [o.width, o.height, o.margin, o.font_size.to_bits(), o.line_height.to_bits(), o.orphans as u32, o.widows as u32, o.script as u32, o.fixed as u32, o.soften.to_bits(), o.rtl as u32] {
             w.u32(v);
         }
         w.u32(self.spine.len() as u32);
@@ -324,7 +343,7 @@ impl Book {
                 return None;
             }
             let o = self.opts;
-            for v in [o.width, o.height, o.margin, o.font_size.to_bits(), o.line_height.to_bits(), o.orphans as u32, o.widows as u32, o.script as u32, o.fixed as u32, o.soften.to_bits()] {
+            for v in [o.width, o.height, o.margin, o.font_size.to_bits(), o.line_height.to_bits(), o.orphans as u32, o.widows as u32, o.script as u32, o.fixed as u32, o.soften.to_bits(), o.rtl as u32] {
                 if r.u32()? != v {
                     return None;
                 }
@@ -402,7 +421,7 @@ impl Book {
                 net_provider: Some(Arc::new(Files(Arc::clone(&self.src), Arc::clone(&self.fetched))) as _),
                 viewport: Some(Viewport::new(vw, vh, 1.0, ColorScheme::Light)),
                 font_ctx: self.fctx.clone(),
-                ua_stylesheets: ua_stylesheets(),
+                ua_stylesheets: ua_stylesheets(opts.rtl),
                 ..Default::default()
             },
         );

@@ -17,7 +17,7 @@ pictures (`e2e/refs/LANG/`, a scenario's `refs: images LANG`); other people's bo
 | `en-basics` | English | the walk on a left-to-right book (in place of Moby-Dick) | `walk-en` |
 | `he-basics` | Hebrew | Frank Ruhl Libre with vowel points, the interface in English mirrored, pages turned right to left, a highlight, `close` by the mirrored bar | `languages/rtl-he` |
 | `ar-basics` | Arabic | Noto Naskh Arabic, the same paths | `languages/rtl-ar` |
-| `ur-basics` | Urdu | **no direction stated anywhere**: pages turned right to left from `dc:language` alone; Urdu's own letters | `languages/rtl-ur` |
+| `ur-basics` | Urdu | **no direction stated anywhere**: pages turned and paragraphs set right to left from `dc:language` alone; Urdu's own letters | `languages/rtl-ur` |
 | `mixed` | Farsi, English, Arabic, Hebrew | several languages, Farsi first, pages right to left: English, numbers, an email and a URL inside Farsi sentences; Arabic, Hebrew and Urdu words quoted; Farsi inside an English paragraph; `dir="auto"`; a highlight across a change of direction | `languages/rtl-mixed` |
 | `fixed-basics` | English | **a fixed-layout book** (pre-paginated, pages right to left): each page fitted whole to the screen and centred, a screentone softened on a colour screen, live text scaled with its page, Contents | `fixed-layout` |
 

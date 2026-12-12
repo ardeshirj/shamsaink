@@ -5,7 +5,7 @@
 //! to check.
 
 /// Changes whenever the layout or the format does, so that older caches are not used.
-pub(crate) const VERSION: u32 = 5; // 2: the line spacing among the page settings; 3: the book's script (its fonts); 4: fixed layout and softened pictures; 5: a border at a page's edge drawn whole, footnotes hidden
+pub(crate) const VERSION: u32 = 6; // 2: the line spacing among the page settings; 3: the book's script (its fonts); 4: fixed layout and softened pictures; 5: a border at a page's edge drawn whole, footnotes hidden; 6: a book's direction from its language
 pub(crate) const MAGIC: &[u8; 4] = b"INDM";
 
 pub(crate) struct W(pub Vec<u8>);

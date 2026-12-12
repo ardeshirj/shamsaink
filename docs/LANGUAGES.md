@@ -11,6 +11,10 @@ FarsiEPUB's ShamsaInk page.
   book asking for Noto Naskh Arabic gets it by name).
 - **Right to left:** a book's stated direction (`page-progression-direction` in its OPF) is followed. With none
   stated, a book whose one language is written right to left turns its pages right to left (the list below).
+  Its text too: a document whose root states no direction (`dir`) is set right to left when the book's one language
+  is written right to left, as Readium does, a browser default the book's own `dir` and CSS override (2026-12-11:
+  `writesRTL`, the engine's `RTL_UA_CSS`). From its language alone, not its page order: an English manga turning its
+  pages right to left keeps its text left to right.
 - **Mixed directions in a paragraph** (an English title in a Farsi sentence): Unicode's bidi algorithm, as in a
   browser, Chromium's lines included: a line broken inside the other direction's words keeps its last space at the
   line's end (Unicode's rule L1, a Parley patch: `engine/patches/parley-trailing-whitespace.patch`, 2026-11-13). A
@@ -34,7 +38,7 @@ FarsiEPUB's ShamsaInk page.
 |---|---|---|---|---|---|
 | Farsi | `fa`, `per`, `fas` (a book with no language but a title in the Arabic script: its dock only) | Parastoo | right to left | Farsi | unit tests; kept renders of every screen in `fa`; e2e on our own `fa-basics` (`rtl-fa`: pages, contents, a highlight; `walk-fa`, `follow-language`; read-along by a tone at word, sentence and paragraph, `readalong-granularity`; simulator, Kobo, Kindle; the simulator's pages committed as pictures) |
 | Arabic | `ar` | Noto Naskh Arabic | right to left | English | unit tests; kept renders of a right-to-left book in English (`rtl-book`); e2e on our own `ar-basics` (`languages/rtl-ar`: pages, contents, a highlight, the bar; simulator, CI's languages group) |
-| Urdu | `ur` | Noto Naskh Arabic (Naskh, not Nastaliq) | right to left | English | unit tests; kept renders of a right-to-left book in English (`rtl-book`); e2e on our own `ur-basics`, with **no direction stated** (`languages/rtl-ur`: pages turn right to left from the language alone) |
+| Urdu | `ur` | Noto Naskh Arabic (Naskh, not Nastaliq) | right to left | English | unit tests; kept renders of a right-to-left book in English (`rtl-book`); e2e on our own `ur-basics`, with **no direction stated** (`languages/rtl-ur`: pages and paragraphs right to left from the language alone) |
 | Pashto, Sindhi, Sorani Kurdish, Uyghur | `ps`, `sd`, `ckb`, `ug` | Noto Naskh Arabic | right to left | English | unit tests (direction); fonts' coverage checked (experiment 15) |
 | Hebrew | `he`, `iw` | Frank Ruhl Libre (vowel points included) | right to left | English | unit tests; kept renders of a right-to-left book in English (`rtl-book`); e2e on our own `he-basics` (`languages/rtl-he`: vowel points, the bar's back arrow) |
 | Yiddish | `yi` | Frank Ruhl Libre | right to left | English | unit tests (direction) |
@@ -66,10 +70,9 @@ The lists are in several places and nothing yet checks them against each other: 
 - **Tests:** our own books (`e2e/books/`, 2026-11-13) cover Farsi (narrated), English, Arabic, Hebrew and Urdu (no
   direction stated) and several languages in one book (`mixed`, 2026-11-13: both directions in one paragraph). Their
   Arabic, Hebrew and Urdu text is not yet checked by a reader of those languages.
-- **Found (2026-11-13, `ur-basics`): a book with no direction stated has its paragraphs laid out left to right.** Its
-  pages turn right to left (`readsRTL`) and each line's letters run right to left, but a paragraph's short last line sits
-  at the left: the engine's base direction stays left to right. To decide: the reader giving the engine `direction: rtl`
-  for a book it reads right to left.
+- ~~A book with no direction stated has its paragraphs laid out left to right~~ (found 2026-11-13, `ur-basics`): its
+  pages turned right to left but a paragraph's short last line sat at the left. Fixed 2026-12-11: its text set right
+  to left from its language (above).
 - **Found, not changed** (experiment 15): a Farsi book asking for `sans-serif` gets DejaVu Sans's Arabic letters
   before Parastoo's; the library marks every Arabic-script title as Farsi (`textLang`).
 - ~~devtest's `close` on a right-to-left book with the interface in English taps the bar's menu~~: gone by 2026-11-13,

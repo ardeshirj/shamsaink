@@ -85,8 +85,6 @@ Kobo's own host, 13; the reader's code). From stage 5 on, in order of priority, 
 - Layers: the page buffers hold the engine's pixels only, the clock and highlights over them
 - A book's dock and panels in Arabic, Hebrew and Urdu words (today in English, laid out right to left): promised as
   "planned" on FarsiEPUB's ShamsaInk page (2026-11-12)
-- A book with no stated direction, read right to left (`ur-basics`, 2026-11-13: its pages turn right to left but its
-  paragraphs are laid out left to right; `LANGUAGES.md`, "Known gaps"): the reader giving the engine `direction: rtl`
 - A highlight across a change of direction (`mixed`, chapter 1, 2026-11-13): its band also shades part of "Prince"
   in the English title next to it; cosmetic, left for later
 - Components: the battery as one of its own (drawn by the bar's template today; icon button, slider, tabs and list

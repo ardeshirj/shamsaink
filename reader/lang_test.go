@@ -83,3 +83,22 @@ func TestReadsRTL(t *testing.T) {
 		}
 	}
 }
+
+// A book's text takes its direction from its one language, never from its page order (an English manga).
+func TestWritesRTL(t *testing.T) {
+	for _, c := range []struct {
+		prog  manifest.ReadingProgression
+		langs []string
+		want  bool
+	}{
+		{manifest.None, []string{"ur"}, true},
+		{manifest.LTR, []string{"he-IL"}, true},
+		{manifest.RTL, []string{"en"}, false},
+		{manifest.None, []string{"ar", "en"}, false},
+		{manifest.None, nil, false},
+	} {
+		if got := writesRTL(manifest.Metadata{ReadingProgression: c.prog, Languages: c.langs}); got != c.want {
+			t.Errorf("writesRTL(%q, %v) = %v, want %v", c.prog, c.langs, got, c.want)
+		}
+	}
+}

@@ -13,9 +13,9 @@ expect contents: 3 entries
 snap contents
 tap contents e1                    # the second entry
 expect went to document 2 page 0
-snap chapter
+snap chapter                       # its English paragraph (lang="en", no dir): its words left to right, the paragraph right to left
 tap 100 840                        # the page's left edge: forward, in a book read right to left
-expect document 3 page 0: drawn
+expect document 2 page 1: drawn    # the chapter's second page (since its English paragraph, 2026-12-11)
 snap next
 tap 1164 840                       # the right edge: back
 expect document 2 page 0: drawn

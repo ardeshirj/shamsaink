@@ -38,6 +38,13 @@ func writtenRTL(lang string) bool {
 	return slices.Contains(rtlLanguages, strings.ToLower(strings.SplitN(strings.TrimSpace(lang), "-", 2)[0]))
 }
 
+// writesRTL says whether a book's text is right to left where a document states no direction: its one language is
+// written right to left. Its language alone, not its page order: an English manga turns its pages right to left but
+// is written left to right.
+func writesRTL(m manifest.Metadata) bool {
+	return len(m.Languages) == 1 && writtenRTL(m.Languages[0])
+}
+
 // readsRTL says whether a book's pages turn right to left: its stated direction, else Readium's rule (one language
 // given, and written right to left) with rtlLanguages.
 func readsRTL(m manifest.Metadata) bool {

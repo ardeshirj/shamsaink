@@ -21,6 +21,7 @@ Book *be_new(be_read_fn read, uintptr_t ctx, const uint8_t *const *spine, const 
              const Fonts *fonts /* or NULL */, uint32_t width, uint32_t height, uint32_t margin, float font_size,
              float line_height /* 0: the book's */, const uint8_t *lang, size_t lang_len /* the book's language */);
 void be_fixed(Book *b, float soften);  // a fixed-layout book: each document a page fitted to the screen; pictures softened (0: not); before be_layout
+void be_rtl(Book *b);  // read right to left where a document's root states no direction; before be_layout
 void be_layout(Book *b, size_t doc, size_t *first, size_t *last);  // lays out document doc: its pages are [first, last)
 int be_layout_next(Book *b);                          // paginates the next document not paginated yet: 1, or 0 if all are
 uint8_t *be_save(Book *b, size_t *len);               // the cache (free with be_bytes_free); NULL until all are paginated

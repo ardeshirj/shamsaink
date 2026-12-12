@@ -132,6 +132,16 @@ pub unsafe extern "C" fn be_fixed(b: *mut Book, soften: f32) {
     unsafe { &mut *b }.set_fixed(soften);
 }
 
+/// Makes a book just made (be_new) read right to left where a document states no direction of its own: its root set
+/// right to left, as a browser default the book's `dir` and CSS override. Before be_layout and be_restore.
+///
+/// # Safety
+/// `b` comes from be_new.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn be_rtl(b: *mut Book) {
+    unsafe { &mut *b }.set_rtl();
+}
+
 /// Lays out spine document `doc` for the reader (paginating it the first time); its pages are [first, last). Page
 /// numbers after it shift the first time: final once every document is paginated.
 ///

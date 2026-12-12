@@ -36,6 +36,9 @@ type Options struct {
 	// only)
 	Fixed  bool
 	Soften float32
+	// RTL: the book written right to left (its language, not its page order): a document's root that states
+	// no direction is set right to left, as a browser default the book's own dir and CSS override (New only)
+	RTL bool
 }
 
 // PageInfo says which spine document a page is from and how many lines of text it has.
@@ -141,6 +144,9 @@ func New(spine []string, read ReadFunc, o Options, fonts *Fonts) *Book {
 		(*C.uint8_t)(lang), C.size_t(len(o.Lang)))
 	if o.Fixed {
 		C.be_fixed(h, C.float(o.Soften))
+	}
+	if o.RTL {
+		C.be_rtl(h)
 	}
 	return &Book{doc{b: h, ctx: ctx, w: o.Width, h: o.Height}}
 }

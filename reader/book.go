@@ -52,6 +52,7 @@ type reading struct {
 	rel      string // its file's path relative to DIR ("" outside it)
 	lang     string // the book's language (bookLanguage): which fallback fonts come first
 	bookRTL  bool   // readsRTL: its stated direction, else its language (neither: left to right, as Readium)
+	textRTL  bool   // writesRTL: its text right to left where a document states no direction (its language, not its page order)
 	rtl      bool   // as the pages turn: the book's, or as set for it
 	fixed    bool   // a fixed-layout book (rendition:layout pre-paginated: manga, comics): each document a page, fitted
 	colour   bool   // fixed, on a colour screen: its pages drawn with their colours (experiment 24)
@@ -112,6 +113,7 @@ func openBook(ctx context.Context, path, dir string, o blitz.Options, fonts *bli
 		anchorAt: [2]int{-1, -1},
 		lang:     bookLanguage(p.Manifest.Metadata.Languages, p.Manifest.Metadata.Title()),
 		bookRTL:  readsRTL(p.Manifest.Metadata),
+		textRTL:  writesRTL(p.Manifest.Metadata),
 		fixed:    p.Manifest.Metadata.EffectiveLayout() == manifest.LayoutFixed,
 		cache:    filepath.Join(dir, "cache", hash+".cache"),
 		place:    filepath.Join(dir, "places", id+".place"),
@@ -176,6 +178,7 @@ func (r *reading) direct(d string) {
 func (r *reading) make(o blitz.Options) {
 	o.Lang = r.lang
 	o.Fixed = r.fixed
+	o.RTL = r.textRTL
 	r.book = blitz.New(r.pages, r.read, o, r.fonts)
 	r.restored, r.saved = false, false
 	if data, err := os.ReadFile(r.cache); err == nil {
