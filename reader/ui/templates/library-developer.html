@@ -3,10 +3,8 @@
 switch, its state under it (off, connecting..., on with its address); on, it connects with no question (the switch is the
 yes) and Wi-Fi stays on until switched off, which turns Wi-Fi off (2026-11-20). Then SSH, the device's
 own dev/ssh.sh; while on, its address under it. English in every interface language: it is for us. */ -}}
-{{template "head" ""}}<style>
-p.ver { margin: 0.6em 0 0; font-size: 0.75em; color: #444; }
-</style></head><body>
-<div class="set">{{template "switch" pick "dev-wifi" (t "wifi-dev") .WiFiOn}}</div>
-<p class="ver"><span dir="ltr">{{.WiFi}}</span></p>
-<div class="set">{{template "switch" pick "dev-ssh" (t "ssh-dev") .SSHOn}}</div>
-<p class="ver" id="panel-end"><span dir="ltr">{{if .SSH}}{{.SSH}}{{else}}no dev/ssh.sh{{end}}</span></p></body></html>
+{{template "head" ""}}</head><body>
+{{- /* each state as its switch's grey line, as Settings shows what a setting does (2026-12-11, the maintainer: a
+paragraph under the row left it too far from its name) */}}
+<div class="set">{{template "switch" pick "dev-wifi" (t "wifi-dev") .WiFiOn .WiFi}}</div>
+<div class="set" id="panel-end">{{template "switch" pick "dev-ssh" (t "ssh-dev") .SSHOn (or .SSH "no dev/ssh.sh")}}</div></body></html>
