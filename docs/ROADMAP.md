@@ -170,22 +170,6 @@ Kobo's own host, 13; the reader's code). From stage 5 on, in order of priority, 
     Apache-2.0, Python PSF, `libsbc` LGPL-2.1 as a separate library
 - `install.ps1` for Windows, once it can be tried there
 
-**Learn to read Farsi** (decided 2026-12-10, the maintainer): a graded series of plain EPUB 3 books for people who know
-no Farsi, made in FarsiEPUB (its `learn/`; its roadmap holds the series' plan: levels, the books' two templates, the
-word list, narration). ShamsaInk's part:
-- Measured 2026-12-10 (experiment 25): the vowel marks and a letter's four forms draw right; **`<ruby>` is not laid
-  out** (the reading drawn inline after its word): a ruby patch for Blitz to size first (FarsiEPUB told). Left, on the
-  Kobo: a single letter tapped reliably; the word timings exact enough for one word underlined at a time
-- One tiny lesson of our own text in `e2e/books/` for the tests, as `fa-basics`
-- The reader's side, built from what a book holds (no scripts in the book; Blitz has no JavaScript engine): a tapped
-  word's sound in Latin letters and its meaning (the book's glossary or SoheilDict), kept for review; "tap the letter
-  you hear" after a lesson (a sound, four letters, no timer, one refresh a tap); review on later days, each word a gap
-  in its own sentence, spaced out, so every narrated book gains it
-- Progress kept by the reader, not in the book (a changed EPUB would be a new edition by its hash, and a copy given
-  away would carry it): by the book's ID, as `places/` and `highlights/`, the lessons finished and the games' answers;
-  one review list across all books; the levels finished, from those and the series (`belongs-to-collection`,
-  `group-position`); carried to another device by copying the folder over USB
-
 **Alongside**
 - End-to-end tests (`TESTING.md`, `e2e/README.md`; on CI):
   - Controls' effects in the spec (`emits:`, `press:`, `undo:` started 2026-11-06), scenarios moved to it
@@ -260,6 +244,10 @@ word list, narration). ShamsaInk's part:
     out: an issue on Blitz, ours only if readers ask.
   - **Thai, Lao, Khmer, Burmese:** a font, and engine work for their line breaks (a dictionary; Thai runs off the
     page today, a font or not).
+  - **`<ruby>`** (any script: Japanese furigana, a reading over a Farsi word): Blitz doesn't lay it out, the reading
+    is drawn inline after its word at a smaller size. First a fallback in the engine's default styles, then real
+    layout (a patch for Blitz) if books need it. Not tied to the Learn to read Farsi series, which is read on
+    farsiepub.org only (decided 2026-12-11).
 
   Fonts without a bigger package: the device's own folder ("More fonts", (b)); the Kindle's already has Noto for
   Devanagari, Bengali, Tamil, Telugu, Gujarati, Kannada, Malayalam, and Korean, Chinese and Japanese fonts (no Thai,

@@ -48,7 +48,7 @@ Developer panel, never in a release. Details and history: `docs/devices/`.
   (`principles.yaml`, `TestTextSaysItsDirection`).
 - **The EPUB standard, nothing of our own:** a book needs nothing from ShamsaInk that EPUB 3 (and the HTML and CSS
   it uses) doesn't define. Where the reader falls short (ruby, links, notes in place), the reader is fixed, never the
-  book. Our own books (`e2e/books/`, the Persian lessons) use only standard markup and work in other EPUB 3 readers;
+  book. Our own books (`e2e/books/`) use only standard markup and work in other EPUB 3 readers;
   ShamsaInk's extras (tap games, a word heard on its own) read only standard data or what other readers ignore
   (`data-*` attributes, metadata under a declared prefix).
 - **Deciding something new in the design system:** our rules (`principles.yaml`) first, then WCAG 2.2, Material 3,
