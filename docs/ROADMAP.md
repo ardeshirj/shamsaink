@@ -83,8 +83,6 @@ Kobo's own host, 13; the reader's code). From stage 5 on, in order of priority, 
 
 **6. The layout** (`design/system.html`)
 - Layers: the page buffers hold the engine's pixels only, the clock and highlights over them
-- The interface's languages (since 0.13.0-beta): `walk-fa` run on the Kobo since (it passes on CI's simulator, and
-  on the Kindle 2026-12-10 with 0.18.0)
 - A book's dock and panels in Arabic, Hebrew and Urdu words (today in English, laid out right to left): promised as
   "planned" on FarsiEPUB's ShamsaInk page (2026-11-12)
 - A book with no stated direction, read right to left (`ur-basics`, 2026-11-13: its pages turn right to left but its
