@@ -230,7 +230,9 @@ func (r *reading) relayout(o blitz.Options) {
 			}
 		}
 	}
-	r.seek(r.doc, at)
+	if !r.seek(r.doc, at) && !r.next() { // its document skipped now (the engine's layout panicked): the next page, else
+		r.prev() //                         the one before
+	}
 	r.anchorAt = [2]int{-1, -1}
 	if hasWord {
 		r.anchor, r.anchorAt = word, [2]int{r.doc, r.at}

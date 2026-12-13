@@ -660,6 +660,16 @@ survives SIGKILL (the reboot never run).
 Kobo's `sickel` is the model. **Not done:** the heartbeat's battery cost (a wake every 5 s), a beat in the library's
 first scan of a large library, a Power panel (Back to Kobo, Restart, Power off).
 
+**A panic, before the watchdog** (2026-12-12, the maintainer's choice; review R4): a crash, unlike a freeze, needs no
+watchdog, but one bad chapter or picture should not end the reader. In the engine, a panic crossing `extern "C"` aborts
+(edition 2024), so `Book::load` catches one in a document's layout and skips that document (no pages, never laid out
+again, `be_failed`), and every `be_*` call is guarded (`capi.rs`, `guard`): a page that panics while drawn is white, a
+lookup finds nothing. The reader says so once a page is turned ("A chapter of this book could not be shown, so it was
+skipped.", in the book's language, over the page; `tellSkipped`). In Go, each step of background work (a book's
+opening, a cover, a catalogue's cover, the narration's words, the sleep cover) runs under `safely`: a panic is that
+step's error, with its stack in the log. The event loop is not wrapped: a panic there is a bug, and the launcher brings
+the device's interface back.
+
 ## 5. Where we stand against crengine
 
 Blitz built with NEON and `parallel` (both cores); crengine as KOReader runs it on the same device.

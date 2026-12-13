@@ -77,6 +77,8 @@ func (s *session) compose(r image.Rectangle) *image.Gray {
 	bar := s.nav != nil || s.sheet != nil
 	if bar { // the bar over the dock or the sheet, and the bar's list
 		panels = append(panels, s.topBar, s.list)
+	} else if s.alone { // a notice over the page alone (tellSkipped)
+		panels = append(panels, s.list)
 	}
 	for _, m := range panels {
 		if m != nil && m.Rect().Overlaps(r) {

@@ -163,6 +163,9 @@ func (b *Book) Layout(doc int) (first, last int) {
 // no text).
 func (b *Book) LineSpacing(doc int) float32 { return float32(C.be_line_spacing(b.b, C.size_t(doc))) }
 
+// Failed says whether spine document doc's layout panicked in the engine: it is skipped, with no pages (review R4).
+func (b *Book) Failed(doc int) bool { return C.be_failed(b.b, C.size_t(doc)) != 0 }
+
 // LayoutNext paginates the next document not paginated yet: false if every one already was.
 func (b *Book) LayoutNext() bool { return C.be_layout_next(b.b) != 0 }
 

@@ -45,6 +45,8 @@ type session struct {
 	topBar, list              *ui.Panel    // with them the top bar, and its ≡ list (or the battery's level) while open
 	barShown                  string       // the bar's battery and clock as last drawn (barState)
 	kind                      string       // what the list is: "level" (the battery's), "light" or "notice"
+	alone                     bool         // the list is a notice over the page alone, no bar or dock (tellSkipped)
+	told                      map[int]bool // the skipped documents said (tellSkipped)
 	sp                        sliderPanel  // the Light panel's state while the list is it, or the Listen tab's
 	cv                        *ui.Contents // the table of contents, the dock's Contents tab, while shown
 	toc                       []entry
@@ -515,5 +517,33 @@ func (s *session) turn(g device.Gesture) {
 			how += ", cleaned"
 		}
 		fmt.Printf("document %d page %d: %s, %.0f ms\n", s.r.doc, s.r.at, how, ms(t))
+		s.tellSkipped()
 	}
+}
+
+// tellSkipped says, over the page just turned to, that the book has a chapter the engine could not lay out (its layout
+// panicked: skipped, no pages, the rest readable; Book.Failed, review R4): once for all those found so far, again only
+// for one found later. Not while anything else is shown.
+func (s *session) tellSkipped() {
+	if s.list != nil || s.mn != nil || s.nav != nil || s.sheet != nil || s.cv != nil {
+		return
+	}
+	var skipped []int
+	for d := range s.r.spine {
+		if !s.told[d] && s.r.book.Failed(d) {
+			skipped = append(skipped, d)
+		}
+	}
+	if len(skipped) == 0 {
+		return
+	}
+	if s.told == nil {
+		s.told = map[int]bool{}
+	}
+	for _, d := range skipped {
+		s.told[d] = true
+	}
+	fmt.Printf("documents %v skipped: their layout panicked\n", skipped)
+	s.notice("chapter-skipped")
+	s.alone = true
 }

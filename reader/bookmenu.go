@@ -243,6 +243,12 @@ func (s *session) inContents(g device.Gesture) {
 // if need be), a tap off them all closes them (docs/design/system.html: panels close to the page).
 func (s *session) inMenu(g device.Gesture) {
 	r := s.r
+	if s.list != nil && s.alone && s.kind == "notice" { // a notice over the page alone (tellSkipped): any tap closes it, to the page
+		rect := s.list.Rect()
+		s.list, s.alone = nil, false
+		s.refresh(rect, device.WfREAGL)
+		return
+	}
 	if s.list != nil { // a panel the bar opened: its buttons, else a tap anywhere closes it
 		id := ""
 		if !g.Swipe || s.kind == "light" { // a slider's knob dragged: the value where the finger was lifted
@@ -415,7 +421,7 @@ func (s *session) over(x, y int) bool {
 func (s *session) notice(key string) {
 	fmt.Println("notice:", key)
 	ui.InLanguage(s.dockLang(), func() { s.list = ui.DrawNotice(key, "", s.rd.fonts, s.scr.W) })
-	s.kind = "notice"
+	s.kind, s.alone = "notice", false               // over the dock; tellSkipped's over the page alone
 	s.list.SetY((s.scr.H - s.list.Rect().Dy()) / 2) // in the middle of the screen, as every dialog
 	s.refresh(s.list.Rect(), device.WfREAGL)
 }
