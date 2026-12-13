@@ -195,6 +195,10 @@ func TestPictureCapped(t *testing.T) {
 	if _, err := DecodePicture(bytes.NewReader(huge)); !errors.Is(err, ErrTooLarge) {
 		t.Errorf("a JPEG saying 50000×50000: %v, want ErrTooLarge", err)
 	}
+	// the same count with the devices' 32-bit int, here too: 50000 × 50000 wraps to a negative int32
+	if !overCap(int32(50000), int32(50000)) || !overCap(int32(65535), int32(65535)) || overCap(int32(4000), int32(3000)) {
+		t.Error("the cap counted in 32 bits")
+	}
 	dir := t.TempDir()
 	coverEPUB(t, filepath.Join(dir, "books", "big.epub"), big)
 	if err := MakeCover(dir, Book{Path: "books/big.epub", Hash: "big", Cover: "OEBPS/cover.png"}, 100, 150); !errors.Is(err, ErrTooLarge) {

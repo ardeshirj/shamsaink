@@ -42,6 +42,13 @@ const (
 	MaxPicturePixels = 12_000_000
 )
 
+// overCap tells whether a picture of w by h is over MaxPicturePixels, or has no size. Counted in 64 bits: the reader
+// is a 32-bit program, where a JPEG's 50000 by 50000 overflowed int and passed the cap (review R1). Generic so the
+// test can give it 32-bit sizes on a 64-bit computer, where int cannot overflow.
+func overCap[T ~int | ~int32](w, h T) bool {
+	return w <= 0 || h <= 0 || int64(w)*int64(h) > MaxPicturePixels
+}
+
 // ErrTooLarge is a picture over MaxPictureBytes or MaxPicturePixels.
 var ErrTooLarge = errors.New("picture too large")
 
@@ -59,8 +66,7 @@ func DecodePicture(r io.Reader) (image.Image, error) {
 	if err != nil {
 		return nil, err
 	}
-	// in 64 bits: the reader is a 32-bit program, where a JPEG's 50000 by 50000 overflows int and passed the cap
-	if cfg.Width <= 0 || cfg.Height <= 0 || int64(cfg.Width)*int64(cfg.Height) > MaxPicturePixels {
+	if overCap(cfg.Width, cfg.Height) {
 		return nil, fmt.Errorf("%w: %d×%d pixels", ErrTooLarge, cfg.Width, cfg.Height)
 	}
 	pic, _, err := image.Decode(bytes.NewReader(b))
