@@ -455,12 +455,8 @@ var designRenders = map[string][]renderCase{
 	}}, {"asleep", enFa, func(f *blitz.Fonts, w, h int) rendered { // planned: Play says it goes on through sleep
 		return overTabs("listen", true, f, w, h, func(h int) *Panel { return DrawSound(Sound{Connected: true, Volume: 70, Note: "play-asleep"}, f, w, h) })
 	}}, {"timer", enFa, func(f *blitz.Fonts, w, h int) rendered { // planned: Stop after and the speed under the volume
-		t := "30 min"
-		if RTL() {
-			t = "۳۰ دقیقه"
-		}
 		return overTabs("listen", true, f, w, h, func(h int) *Panel {
-			return DrawSound(Sound{Connected: true, Volume: 70, Timer: t, Speed: "1.0×"}, f, w, h)
+			return DrawSound(Sound{Connected: true, Volume: 70, StopRow: true, Stop: 30, Speed: "1.0×"}, f, w, h)
 		})
 	}}, {"by-chapter", enFa, func(f *blitz.Fonts, w, h int) rendered { // planned: a recording timed by chapter, not by word
 		return overTabs("listen", true, f, w, h, func(h int) *Panel {

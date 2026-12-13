@@ -460,7 +460,7 @@ func (s *session) speak() {
 	now := time.Now()
 	if s.stopAfter.due(now, s.narration, s.playingAt()) { // Stop after has run out: the narration paused, and Stop after off
 		fmt.Println("read aloud: Stop after ran out")
-		s.stopAfter = stopAfter{}
+		s.stopAfter, s.stopChoice = stopAfter{}, 0 // one time: off again
 		s.silence()
 		return
 	}

@@ -52,16 +52,17 @@ type session struct {
 	toc                       []entry
 	backDoc, backAt, backPage int // the place before the last jump, and its page then
 
-	narrated  bool        // the book has a narration
-	narration []cue       // its words, once read
-	resumeAt  int         // the word of narration to play on from, where it was last stopped; -1 for none (booklisten.go)
-	stopAfter stopAfter   // Stop after, while set (booklisten.go)
-	ls        *listenView // the Listening screen, shown in the page's place while the narration plays on (booklisten.go); nil when not
-	replaying bool        // the narration being started again from another word (playOn): its stop not shown
-	cued      chan []cue  // its words, read after the first page is shown (nil once taken)
-	uncue     func()      // stops their reading
-	nar       *narrator   // the narration, while it plays
-	snd       *sink       // the player, opened by the first reading aloud and kept until the book is left
+	narrated   bool        // the book has a narration
+	narration  []cue       // its words, once read
+	resumeAt   int         // the word of narration to play on from, where it was last stopped; -1 for none (booklisten.go)
+	stopAfter  stopAfter   // Stop after, while set (booklisten.go)
+	stopChoice int         // Stop after as chosen in the Listen tab: 0 off, minutes, -1 the chapter's end
+	ls         *listenView // the Listening screen, shown in the page's place while the narration plays on (booklisten.go); nil when not
+	replaying  bool        // the narration being started again from another word (playOn): its stop not shown
+	cued       chan []cue  // its words, read after the first page is shown (nil once taken)
+	uncue      func()      // stops their reading
+	nar        *narrator   // the narration, while it plays
+	snd        *sink       // the player, opened by the first reading aloud and kept until the book is left
 
 	sel     *selection  // words chosen or a highlight tapped: while a finger drags, then while the highlight's menu is open
 	meaning *ui.Meaning // one word chosen: what the dictionaries have for it (nil: none), while its menu or meaning is open
@@ -96,7 +97,7 @@ func (rd *reader) open(path string, t time.Time) (*session, error) {
 		if s.snd != nil {
 			s.snd.setVolume(v)
 		}
-	}}
+	}, stop: s.stepStop}
 	var err error
 	if s.events, err = rd.inputs(); err != nil {
 		return nil, err

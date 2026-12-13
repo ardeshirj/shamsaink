@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"image"
+	"slices"
 	"time"
 
 	"shamsainkreader/device"
@@ -384,4 +385,30 @@ func (s *session) backToBook() {
 	s.rd.pages.touch(s.shown)
 	s.turns = 0
 	s.showPage(device.WfGC16, true)
+}
+
+// stopChoices are Stop after's choices, as ui.Sound.Stop has them: off, minutes, the chapter's end (-1).
+var stopChoices = []int{0, 15, 30, 60, -1}
+
+// stepStop moves Stop after step choices along stopChoices (0: as it is), set from now (minutes) or at the end of the
+// chapter of the word being said, or where it was stopped; its choice now (ui.Sound.Stop).
+func (s *session) stepStop(step int) int {
+	if step == 0 {
+		return s.stopChoice
+	}
+	i := max(0, slices.Index(stopChoices, s.stopChoice))
+	i = min(max(i+step, 0), len(stopChoices)-1)
+	s.stopChoice = stopChoices[i]
+	switch w := s.playingAt(); {
+	case s.stopChoice == 0:
+		s.stopAfter = stopAfter{}
+	case s.stopChoice > 0:
+		s.stopAfter = stopIn(time.Now(), time.Duration(s.stopChoice)*time.Minute)
+	case w >= 0:
+		s.stopAfter = stopAtChapterEnd(s.narration, w)
+	default:
+		s.stopAfter = stopAtChapterEnd(s.narration, max(s.resumeAt, 0))
+	}
+	fmt.Println("stop after:", s.stopChoice)
+	return s.stopChoice
 }
