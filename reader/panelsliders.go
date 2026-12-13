@@ -11,12 +11,13 @@ import (
 type sliderPanel struct {
 	rd     *reader
 	set    *settings
-	kind   string      // "light" or "sound": the panel last opened
-	phones string      // the Sound panel's headphones, their Bluetooth address ("" none connected)
-	state  string      // the Sound panel's Connect: "", "connecting" or "failed"
-	slide  string      // the slider a held finger moves ("light", "warmth", "volume"), "" for none
-	volume func(v int) // a book's: the volume set on the sound playing at once; nil in the library
-	bottom int         // where the Listen sheet ends, px from the top: the dock's tabs' top
+	kind   string             // "light" or "sound": the panel last opened
+	phones string             // the Sound panel's headphones, their Bluetooth address ("" none connected)
+	state  string             // the Sound panel's Connect: "", "connecting" or "failed"
+	slide  string             // the slider a held finger moves ("light", "warmth", "volume"), "" for none
+	volume func(v int)        // a book's: the volume set on the sound playing at once; nil in the library
+	bottom int                // where the Listen sheet ends, px from the top: the dock's tabs' top
+	stop   func(step int) int // a book's Stop after: moved step choices (0 none) and its choice now (ui.Sound.Stop); nil in the library
 }
 
 // openLight makes it the Light panel: false on a device with no light to set.
@@ -42,7 +43,11 @@ func (sp *sliderPanel) openSound() bool {
 // dock's tabs (bottom).
 func (sp *sliderPanel) draw(under int) *ui.Panel {
 	if sp.kind == "sound" {
-		return sp.rd.drawSound(sp.set, sp.phones, sp.state, sp.bottom)
+		stop, row := 0, sp.stop != nil
+		if row {
+			stop = sp.stop(0)
+		}
+		return sp.rd.drawSound(sp.set, sp.phones, sp.state, sp.bottom, row, stop)
 	}
 	return sp.rd.drawLight(sp.set, under)
 }
@@ -61,6 +66,14 @@ func (sp *sliderPanel) tap(p *ui.Panel, id string, g device.Gesture) (redraw, cl
 		return changed || id == "dark", clean
 	}
 	switch id {
+	case "timer-dec", "timer-inc": // Stop after, a choice down or up
+		if sp.stop == nil {
+			return false, false
+		}
+		sp.stop(map[bool]int{true: 1, false: -1}[id == "timer-inc"])
+		return true, false
+	case "speed-dec", "speed-inc": // not yet (drawn so: Not yet)
+		return false, false
 	case "disconnect": // the panel turns to Connect when they are gone (an Event{Sound})
 		sp.rd.disconnectTap(sp.phones)
 		return false, false

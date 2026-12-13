@@ -108,6 +108,7 @@ type part struct {
 // A narration being played from word first: its parts one after the other on one clock.
 type narrator struct {
 	cues  []cue
+	base  int // cues[0]'s index in the book's narration (session.narration); -1 for a sound of its own (a speaker's, a word heard alone)
 	next  int // the next word to underline
 	parts []*part
 	lead  time.Duration // the words are underlined this much after the sound is taken, for the headphones' own delay
@@ -398,12 +399,13 @@ func (s *session) readAloud(from *blitz.Word) {
 	if first < 0 {
 		return
 	}
-	s.playCues(s.narration[first:], fmt.Sprintf("from word %d", first))
+	s.playCues(s.narration[first:], first, fmt.Sprintf("from word %d", first))
 }
 
 // playCues plays cues, a narration or a stretch of it, from the first: its words underlined as they are said, the
-// headphones' own volume. what says in the log where it starts.
-func (s *session) playCues(cues []cue, what string) {
+// headphones' own volume. base is cues[0]'s index in the book's narration, -1 for a sound of its own; what says in
+// the log where it starts.
+func (s *session) playCues(cues []cue, base int, what string) {
 	t := time.Now()
 	if s.snd == nil || s.snd.dead.Load() {
 		snd, err := openSink(s.dev)
@@ -419,6 +421,11 @@ func (s *session) playCues(cues []cue, what string) {
 		lead += sinkLater
 	}
 	nar := newNarrator(cues, 0, s.r.read, lead)
+	nar.base = base
+	s.resumeAt = -1
+	if base >= 0 { // the battery's line: listening's cost apart (make kobo-usage); a speaker's sound is too short to count
+		s.dev.Usage("listen-start", "")
+	}
 	nar.begin()
 	s.nar = nar
 	s.dev.Active()
@@ -433,6 +440,9 @@ func (s *session) playCues(cues []cue, what string) {
 // due sets the word's timer to the next thing the narration has due, or ends it if nothing is.
 func (s *session) due() {
 	at, ok := s.nar.due()
+	if s.ls != nil && !s.replaying { // the Listening screen: its minutes left, as they change (not while started again: its caller draws it)
+		s.drawListening(false)
+	}
 	if ok && s.nar.next >= len(s.nar.cues) && !time.Now().Before(at) { // the last word has been said
 		ok = false
 	}
@@ -448,6 +458,12 @@ func (s *session) due() {
 func (s *session) speak() {
 	nar := s.nar
 	now := time.Now()
+	if s.stopAfter.due(now, s.narration, s.playingAt()) { // Stop after has run out: the narration paused, and Stop after off
+		fmt.Println("read aloud: Stop after ran out")
+		s.stopAfter, s.stopChoice = stopAfter{}, 0 // one time: off again
+		s.silence()
+		return
+	}
 	s.dev.Active() // the narration is not idle time: the Kobo does not sleep in the middle of it
 	w := -1
 	for nar.next < len(nar.cues) {
@@ -536,6 +552,12 @@ func (s *session) narratedPage(doc, page int) {
 	if doc == r.doc && page == first+r.at {
 		return
 	}
+	if s.ls != nil { // the Listening screen shown: the place follows the voice, nothing drawn
+		r.doc, r.at = doc, page-first
+		nar.bars = nil
+		r.keep(s.rest)
+		return
+	}
 	r.doc, r.at = doc, page-first
 	s.shown = s.rd.pages.get(r, r.doc, r.at, page)
 	s.rd.pages.touch(s.shown)
@@ -556,6 +578,9 @@ func (s *session) narratedPage(doc, page int) {
 // markLines underlines boxes: a bar under each, the bars before erased, refreshed together with A2.
 func (s *session) markLines(boxes []image.Rectangle) {
 	nar := s.nar
+	if s.ls != nil { // the Listening screen shown: no underline
+		return
+	}
 	region := union(nar.bars)
 	nar.bars = nar.bars[:0]
 	for _, b := range boxes {
@@ -569,16 +594,25 @@ func (s *session) markLines(boxes []image.Rectangle) {
 // silence ends the narration, the underline erased.
 func (s *session) silence() {
 	nar := s.nar
+	if nar.base >= 0 && len(nar.cues) > 0 { // where to play on from: the word being said (or the first, not yet begun)
+		s.resumeAt = nar.base + min(max(nar.next-1, 0), len(nar.cues)-1)
+		s.dev.Usage("listen-stop", "")
+	}
 	nar.stop()
 	s.word.Stop()
 	region := union(nar.bars)
 	nar.bars = nil
-	s.refresh(region, device.WfA2)
+	if s.ls == nil {
+		s.refresh(region, device.WfA2)
+	}
 	fmt.Printf("read aloud: stopped at word %d of %d after %.0f s: %d chunks late, %d gaps over %d ms, the longest %d ms; second core %s\n",
 		nar.next, len(nar.cues), time.Since(nar.started).Seconds(), nar.late.Load(), nar.gaps.Load(), gapLog.Milliseconds(),
 		nar.maxGap.Load(), cpuOnline(1))
 	s.nar = nil
 	s.ahead = true
+	if s.ls != nil && !s.replaying { // stopped on the Listening screen (its end, Stop after, the headphones gone): Paused
+		s.drawListening(false)
+	}
 }
 
 // cpuOnline says whether CPU core n is switched on ("on", "off"; "?" where the kernel does not say: the Kindle's, the

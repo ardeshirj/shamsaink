@@ -119,6 +119,8 @@ What we do: `make kindle-reader-install` stops an open reader first.
   has no headphones and no Sound panel (`hasPhones`, `reader/device/headphones.go`), and Listen in a narrated book
   shows a notice instead of playing (`CanPlay`, `reader/device/device.go`). The Kobo has both.
 - What we do: read-along on the Kindle comes after the Kobo's (plan, stage 9); the headphones and Listen with it.
+- So no Listening screen either (2026-12-12, `reader/design/spec/screens/listening.yaml`): it shows only while a book
+  is read aloud, so the power button sleeps the Kindle as before. It comes with the Kindle's sound.
 
 **`mplay` cannot play from a pipe.**
 - What: fed a named pipe, it exits normally and nothing is heard.

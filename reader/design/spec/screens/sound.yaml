@@ -3,7 +3,7 @@ layer: dock
 templates: [sound.html, dock-tabs.html]
 buttons: panel
 status: built
-purpose: "The dock's Listen tab (2026-12-06; before, the Sound panel under the bar's headphones): connected, Play and, at the same row's far end, Disconnect (2026-12-06, a row less, apart from Play), then the narration's volume; not connected, a line saying so and Connect, for the pair used last, Play once they are."
+purpose: "With Stop after and Speed under the volume while connected (2026-12-12: a book's Listen tab, the only one). The dock's Listen tab (2026-12-06; before, the Sound panel under the bar's headphones): connected, Play and, at the same row's far end, Disconnect (2026-12-06, a row less, apart from Play), then the narration's volume; not connected, a line saying so and Connect, for the pair used last, Play once they are."
 enter: [{gesture: tap, control: read-aloud, from: dock}]
 controls:
   - {id: dock-progress, component: tabs, action: goto, to: dock}
@@ -14,5 +14,8 @@ controls:
   - {id: volume, component: slider, action: act, does: "set the narration's volume (a gain on our sound, remembered per pair of headphones)", when: "headphones are connected", emits: "volume \\d+", press: volume-dec, undo: volume-inc, walk: "never: needs headphones connected, which the walk does not do (a Sound scenario: to write)"}
   - {id: disconnect, component: button, action: act, does: "disconnect the headphones (Connect takes its place)", when: "headphones are connected", emits: "headphones disconnecting", walk: "never: needs headphones connected"}
   - {id: connect, component: button, action: act, does: "connect the pair used last, Bluetooth restarted first if it is stuck", when: "no headphones are connected", emits: "headphones (connected|not connected)", walk: "never: needs headphones switched on near the device"}
+  - {id: timer, component: stepper, action: act, does: "Stop after (planned 2026-12-12; named so beside Settings' Sleep after, which it is not): the narration paused once it runs out, Sleep after counting from then; Off at first and once it has run out (one time, as Apple's and Audible's timers), not remembered", values: ["Off", "15 min", "30 min", "60 min", "End of chapter"]}
+  - {id: speed, component: stepper, action: act, does: "the narration's speed, its pitch kept, remembered for each book as the Text settings (planned 2026-12-12; not yet: the Kobo's CPU to be measured for the stretch)", values: ["0.8×", "0.9×", "1.0×", "1.1×", "1.25×", "1.5×"]}
 dismiss: tap-outside
-words: [play, volume, disconnect, connect, connecting, connect-failed, pair-first, listen-connect-first]
+planned: [asleep, by-chapter]
+words: [play-asleep, play-by-chapter, listening-timer, listening-timer-off, listening-timer-end, listening-speed, listening-speed-not-yet, play, volume, disconnect, connect, connecting, connect-failed, pair-first, listen-connect-first]

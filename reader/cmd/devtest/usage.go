@@ -37,6 +37,8 @@ func (s stretch) onBattery() bool {
 // changed, "" when not known or asleep (Wi-Fi is always off in a suspend).
 func (s stretch) wifi() string {
 	switch {
+	case s.what == "listening": // counted apart, not with awake by Wi-Fi
+		return ""
 	case s.what != "awake" || s.from.wifi == "" || s.to.wifi == "":
 		return ""
 	case s.from.wifi == s.to.wifi:
@@ -74,14 +76,27 @@ func parseUsage(log string) (evs []usageEvent) {
 	return evs
 }
 
-// stretches pairs the events: awake from a start or a wake to the next sleep or stop, asleep from a sleep to its wake.
+// stretches pairs the events: awake from a start or a wake to the next sleep or stop, asleep from a sleep to its wake,
+// and listening (2026-12-12, what the narration costs) from a listen-start to the next listen-stop, sleep or stop,
+// inside an awake stretch.
 func stretches(evs []usageEvent) (ss []stretch) {
-	var open *usageEvent
+	var open, listen *usageEvent
 	for i, e := range evs {
 		switch e.kind {
 		case "start", "wake":
 			open = &evs[i]
+		case "listen-start":
+			listen = &evs[i]
+		case "listen-stop":
+			if listen != nil {
+				ss = append(ss, stretch{"listening", *listen, e})
+				listen = nil
+			}
 		case "sleep", "stop":
+			if listen != nil {
+				ss = append(ss, stretch{"listening", *listen, e})
+				listen = nil
+			}
 			if open != nil {
 				ss = append(ss, stretch{"awake", *open, e})
 				open = nil
@@ -115,19 +130,20 @@ func usage(name string) bool {
 		return true
 	}
 	ss := stretches(parseUsage(out))
-	fmt.Printf("%-19s %-7s %8s %9s %5s %-6s\n", "from (UTC)", "", "length", "battery", "used", "wi-fi")
-	// awake, asleep, and awake with Wi-Fi on and off all through (2026-11-20: what Wi-Fi left on costs)
-	kinds := []string{"awake", "asleep", "awake, Wi-Fi on", "awake, Wi-Fi off"}
-	var hours, used [4]float64
+	fmt.Printf("%-19s %-9s %8s %9s %5s %-6s\n", "from (UTC)", "", "length", "battery", "used", "wi-fi")
+	// awake, asleep, and awake with Wi-Fi on and off all through (2026-11-20: what Wi-Fi left on costs); listening, a
+	// part of awake (2026-12-12)
+	kinds := []string{"awake", "asleep", "awake, Wi-Fi on", "awake, Wi-Fi off", "listening"}
+	var hours, used [5]float64
 	for _, s := range ss {
 		note := ""
 		if !s.onBattery() {
 			note = "  (plugged in, or the battery not read)"
 		}
-		fmt.Printf("%-19s %-7s %8s %9s %4d%% %-6s%s\n", s.from.at.Format("2006-01-02 15:04:05"), s.what, dur(s.hours()),
+		fmt.Printf("%-19s %-9s %8s %9s %4d%% %-6s%s\n", s.from.at.Format("2006-01-02 15:04:05"), s.what, dur(s.hours()),
 			fmt.Sprintf("%d→%d%%", s.from.battery, s.to.battery), s.used(), s.wifi(), note)
 		if s.onBattery() && s.hours() > 0 {
-			ks := []int{map[string]int{"awake": 0, "asleep": 1}[s.what]}
+			ks := []int{map[string]int{"awake": 0, "asleep": 1, "listening": 4}[s.what]}
 			switch s.wifi() {
 			case "on":
 				ks = append(ks, 2)

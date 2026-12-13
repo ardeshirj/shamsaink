@@ -40,10 +40,10 @@ func (rd *reader) phonesNow(set *settings) device.Phones {
 	return p
 }
 
-// drawSound draws the Listen sheet ending h px from the top of the screen (over the dock's tabs) for the headphones at addr (connected: the volume kept for
+// drawSound draws the Listen sheet (with Stop after's and Speed's rows when stopRow: a book's, Stop after on stop) ending h px from the top of the screen (over the dock's tabs) for the headphones at addr (connected: the volume kept for
 // them), or, with none, Connect in state ("", "connecting", "failed").
-func (rd *reader) drawSound(set *settings, addr, state string, h int) *ui.Panel {
-	s := ui.Sound{Connected: addr != "", Volume: set.volumeFor(addr), State: state}
+func (rd *reader) drawSound(set *settings, addr, state string, h int, stopRow bool, stop int) *ui.Panel {
+	s := ui.Sound{Connected: addr != "", Volume: set.volumeFor(addr), State: state, StopRow: stopRow && addr != "", Stop: stop, Speed: "1.0×"}
 	if !s.Connected {
 		s.Paired = rd.pairToConnect(set) != ""
 		if rd.dev.Connecting() {

@@ -220,6 +220,38 @@ func sleepCover(dark bool) func(f *blitz.Fonts, w, h int) rendered {
 	}
 }
 
+// listening is the Listening screen (DrawListening, planned), in English: an English book with the invented cover
+// (sleepCoverArt), or a Farsi book with none (its cover of words); playing or paused, dark as dark mode shows it.
+func listening(withCover, dark, playing bool) func(f *blitz.Fonts, w, h int) rendered {
+	return func(f *blitz.Fonts, w, h int) rendered {
+		var cover image.Image
+		book := SleepBook{"The Quiet Harbour", "An Author", "ltr"}
+		l := Listening{Title: book.Title, Author: book.Author, Chapter: "Chapter three", Dir: "ltr", Lang: "en", Share: 0.35, MinutesLeft: 12, Playing: playing, StopsIn: stopsIn(playing)}
+		if withCover {
+			cover = sleepCoverArt(f)
+		} else {
+			book = SleepBook{"سفر به ماه", "نویسنده‌ای از ایران", "rtl"}
+			l = Listening{Title: book.Title, Author: book.Author, Chapter: "بخش یکم: باران از صبح", Dir: "rtl", Lang: "fa", Share: 0.6, MinutesLeft: 4, Playing: playing}
+		}
+		img, boxes := DrawListening(cover, book, l, dark, f, w, h)
+		grey := image.NewGray(img.Rect)
+		draw.Draw(grey, grey.Rect, img, image.Point{}, draw.Src)
+		out := rendered{img: grey, boxes: boxes, placement: "screen"}
+		if renderHas("colour") {
+			out.rgba = img
+		}
+		return out
+	}
+}
+
+// stopsIn is the Listening screen's Stop after as drawn: 24 minutes left while playing, none while paused.
+func stopsIn(playing bool) int {
+	if playing {
+		return 24
+	}
+	return 0
+}
+
 // sleepWords is the sleep screen of a book's cover of words (DrawSleepWords), as the screen shows it in dark mode when
 // dark (grey: inverted, as a page).
 func sleepWords(b SleepBook, dark bool) func(f *blitz.Fonts, w, h int) rendered {
@@ -411,7 +443,9 @@ var designRenders = map[string][]renderCase{
 		return pr(DrawLight(Light{Level: 40, Warmth: 7, WarmMax: 10, Dark: true}, barHeight(f, w), f, w))
 	}}},
 	"sound": {{"panel", enFa, func(f *blitz.Fonts, w, h int) rendered {
-		return overTabs("listen", true, f, w, h, func(h int) *Panel { return DrawSound(Sound{Connected: true, Volume: 70}, f, w, h) })
+		return overTabs("listen", true, f, w, h, func(h int) *Panel {
+			return DrawSound(Sound{Connected: true, Volume: 70, StopRow: true, Speed: "1.0×"}, f, w, h)
+		})
 	}}, {"connect", enFa, func(f *blitz.Fonts, w, h int) rendered {
 		return overTabs("listen", true, f, w, h, func(h int) *Panel { return DrawSound(Sound{Paired: true}, f, w, h) })
 	}}, {"connecting", enFa, func(f *blitz.Fonts, w, h int) rendered {
@@ -420,7 +454,18 @@ var designRenders = map[string][]renderCase{
 		return overTabs("listen", true, f, w, h, func(h int) *Panel { return DrawSound(Sound{Paired: true, State: "failed"}, f, w, h) })
 	}}, {"unpaired", enFa, func(f *blitz.Fonts, w, h int) rendered {
 		return overTabs("listen", true, f, w, h, func(h int) *Panel { return DrawSound(Sound{}, f, w, h) })
+	}}, {"asleep", enFa, func(f *blitz.Fonts, w, h int) rendered { // planned: Play says it goes on through sleep
+		return overTabs("listen", true, f, w, h, func(h int) *Panel {
+			return DrawSound(Sound{Connected: true, Volume: 70, StopRow: true, Speed: "1.0×", Note: "play-asleep"}, f, w, h)
+		})
+	}}, {"by-chapter", enFa, func(f *blitz.Fonts, w, h int) rendered { // planned: a recording timed by chapter, not by word
+		return overTabs("listen", true, f, w, h, func(h int) *Panel {
+			return DrawSound(Sound{Connected: true, Volume: 70, StopRow: true, Speed: "1.0×", Note: "play-by-chapter"}, f, w, h)
+		})
 	}}},
+	// planned (2026-12-12): narration played on with the device put to sleep, the cover over a band in the book's language
+	"listening": {{"playing", en, listening(true, false, true)}, {"paused", en, listening(true, false, false)},
+		{"farsi-book", en, listening(false, false, true)}, {"dark", en, listening(true, true, true)}},
 	"text": {{"text", enFa, func(f *blitz.Fonts, w, h int) rendered {
 		return overTabs("text", true, f, w, h, func(h int) *Panel { return DrawText(Text{Tab: "text", FontSize: 50, Lines: 1.16, Margin: 60}, f, w, h) })
 	}}, {"page", enFa, func(f *blitz.Fonts, w, h int) rendered {

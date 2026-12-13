@@ -1,0 +1,34 @@
+{{/* The Listening screen (DrawListening; planned 2026-12-12, "Narration through sleep"): shown in the page's place while the
+narration plays on, from the power button or Sleep after. In English, as the bar (2026-12-12, the maintainer: no
+longer in the book); the book's title and chapter in their own language and direction. Kept to what a glance needs
+(2026-12-12, the maintainer: simpler; Apple's and Material's players keep three controls in view, the rest a step
+away): a small cover (its box, #cover, filled by
+DrawListening); the title and chapter; the chapter's progress and the minutes left in it (redrawn once a minute, that
+line alone); while Stop after is set, a grey line saying when it stops; then 15 s back, Play or Pause, 15 s on; under them Back to book (2026-12-12, the maintainer: centred with the controls, not in a corner or the bar), back to the page where the voice is. Volume, Stop
+after and the speed are in the Listen tab; chapters in Contents. */ -}}
+{{template "head" "ltr"}}<style>
+body { text-align: center; }
+p { margin: 0; }
+#cover { width: {{.CoverW}}px; height: {{.CoverH}}px; margin: {{.Top}}px auto 0; }
+/* Read along under the controls, on its own (2026-12-12, the maintainer: room for it once the screen was simpler) */
+.page { display: flex; justify-content: center; margin-top: 2em; }
+.page .b { white-space: nowrap; }
+.t { font-weight: bold; margin-top: 0.8em; }
+.ch { margin-top: 0.4em; }
+.mid { width: 16em; margin: 1.2em auto 0; }
+.pbar { margin: 0 0 0.3em; }
+.sub { font-size: 0.75em; color: #444; }
+.ctl { display: flex; justify-content: center; align-items: center; gap: 1.2em; margin: 1.6em 0; }
+.ctl .b { padding: 0.4em 0.6em; }
+.ctl .n { font-size: 0.6em; margin-inline-start: 0.1em; }
+.ctl .big { font-size: 1.8em; padding: 0.3em 0.6em; border-width: 3px; }
+</style></head><body>
+<div id="cover"></div>
+<p class="t"><bdi dir="{{.Dir}}" lang="{{.Lang}}">{{.Title}}</bdi></p>
+<p class="ch"><bdi dir="{{.Dir}}" lang="{{.Lang}}">{{.Chapter}}</bdi></p>
+<div class="mid">{{template "progress" pbar "listening-progress" .ShareCSS "left" nil}}
+<p class="sub">{{.Left}}</p>{{with .Stops}}<p class="sub">{{.}}</p>{{end}}</div>
+<div class="ctl"><span class="b" id="{{id "listening-back"}}">{{icon "arrow-counter-clockwise"}}<span class="n">15</span></span><span class="b big" id="{{id "listening-play"}}">{{if .Playing}}{{icon "pause"}}{{else}}{{icon "play"}}{{end}}</span><span class="b" id="{{id "listening-on"}}"><span class="n">15</span>{{icon "arrow-clockwise"}}</span></div>
+<div class="page">{{template "button" (btni "listening-page" "book-open" (t "listening-page"))}}</div>
+<p id="panel-end">&nbsp;</p>
+</body></html>

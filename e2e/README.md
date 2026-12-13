@@ -100,8 +100,9 @@ expect menu drawn
 - References are updated only after the changed pages have been looked at: `SAVE=1` rewrites the scenario's lines in
   `e2e/refs.sum` and its pages in `e2e/out/`; `git diff e2e/refs.sum` shows which changed.
 - **Sleep on the Kobo** (2026-11-12): `sleep` (one sleep in a book, then the reader left) and `sleep-more` (from the
-  library, twice in a row, the reader left at once after a wake) and `sleep-narration` (during a narration, on
-  our own fa-basics, then read aloud again after the wake). The reader, started with
+  library, twice in a row, the reader left at once after a wake) and `sleep-narration` (after a narration, on
+  our own fa-basics: the power button shows the Listening screen while it plays, paused there it sleeps; the Listening
+  screen after the wake, then read aloud again). `listening` (the Listening screen's controls, Kobo and simulator). The reader, started with
   `WAKE_AFTER=SECONDS`, has the clock's alarm wake the Kobo as a press would; SSH drops while it sleeps, so each `expect`
   after a `press power` is an `expect-in` long enough for the sleep. `expect-online SECONDS` then wants the Kobo on its network
   (10 s or more into the step, SECONDS at most) and its Wi-Fi/Bluetooth chip without errors, failing at the first

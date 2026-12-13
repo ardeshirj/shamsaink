@@ -1,4 +1,5 @@
-# A sleep during a narration on the Kobo: the narration stopped first, then Bluetooth and Wi-Fi switched off through the
+# A sleep after a narration on the Kobo (since 2026-12-12 the power button while it plays shows the Listening screen:
+# paused there, the power button sleeps): the narration stopped first, then Bluetooth and Wi-Fi switched off through the
 # chip's own switches with Kobo's sound service just in use (docs/devices/kobo/README.md, "Sleep"; on 2026-11-12 the
 # sound and speech services timing out on the chip's link, Bluetooth switched off under them, crashed its firmware).
 # Our own fa-basics, opened at its narrated bridge (e2e/fixtures/fa-basics); Listen's Play is there only with
@@ -17,12 +18,17 @@ expect dock: listen
 tap sound:panel play
 expect read aloud from word
 wait 5
-press power                        # the narration stopped, then to sleep
-expect-in 90 read aloud: stopped
+press power                        # while it plays: the Listening screen, the voice going on (2026-12-12)
+expect listening: shown
+tap listening:playing listening-play  # paused there
+expect read aloud: stopped
+press power                        # paused: to sleep
 expect-in 90 asleep: sleep screen shown
 expect woken by the test's alarm
 expect-in 15 awake: page back
 expect-in 30 Wi-Fi back in
+tap listening:paused listening-page   # the Listening screen back after the wake: back to the book from it
+expect listening: back to the book
 wait 10                            # the headphones reconnect by themselves once Bluetooth is back
 tap page-top                       # read aloud again after the wake: the player opened anew
 expect menu drawn

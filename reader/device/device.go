@@ -229,7 +229,8 @@ func (d *Device) Doze(dir string, fallback *image.Gray, text SleepText) {
 	}
 }
 
-// Usage writes one line to the log for the usage table (`make kobo-usage`): the event (start, stop, sleep, wake), the time
+// Usage writes one line to the log for the usage table (`make kobo-usage`): the event (start, stop, sleep, wake;
+// listen-start, listen-stop around the book's narration, 2026-12-12), the time
 // in UTC, the battery's charge (per cent), whether it is on a charger, and extra (" asleep=SECONDS" on a wake). Where
 // the reader knows Wi-Fi (the Kobo), wifi=on|off, as it is (2026-11-20: to see what Wi-Fi left on while reading costs);
 // extra may give it instead (a wake: as Wi-Fi is coming back, it is still off when the line is written).

@@ -52,12 +52,17 @@ type session struct {
 	toc                       []entry
 	backDoc, backAt, backPage int // the place before the last jump, and its page then
 
-	narrated  bool       // the book has a narration
-	narration []cue      // its words, once read
-	cued      chan []cue // its words, read after the first page is shown (nil once taken)
-	uncue     func()     // stops their reading
-	nar       *narrator  // the narration, while it plays
-	snd       *sink      // the player, opened by the first reading aloud and kept until the book is left
+	narrated   bool        // the book has a narration
+	narration  []cue       // its words, once read
+	resumeAt   int         // the word of narration to play on from, where it was last stopped; -1 for none (booklisten.go)
+	stopAfter  stopAfter   // Stop after, while set (booklisten.go)
+	stopChoice int         // Stop after as chosen in the Listen tab: 0 off, minutes, -1 the chapter's end
+	ls         *listenView // the Listening screen, shown in the page's place while the narration plays on (booklisten.go); nil when not
+	replaying  bool        // the narration being started again from another word (playOn): its stop not shown
+	cued       chan []cue  // its words, read after the first page is shown (nil once taken)
+	uncue      func()      // stops their reading
+	nar        *narrator   // the narration, while it plays
+	snd        *sink       // the player, opened by the first reading aloud and kept until the book is left
 
 	sel     *selection  // words chosen or a highlight tapped: while a finger drags, then while the highlight's menu is open
 	meaning *ui.Meaning // one word chosen: what the dictionaries have for it (nil: none), while its menu or meaning is open
@@ -86,13 +91,13 @@ func (rd *reader) read(m map[string]string, t time.Time) error {
 // meanwhile, and the opening screen shown if that takes longer than ui.SplashAfter, or the library's own loading screen (its picture first, so the engine
 // never draws it and opens the book at once).
 func (rd *reader) open(path string, t time.Time) (*session, error) {
-	s := &session{rd: rd, dev: rd.dev, scr: rd.dev.Screen, set: loadSettings(rd.dir), t: t, backDoc: -1}
+	s := &session{rd: rd, dev: rd.dev, scr: rd.dev.Screen, set: loadSettings(rd.dir), t: t, backDoc: -1, resumeAt: -1}
 	s.o = s.set.options(s.scr.W, s.scr.H, s.dev.Colour())
 	s.sp = sliderPanel{rd: rd, set: s.set, volume: func(v int) {
 		if s.snd != nil {
 			s.snd.setVolume(v)
 		}
-	}}
+	}, stop: s.stepStop}
 	var err error
 	if s.events, err = rd.inputs(); err != nil {
 		return nil, err
@@ -299,6 +304,10 @@ func (s *session) input(e device.Event) {
 	case e.Leave: // the reader ends: the book left as × leaves it, and no library after
 		s.leave()
 		s.rd.quit = true
+	case e.Sleep && s.ls == nil && s.playingAt() >= 0: // the power button while the book is read aloud: it plays on, the page put away
+		s.showListening()
+	case e.Sleep && s.ls != nil && s.nar != nil: // the power button again: back to the page where the voice is
+		s.backToBook()
 	case e.Sleep:
 		s.sleep()
 	case e.Power || e.Clock || e.Sound:
@@ -306,6 +315,10 @@ func (s *session) input(e device.Event) {
 		if e.Sound && s.sp.soundEvent(e, s.listening()) { // the Listen tab, if shown, as the headphones are now
 			s.drawListen(device.WfREAGL)
 		}
+	case s.ls != nil && e.Button != 0:
+		s.listenButton(e.Button, e.Held)
+	case s.ls != nil:
+		s.inListening(e.Gesture)
 	case s.nar != nil:
 		// reading aloud: a touch stops it
 		s.silence()
@@ -412,7 +425,10 @@ func (s *session) sleep() {
 	// the opening screen is the Kobo's sleep screen when sleep/ has no picture
 	s.dev.Doze(s.rd.dir, s.rd.opening().Gray, s.rd.sleepText(s.sleepBook()))
 	s.drain()
-	s.barChanged() // the screen put back as it was: the bar's time, if it shows, from before the sleep
+	s.barChanged()   // the screen put back as it was: the bar's time, if it shows, from before the sleep
+	if s.ls != nil { // asleep paused on the Listening screen: it, as it is now
+		s.drawListening(true)
+	}
 }
 
 // sleepBook is the sleep screen's book while this one is open (sleepOf): the library's entry for it when it was opened
