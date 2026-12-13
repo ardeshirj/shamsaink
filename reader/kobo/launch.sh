@@ -24,6 +24,7 @@ cd "$D" || exit 1
 mkdir -p logs
 # the log, the watchdog and an update's undoing, shared with the Kindle's launcher
 LOGS="logs/reader.log logs/system.log logs/kernel.log logs/alive.log logs/other.log"
+[ -f "$D"/launch-common.sh ] || { echo "$(date -u '+%Y-%m-%d %H:%M:%S UTC') launch: launch-common.sh is missing: not started" >> logs/reader.log; exit 1; }
 . "$D"/launch-common.sh
 cut_logs
 FW=$(cut -d, -f3 /mnt/onboard/.kobo/version 2>/dev/null)
