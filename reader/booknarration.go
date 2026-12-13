@@ -108,6 +108,7 @@ type part struct {
 // A narration being played from word first: its parts one after the other on one clock.
 type narrator struct {
 	cues  []cue
+	base  int // cues[0]'s index in the book's narration (session.narration); -1 for a sound of its own (a speaker's, a word heard alone)
 	next  int // the next word to underline
 	parts []*part
 	lead  time.Duration // the words are underlined this much after the sound is taken, for the headphones' own delay
@@ -398,12 +399,13 @@ func (s *session) readAloud(from *blitz.Word) {
 	if first < 0 {
 		return
 	}
-	s.playCues(s.narration[first:], fmt.Sprintf("from word %d", first))
+	s.playCues(s.narration[first:], first, fmt.Sprintf("from word %d", first))
 }
 
 // playCues plays cues, a narration or a stretch of it, from the first: its words underlined as they are said, the
-// headphones' own volume. what says in the log where it starts.
-func (s *session) playCues(cues []cue, what string) {
+// headphones' own volume. base is cues[0]'s index in the book's narration, -1 for a sound of its own; what says in
+// the log where it starts.
+func (s *session) playCues(cues []cue, base int, what string) {
 	t := time.Now()
 	if s.snd == nil || s.snd.dead.Load() {
 		snd, err := openSink(s.dev)
@@ -419,6 +421,8 @@ func (s *session) playCues(cues []cue, what string) {
 		lead += sinkLater
 	}
 	nar := newNarrator(cues, 0, s.r.read, lead)
+	nar.base = base
+	s.resumeAt = -1
 	nar.begin()
 	s.nar = nar
 	s.dev.Active()
@@ -569,6 +573,9 @@ func (s *session) markLines(boxes []image.Rectangle) {
 // silence ends the narration, the underline erased.
 func (s *session) silence() {
 	nar := s.nar
+	if nar.base >= 0 && len(nar.cues) > 0 { // where to play on from: the word being said (or the first, not yet begun)
+		s.resumeAt = nar.base + min(max(nar.next-1, 0), len(nar.cues)-1)
+	}
 	nar.stop()
 	s.word.Stop()
 	region := union(nar.bars)

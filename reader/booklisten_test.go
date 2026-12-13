@@ -1,0 +1,64 @@
+package main
+
+import (
+	"math"
+	"testing"
+)
+
+// listenCues are ten words of one second each, the first six in document 0, the rest in document 1.
+func listenCues() []cue {
+	cs := make([]cue, 10)
+	for i := range cs {
+		cs[i] = cue{doc: i / 6, begin: float64(i), end: float64(i + 1)}
+	}
+	return cs
+}
+
+func TestCueBy(t *testing.T) {
+	cs := listenCues()
+	for _, c := range []struct {
+		i    int
+		d    float64
+		want int
+	}{
+		{3, 0, 3},
+		{3, 2, 5},    // two words on
+		{3, 2.5, 5},  // half way through the word after: still that word
+		{3, -2, 1},   // two words back
+		{3, -0.5, 2}, // back into the word before
+		{3, -15, 0},  // past the start: the first word
+		{3, 15, 9},   // past the end: the last word
+		{8, 1, 9},    // across a chapter's end: it goes on into the next
+		{-4, 1, 1},   // a word before the first counts from the first
+		{40, -1, 8},  // a word past the last counts from the last
+	} {
+		if got := cueBy(cs, c.i, c.d); got != c.want {
+			t.Errorf("cueBy(%d, %g) = %d, want %d", c.i, c.d, got, c.want)
+		}
+	}
+	if got := cueBy(nil, 3, 5); got != 0 {
+		t.Errorf("cueBy with no words = %d, want 0", got)
+	}
+}
+
+func TestLeftAndShareOfDoc(t *testing.T) {
+	cs := listenCues()
+	for _, c := range []struct {
+		i           int
+		left, share float64
+	}{
+		{0, 6, 0},
+		{3, 3, 0.5},
+		{5, 1, 5.0 / 6},
+		{6, 4, 0}, // the next chapter's first word
+		{9, 1, 0.75},
+		{10, 0, 0}, // past the last word
+	} {
+		if got := leftInDoc(cs, c.i); got != c.left {
+			t.Errorf("leftInDoc(%d) = %g, want %g", c.i, got, c.left)
+		}
+		if got := shareOfDoc(cs, c.i); math.Abs(got-c.share) > 1e-9 {
+			t.Errorf("shareOfDoc(%d) = %g, want %g", c.i, got, c.share)
+		}
+	}
+}

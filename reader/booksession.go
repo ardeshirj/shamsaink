@@ -54,6 +54,7 @@ type session struct {
 
 	narrated  bool       // the book has a narration
 	narration []cue      // its words, once read
+	resumeAt  int        // the word of narration to play on from, where it was last stopped; -1 for none (booklisten.go)
 	cued      chan []cue // its words, read after the first page is shown (nil once taken)
 	uncue     func()     // stops their reading
 	nar       *narrator  // the narration, while it plays
@@ -86,7 +87,7 @@ func (rd *reader) read(m map[string]string, t time.Time) error {
 // meanwhile, and the opening screen shown if that takes longer than ui.SplashAfter, or the library's own loading screen (its picture first, so the engine
 // never draws it and opens the book at once).
 func (rd *reader) open(path string, t time.Time) (*session, error) {
-	s := &session{rd: rd, dev: rd.dev, scr: rd.dev.Screen, set: loadSettings(rd.dir), t: t, backDoc: -1}
+	s := &session{rd: rd, dev: rd.dev, scr: rd.dev.Screen, set: loadSettings(rd.dir), t: t, backDoc: -1, resumeAt: -1}
 	s.o = s.set.options(s.scr.W, s.scr.H, s.dev.Colour())
 	s.sp = sliderPanel{rd: rd, set: s.set, volume: func(v int) {
 		if s.snd != nil {

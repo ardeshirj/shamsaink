@@ -93,7 +93,7 @@ func (s *session) say(file string, box image.Rectangle) {
 		return
 	}
 	fmt.Printf("say %s: %.2f s, its length found in %.0f ms\n", file, secs, ms(t))
-	s.playCues([]cue{{doc: s.r.doc, file: file, end: secs, box: box, page: s.r.page()}}, "a speaker's "+file)
+	s.playCues([]cue{{doc: s.r.doc, file: file, end: secs, box: box, page: s.r.page()}}, -1, "a speaker's "+file)
 }
 
 // clipLength is a sound file's length in seconds, decoded whole (a word or a sentence: milliseconds).
@@ -190,5 +190,5 @@ func (s *session) sayWord(i int) {
 		return
 	}
 	c := s.narration[i]
-	s.playCues([]cue{c}, fmt.Sprintf("the word %d", i))
+	s.playCues([]cue{c}, -1, fmt.Sprintf("the word %d", i))
 }
