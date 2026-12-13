@@ -233,3 +233,11 @@ Newest last, dated, with how sure we are; the settled ones are above. 4.x's: at 
   The reader now takes a pen over the glass as no touch (`reader/device/touch.go`): `fixed-layout` 10 runs of 10
   without a turn too many. A stylus's tip on the glass (pressure above 0) is still a touch, untried: no stylus here.
   Not looked at: whether Kobo's reader sees the same, and why picture pages.
+- **2026-12-12, the battery's gauge barely moves while the reader runs** (measuring listening's cost, not done).
+  Sampled each 1–2 s with ShamsaInk open on a page, the light off, Wi-Fi on: `current_now` (−55432 µA), `charge_now`,
+  `voltage_now` and `current_avg` (−148044, older than `current_now`) did not change once in about 13 minutes; earlier
+  that hour `current_now` had gone from −146 to −55 mA once. The driver's `gauge` file says "Gauge schedule in 10000",
+  and the kernel log has no gauge lines at all (only Wi-Fi's), so nothing says when it refreshes. So the `mA=` of the
+  reader's `usage:` lines is a snapshot of unknown age, and a few minutes' readings cannot compare two states: only the
+  per cent over long stretches can (`make kobo-usage`). For listening, the plan: `usage:` lines when the voice starts
+  and stops, listening's stretches in `make kobo-usage`, measured from use once the Listening screen is built.
