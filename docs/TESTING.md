@@ -10,7 +10,7 @@ left: `ROADMAP.md`, "Alongside", end-to-end tests.
 | Command | Time | What it runs | Catches |
 |---|---|---|---|
 | `make check` | seconds | gofmt, vet; tests that need no engine: the design spec, device, devtest (scenarios checked, the walk's plan), library. CI runs the same (`reader/scripts/check.sh`) | the design out of step with the code; a scenario naming a control that is not there; logic in those packages |
-| `make test` | ~10 s | all of `make check`, the reader's own and `reader/ui`'s tests, every screen drawn and compared with its kept render. Writes nothing | logic in the reader; a panel or screen drawn differently from its kept render |
+| `make test` | ~10 s | the engine's own Rust tests (`cargo test --lib`: the pictures' size caps, a damaged cache refused), all of `make check`, the reader's own and `reader/ui`'s tests, every screen drawn and compared with its kept render. Writes nothing | logic in the reader; a panel or screen drawn differently from its kept render |
 | `make design-update` | ~10 s | not a test: after a change to the design made on purpose, writes the generated files and the kept renders | (look at the renders' diff before committing) |
 | `make e2e-sim` | minutes | the reader, whole, on the simulated Kobo (section 2): the walk and the scenarios | navigation broken anywhere (the walk); behaviour broken on a real book (the scenarios) |
 | `make e2e` | minutes | the same files on the Kobo, and those `on: kobo`; `DEVICE=kindle` on the Kindle, those `on: kindle` | what only hardware shows: device code, the watchdog, timing |

@@ -13,8 +13,9 @@ DOCKER = docker run --rm -v "$(CURDIR)":/r -v eink-cargo:/cargo -v eink-gomod:/g
 #   make check           seconds, no engine, what CI runs (reader/scripts/check.sh): gofmt, vet, and the tests of every package
 #                        that needs no engine: the design spec, the device layer, devtest, the library (a pre-push hook
 #                        runs it: `git config core.hooksPath .githooks`, once per clone)
-#   make test            every Go test with the engine (needs `make engine`): make check's, the reader's own and
-#                        reader/ui's, and every screen drawn and compared with its kept render; writes nothing
+#   make test            the engine's own tests, then every Go test with the engine (needs `make engine`): make check's,
+#                        the reader's own and reader/ui's, and every screen drawn and compared with its kept render;
+#                        writes nothing
 #   make kobo-package    the reader built and packed for the Kobo (reader/scripts/package.sh): out/release/shamsaink-VERSION-kobo.tgz
 #                        and its .sha256, VERSION git's description of this commit; the same package a release has
 #   make kindle-package  the same for the Kindle: out/release/shamsaink-VERSION-kindle.tgz and its .sha256
@@ -71,7 +72,7 @@ fetch-blitz:
 	@engine/fetch-blitz.sh
 
 test:
-	@$(DOCKER) sh -c 'cd /r/reader && sh scripts/check.sh && FONTS=/r/reader/fonts go test -count=1 -tags blitz,readium_nocloud ./...'
+	@$(DOCKER) sh -c 'cd /r/engine && cargo test --release --features parallel --lib && cd /r/reader && sh scripts/check.sh && FONTS=/r/reader/fonts go test -count=1 -tags blitz,readium_nocloud ./...'
 
 design-update:
 	@$(DOCKER) sh -c 'cd /r/reader && go run ./design/cmd/gen tokens && FONTS=/r/reader/fonts GOLDEN=update go test -count=1 -tags blitz,readium_nocloud ./ui -run "TestEveryScreen|TestScreenRenders|TestEveryComponent|TestComponentRenders" && go run ./design/cmd/gen page && go test -count=1 ./design'

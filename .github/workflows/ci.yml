@@ -65,6 +65,9 @@ jobs:
       - name: the engine
         working-directory: engine
         run: cargo build --release --features parallel --lib
+      - name: the engine's own tests (pictures' size caps, a damaged cache refused), as make test
+        working-directory: engine
+        run: cargo test --release --features parallel --lib
       - name: make test (every Go test with the engine, the renders compared with the kept ones)
         working-directory: reader
         run: FONTS=$PWD/fonts go test -count=1 -tags blitz,readium_nocloud ./...
