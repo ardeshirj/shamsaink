@@ -440,6 +440,9 @@ func (s *session) playCues(cues []cue, base int, what string) {
 // due sets the word's timer to the next thing the narration has due, or ends it if nothing is.
 func (s *session) due() {
 	at, ok := s.nar.due()
+	if s.ls != nil { // the Listening screen: its minutes left, as they change
+		s.drawListening(false)
+	}
 	if ok && s.nar.next >= len(s.nar.cues) && !time.Now().Before(at) { // the last word has been said
 		ok = false
 	}
@@ -549,6 +552,12 @@ func (s *session) narratedPage(doc, page int) {
 	if doc == r.doc && page == first+r.at {
 		return
 	}
+	if s.ls != nil { // the Listening screen shown: the place follows the voice, nothing drawn
+		r.doc, r.at = doc, page-first
+		nar.bars = nil
+		r.keep(s.rest)
+		return
+	}
 	r.doc, r.at = doc, page-first
 	s.shown = s.rd.pages.get(r, r.doc, r.at, page)
 	s.rd.pages.touch(s.shown)
@@ -569,6 +578,9 @@ func (s *session) narratedPage(doc, page int) {
 // markLines underlines boxes: a bar under each, the bars before erased, refreshed together with A2.
 func (s *session) markLines(boxes []image.Rectangle) {
 	nar := s.nar
+	if s.ls != nil { // the Listening screen shown: no underline
+		return
+	}
 	region := union(nar.bars)
 	nar.bars = nar.bars[:0]
 	for _, b := range boxes {
@@ -590,12 +602,17 @@ func (s *session) silence() {
 	s.word.Stop()
 	region := union(nar.bars)
 	nar.bars = nil
-	s.refresh(region, device.WfA2)
+	if s.ls == nil {
+		s.refresh(region, device.WfA2)
+	}
 	fmt.Printf("read aloud: stopped at word %d of %d after %.0f s: %d chunks late, %d gaps over %d ms, the longest %d ms; second core %s\n",
 		nar.next, len(nar.cues), time.Since(nar.started).Seconds(), nar.late.Load(), nar.gaps.Load(), gapLog.Milliseconds(),
 		nar.maxGap.Load(), cpuOnline(1))
 	s.nar = nil
 	s.ahead = true
+	if s.ls != nil && !s.replaying { // stopped on the Listening screen (its end, Stop after, the headphones gone): Paused
+		s.drawListening(false)
+	}
 }
 
 // cpuOnline says whether CPU core n is switched on ("on", "off"; "?" where the kernel does not say: the Kindle's, the

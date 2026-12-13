@@ -2,7 +2,7 @@
 # its screens are met (2026-11-20, the maintainer: not by name). Every screen in exactly one group (a check in
 # go test ./design).
 groups:
-  - {name: "Opening and closing", screens: [splash, loading, sleep, leaving]}
+  - {name: "Opening and closing", screens: [splash, loading, sleep, listening, leaving]}
   - {name: "Library", screens: [library, library-sort, library-book-details, library-book-remove, catalogue, catalogue-menu, catalogue-filters, catalogue-book, shelf-name]}
   - {name: "Reading", screens: [reading, dock, contents, text, highlight-menu, meaning, meaning-page, note, picture-note]}
   - {name: "The bar", screens: [topbar, menu, light, sound, battery]}

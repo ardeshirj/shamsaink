@@ -153,11 +153,14 @@ func (m *Panel) Box(id string) image.Rectangle { return m.buttons[id].Add(image.
 
 // At is the button tapped at (x, y) on the screen, with some room around each for a finger: the nearest, for buttons
 // side by side (a bar's segments share a border); "" if none.
-func (m *Panel) At(x, y int) string {
+func (m *Panel) At(x, y int) string { return ButtonAt(m.buttons, x-m.x0, y-m.y0) }
+
+// ButtonAt is At for buttons' boxes on a screen of their own (the Listening screen's).
+func ButtonAt(buttons map[string]image.Rectangle, x, y int) string {
 	const room = 16
-	p := image.Pt(x-m.x0, y-m.y0)
+	p := image.Pt(x, y)
 	id, best := "", room+1
-	for b, r := range m.buttons {
+	for b, r := range buttons {
 		// how far p is outside r, along the farther axis (0 inside)
 		d := max(r.Min.X-p.X, p.X-r.Max.X+1, r.Min.Y-p.Y, p.Y-r.Max.Y+1, 0)
 		if d < best || d == best && b < id {

@@ -1,0 +1,10 @@
+{
+ "placement": "screen",
+ "boxes": {
+  "listening-back": [339, 1062, 490, 1155],
+  "listening-on": [774, 1062, 925, 1155],
+  "listening-page": [455, 1261, 809, 1334],
+  "listening-play": [537, 1035, 727, 1182],
+  "listening-progress": [312, 884, 952, 912]
+ }
+}

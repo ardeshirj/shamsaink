@@ -8,6 +8,9 @@ type Sound struct {
 	Volume    int    // the narration's volume, per cent
 	Paired    bool   // a pair to connect (the one used last); none: a line saying to pair one
 	State     string // while not connected: "" (Connect alone), "connecting" or "failed"
+	Timer     string // planned (2026-12-12): Stop after as set ("Off", "30 min"); "" no Stop after and speed rows
+	Speed     string // planned: the speed ("1.0×"), drawn with Not yet
+	Note      string // planned (2026-12-12): the word of a grey line under Play (play-asleep, play-by-chapter); "" none
 }
 
 // DrawSound draws the Listen sheet, opened by the dock's Listen in its place at the bottom of a screen h px high

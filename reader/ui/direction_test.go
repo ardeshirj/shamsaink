@@ -21,6 +21,8 @@ var interfaceWords = map[string]string{
 	"battery.html div.level {{.Level}}":             "the battery's level, a number",
 	"battery.html span.state {{.State}}":            "the battery's state, our words",
 	"button span.b {{.Label}}":                      "a button's label, our words",
+	"listening.html p.sub {{.Left}}":                "the minutes left in the chapter, our words (planned)",
+	"listening.html p.sub {{.}}":                    "when Stop after stops the narration, our words (planned)",
 	"catalogue-book.html dt {{index . 0}}":          "a fact's name, our words",
 	"catalogue-book.html span.b {{.Read}}":          "Read, our word",
 	"catalogue-filters.html span.b {{.Show}}":       "Show n books, our words",

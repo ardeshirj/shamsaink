@@ -86,3 +86,16 @@ func TestStopAfter(t *testing.T) {
 		t.Error("End of chapter: minutes left, want none")
 	}
 }
+
+func TestCueAtShare(t *testing.T) {
+	cs := listenCues() // document 0: words 0-5, 6 s
+	for _, c := range []struct {
+		i     int
+		share float64
+		want  int
+	}{{3, 0, 0}, {3, 0.5, 3}, {3, 0.99, 5}, {3, 1, 5}, {7, 0.5, 8}, {3, -1, 0}} {
+		if got := cueAtShare(cs, c.i, c.share); got != c.want {
+			t.Errorf("cueAtShare(%d, %g) = %d, want %d", c.i, c.share, got, c.want)
+		}
+	}
+}

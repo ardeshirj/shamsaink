@@ -204,5 +204,15 @@
   "wifi-off-dictionaries": "Wi-Fi is off. Turn it on to get dictionaries?",
   "dictionary-failed": "The dictionary could not be downloaded. Try again later.",
   "dictionary-unverified": "The dictionary downloaded could not be verified, so it was not added.",
-  "update-not-here": "Updates over Wi-Fi are not on this device yet: install new versions with a computer."
+  "update-not-here": "Updates over Wi-Fi are not on this device yet: install new versions with a computer.",
+  "play-asleep": "Keeps playing while the device sleeps",
+  "play-by-chapter": "Follows the book by chapter, without the underline",
+  "listening-left": "%d min left in this chapter",
+  "listening-page": "Back to book",
+  "listening-timer": "Stop after",
+  "listening-timer-off": "Off",
+  "listening-timer-end": "End of chapter",
+  "listening-speed": "Speed",
+  "listening-speed-not-yet": "Not yet",
+  "listening-stops": "Stops in %d min"
 }

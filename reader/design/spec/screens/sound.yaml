@@ -14,5 +14,8 @@ controls:
   - {id: volume, component: slider, action: act, does: "set the narration's volume (a gain on our sound, remembered per pair of headphones)", when: "headphones are connected", emits: "volume \\d+", press: volume-dec, undo: volume-inc, walk: "never: needs headphones connected, which the walk does not do (a Sound scenario: to write)"}
   - {id: disconnect, component: button, action: act, does: "disconnect the headphones (Connect takes its place)", when: "headphones are connected", emits: "headphones disconnecting", walk: "never: needs headphones connected"}
   - {id: connect, component: button, action: act, does: "connect the pair used last, Bluetooth restarted first if it is stuck", when: "no headphones are connected", emits: "headphones (connected|not connected)", walk: "never: needs headphones switched on near the device"}
+  - {id: timer, component: stepper, action: act, does: "Stop after (planned 2026-12-12; named so beside Settings' Sleep after, which it is not): the narration paused once it runs out, Sleep after counting from then; Off at first and once it has run out (one time, as Apple's and Audible's timers), not remembered", values: ["Off", "15 min", "30 min", "60 min", "End of chapter"]}
+  - {id: speed, component: stepper, action: act, does: "the narration's speed, its pitch kept, remembered for each book as the Text settings (planned 2026-12-12; not yet: the Kobo's CPU to be measured for the stretch)", values: ["0.8×", "0.9×", "1.0×", "1.1×", "1.25×", "1.5×"]}
 dismiss: tap-outside
-words: [play, volume, disconnect, connect, connecting, connect-failed, pair-first, listen-connect-first]
+planned: [asleep, by-chapter, timer]
+words: [play-asleep, play-by-chapter, listening-timer, listening-timer-off, listening-timer-end, listening-speed, listening-speed-not-yet, play, volume, disconnect, connect, connecting, connect-failed, pair-first, listen-connect-first]

@@ -10,10 +10,17 @@ off it closes it, to the page. */ -}}
 {{template "head" ""}}<style>
 /* Play at the start, Disconnect at the far end of the same row */
 .row.ends { justify-content: space-between; }
+/* planned (2026-12-12): a grey line under Play saying what it does */
+/* planned: the sleep timer's value a phrase ("End of chapter") */
+div.set { grid-template-columns: 1fr 2.4em 7.5em 2.4em; }
+div.set > .v { white-space: nowrap; }
+p.sub { margin: 0.2em 0 0.6em; font-size: 0.75em; color: #444; }
 </style></head><body>
 {{- if .Connected}}
 <div class="row ends"><span class="b" id="{{id "play"}}">{{icon "play"}} {{t "play"}}</span><span class="b" id="{{id "disconnect"}}">{{icon "bluetooth"}} {{t "disconnect"}}</span></div>
+{{with .Note}}<p class="sub">{{t .}}</p>{{end}}
 {{template "slider" slide (t "volume") "volume" "" .VolumeShare "speaker-low" "speaker-high" false}}
+{{- if .Timer}}<div class="set">{{template "stepper" step (t "listening-timer") "timer" .Timer}}{{template "stepper" step (t "listening-speed") "speed" .Speed (t "listening-speed-not-yet")}}</div>{{end}}
 {{- else if .Paired}}
 <p>{{t "listen-connect-first"}}</p><div class="row"><span class="b" id="{{id "connect"}}">{{icon "bluetooth"}} {{t "connect"}}</span>
 {{- if eq .State "connecting"}}<span id="panel-end">{{t "connecting"}}</span>{{else if eq .State "failed"}}<span id="panel-end">{{t "connect-failed"}}</span>{{end}}</div>

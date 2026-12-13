@@ -2,7 +2,12 @@ package main
 
 import (
 	"fmt"
+	"image"
 	"time"
+
+	"shamsainkreader/device"
+	"shamsainkreader/library"
+	"shamsainkreader/ui"
 )
 
 // Listening (planned 2026-12-12, "Narration through sleep": reader/design/spec/screens/listening.yaml): the narration
@@ -32,6 +37,22 @@ func cueBy(cues []cue, i int, d float64) int {
 		d += clipLen(cues[i])
 	}
 	return i
+}
+
+// cueAtShare is the word at share (0 to 1) of word i's document's narration.
+func cueAtShare(cues []cue, i int, share float64) int {
+	if i < 0 || i >= len(cues) {
+		return i
+	}
+	start := i
+	for start > 0 && cues[start-1].doc == cues[i].doc {
+		start--
+	}
+	last := i
+	for last+1 < len(cues) && cues[last+1].doc == cues[i].doc {
+		last++
+	}
+	return min(cueBy(cues, start, min(max(share, 0), 1)*leftInDoc(cues, start)), last) // the chapter's end: its last word
 }
 
 // leftInDoc is the narration left in word i's document (its chapter), from the start of word i, in seconds.
@@ -79,7 +100,9 @@ func (s *session) playOn(i int) {
 		return
 	}
 	if s.nar != nil {
+		s.replaying = true
 		s.silence()
+		s.replaying = false
 	}
 	s.playCues(s.narration[i:], i, fmt.Sprintf("on from word %d", i))
 }
@@ -146,4 +169,134 @@ func (a stopAfter) minutesLeft(now time.Time) int {
 		return 0
 	}
 	return int((a.at.Sub(now) + time.Minute - 1) / time.Minute)
+}
+
+// The Listening screen (planned, listening.yaml): the page's place while the narration plays on, from the power button.
+// The voice goes on, the page is not drawn (the place followed quietly: narratedPage, markLines), and Back to book, or
+// the power button again, shows the page where the voice is, read-along going on.
+type listenView struct {
+	boxes map[string]image.Rectangle
+	shown string // what its changing lines said when drawn (the minutes left, Stop after, playing): drawn again when it changes
+}
+
+// listeningNow is what the Listening screen shows now.
+func (s *session) listeningNow() ui.Listening {
+	r, t := s.r, s.r.pub.Manifest.Metadata.Title()
+	l := ui.Listening{Title: t, Dir: map[bool]string{true: "rtl", false: "ltr"}[r.rtl], Lang: s.langCode, Playing: s.nar != nil}
+	if c := r.chapter(s.toc); c >= 0 {
+		l.Chapter = s.toc[c].title
+	}
+	i := s.playingAt()
+	if i < 0 {
+		i = s.resumeAt
+	}
+	if i >= 0 {
+		l.Share, l.MinutesLeft = shareOfDoc(s.narration, i), int(leftInDoc(s.narration, i)/60+0.5)
+	}
+	l.StopsIn = s.stopAfter.minutesLeft(time.Now())
+	return l
+}
+
+// showListening puts the Listening screen in the page's place: anything open over the page closed, the underline let go.
+func (s *session) showListening() {
+	s.closeContents()
+	s.mn, s.sel, s.nav, s.sheet, s.list, s.tabs, s.alone = nil, nil, nil, nil, nil, nil, false
+	if s.nar != nil {
+		s.nar.bars, s.nar.turn = nil, nil
+	}
+	s.ls = &listenView{}
+	fmt.Println("listening: shown")
+	s.drawListening(true)
+}
+
+// drawListening draws the Listening screen: whole (a flash: from the page, or back from sleep), else only when what it
+// says has changed (a minute gone, played or paused).
+func (s *session) drawListening(whole bool) {
+	if s.ls == nil {
+		return
+	}
+	l := s.listeningNow()
+	now := fmt.Sprint(l.MinutesLeft, l.StopsIn, l.Playing, l.Share > 0)
+	if !whole && now == s.ls.shown {
+		return
+	}
+	s.ls.shown = now
+	// the cover as the library's tile has it (whatever Settings' Sleep screen says): the sleep screen's, made at the
+	// screen's size, when there is one; else the tile's picture; else its words
+	b := s.rd.chosen
+	if b.Hash != s.r.hash {
+		b = library.Book{Hash: s.r.hash, Title: l.Title, Lang: s.langCode}
+	}
+	var cover image.Image
+	for _, f := range []string{library.SleepCoverFile(s.rd.dir, b.Hash), library.CoverFile(s.rd.dir, b.Hash)} {
+		if c, err := library.ReadCover(f); err == nil && s.set.Cover[b.ID] != "words" {
+			cover = c.RGBA()
+			break
+		}
+	}
+	book := shownBook(b)
+	W, H := s.scr.W, s.scr.H
+	img, boxes := ui.DrawListening(cover, book, l, s.scr.Inverted(), s.rd.fonts, W, H)
+	s.ls.boxes = boxes
+	wf := uint32(device.WfREAGL)
+	if whole {
+		wf = device.WfGC16
+	}
+	s.scr.ShowRGBA(img, img.Rect, wf, whole)
+}
+
+// inListening answers a tap on the Listening screen.
+func (s *session) inListening(g device.Gesture) {
+	if g.Hold != device.NotHeld || g.Swipe {
+		return
+	}
+	id := ui.ButtonAt(s.ls.boxes, g.X, g.Y)
+	if s.nar == nil && id != "listening-page" && id != "" && s.dev.Headphones() == "" {
+		// to play with no headphones (gone while asleep, or switched off): the page and its Listen tab, to connect
+		// them, as a speaker tapped without them (canSay)
+		fmt.Println("listening: no headphones, the Listen tab")
+		s.backToBook()
+		s.canSay()
+		return
+	}
+	switch id {
+	case "listening-play":
+		if s.nar != nil {
+			s.silence()
+		} else if !s.resume() {
+			return
+		}
+	case "listening-back":
+		s.skip(-15)
+	case "listening-on":
+		s.skip(15)
+	case "listening-page":
+		s.backToBook()
+		return
+	case "listening-progress": // the share of the chapter tapped
+		b := s.ls.boxes[id]
+		share := float64(g.X-b.Min.X) / float64(max(b.Dx(), 1))
+		switch i := s.playingAt(); {
+		case i >= 0:
+			s.playOn(cueAtShare(s.narration, i, share))
+		case s.resumeAt >= 0:
+			s.resumeAt = cueAtShare(s.narration, s.resumeAt, share)
+		}
+	default:
+		return
+	}
+	fmt.Println("listening:", map[bool]string{true: "playing", false: "paused"}[s.nar != nil])
+	s.drawListening(false)
+}
+
+// backToBook takes the Listening screen away: the page where the voice is (or was) shown whole, read-along going on.
+func (s *session) backToBook() {
+	s.ls = nil
+	fmt.Println("listening: back to the book")
+	r := s.r
+	first, _ := r.book.Layout(r.doc)
+	s.shown = s.rd.pages.get(r, r.doc, r.at, first+r.at)
+	s.rd.pages.touch(s.shown)
+	s.turns = 0
+	s.showPage(device.WfGC16, true)
 }
