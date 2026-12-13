@@ -14,8 +14,9 @@ const LIMIT: usize = 24 << 20;
 /// The most one picture may take decoded, before it is made small: a picture over it is left blank, as one that cannot
 /// be decoded (review R2, 2026-12-12). A book's pictures were decoded whatever their header said: a PNG saying 20000 by
 /// 20000 asked for 1.6 GB, a 65535-pixel-square JPEG at 1/8 for 200 MB, against about 186 MB free on the Kindle, and a
-/// failed allocation ends the reader at every open of the page. 64 MB keeps a JPEG scan of any size (decoded scaled
-/// down) and a PNG or GIF page up to about 16 megapixels (4 bytes a pixel).
+/// failed allocation ends the reader at every open of the page. 64 MB keeps a baseline JPEG scan of any size (decoded
+/// scaled down), a progressive JPEG up to about 10 megapixels (its coefficients at full size: jpeg_bytes), and a PNG
+/// or GIF page up to about 16 megapixels at 8 bits (4 bytes a pixel; a 16-bit one up to about 5.6: other).
 const DECODE_LIMIT: usize = 64 << 20;
 
 #[derive(Default)]
@@ -48,7 +49,7 @@ impl Cache {
         if w == 0 || h == 0 {
             return None; // a header saying no size (clamp(1, 0) below would panic)
         }
-        let size =|n: u32, s: f64| ((n as f64 * s).ceil() as u32).clamp(1, n);
+        let size = |n: u32, s: f64| ((n as f64 * s).ceil() as u32).clamp(1, n);
         let (tw, th) = (size(w, a.hypot(b)), size(h, c.hypot(d)));
         // the softening is meant on the screen: a picture drawn larger than it is (decoded at its own size) is
         // blurred that much less before it is enlarged
@@ -107,17 +108,11 @@ pub fn enlarged(transform: Affine) -> bool {
 /// least nine tenths of the size, as the time goes with the decoded size), anything else at full size, then each pixel
 /// the average of those it covers (or, up to a tenth larger, the nearest).
 fn decode(file: &[u8], width: u32, height: u32, soften: f32) -> Option<ImageData> {
-    let (w, h, channels, px) = jpeg(file, width, height).or_else(|| {
-        // its size read from its header first: refused when its pixels, as RGBA, would take more than DECODE_LIMIT
-        let reader = || image::ImageReader::new(std::io::Cursor::new(file)).with_guessed_format().ok();
-        let (w, h) = reader()?.into_dimensions().ok()?;
-        if w as u64 * h as u64 * 4 > DECODE_LIMIT as u64 {
-            return None;
-        }
-        let img = reader()?.decode().ok()?;
-        let (w, h) = (img.width(), img.height());
-        Some(if img.color().has_alpha() { (w, h, 4, img.into_rgba8().into_raw()) } else { (w, h, 3, img.into_rgb8().into_raw()) })
-    })?;
+    let (w, h, channels, px) = match jpeg(file, width, height) {
+        Jpeg::Decoded(p) => p,
+        Jpeg::TooLarge => return None, // nor tried by the image crate, which would decode it at full size
+        Jpeg::Other => other(file)?,
+    };
     let mut px = shrink(&px, w, h, channels, width, height);
     if soften > 0.0 {
         blur_picture(&mut px, width as usize, height as usize, soften);
@@ -145,23 +140,78 @@ fn blur_picture(px: &mut [u8], w: usize, h: usize, sigma: f32) {
     }
 }
 
-fn jpeg(file: &[u8], width: u32, height: u32) -> Option<(u32, u32, usize, Vec<u8>)> {
-    if !file.starts_with(&[0xFF, 0xD8]) {
+/// Any picture but a JPEG jpeg() decodes, by the image crate at full size: its size and colours read from its header
+/// first, refused when decoding it would take more than DECODE_LIMIT. That is its pixels as decoded (a 16-bit PNG's
+/// 8 bytes a pixel) and, unless they are 8-bit RGB or RGBA already, their RGB or RGBA copy; and never more than 4
+/// bytes a pixel counted (review R2's first rule, kept).
+fn other(file: &[u8]) -> Option<(u32, u32, usize, Vec<u8>)> {
+    use image::ImageDecoder;
+    let d = image::ImageReader::new(std::io::Cursor::new(file)).with_guessed_format().ok()?.into_decoder().ok()?;
+    let (w, h) = d.dimensions();
+    let pixels = w as u64 * h as u64;
+    let color = d.color_type();
+    let copy = match color {
+        image::ColorType::Rgb8 | image::ColorType::Rgba8 => 0, // into_rgb8 and into_rgba8 keep its own buffer
+        _ => pixels * if color.has_alpha() { 4 } else { 3 },
+    };
+    if pixels * 4 > DECODE_LIMIT as u64 || d.total_bytes().saturating_add(copy) > DECODE_LIMIT as u64 {
         return None;
+    }
+    let img = image::DynamicImage::from_decoder(d).ok()?;
+    let (w, h) = (img.width(), img.height());
+    Some(if img.color().has_alpha() { (w, h, 4, img.into_rgba8().into_raw()) } else { (w, h, 3, img.into_rgb8().into_raw()) })
+}
+
+/// What jpeg() made of a file.
+enum Jpeg {
+    /// Decoded, scaled down: width, height, channels (1 or 3), pixels.
+    Decoded((u32, u32, usize, Vec<u8>)),
+    /// Its header says decoding it would take more than DECODE_LIMIT: not decoded at all.
+    TooLarge,
+    /// Not a JPEG, one in colours left to the image crate (16-bit grey, CMYK), or one it could not decode.
+    Other,
+}
+
+fn jpeg(file: &[u8], width: u32, height: u32) -> Jpeg {
+    if !file.starts_with(&[0xFF, 0xD8]) {
+        return Jpeg::Other;
     }
     let mut d = jpeg_decoder::Decoder::new(file);
     let near = |n: u32| (n * 9).div_ceil(10).min(u16::MAX as u32) as u16;
-    let (w, h) = d.scale(near(width), near(height)).ok()?;
-    if w as u64 * h as u64 * 3 > DECODE_LIMIT as u64 {
-        return None; // the size it would be decoded at, from its header: too large (nor tried by the image crate)
+    // its header first: info() gives the full size only until scale() (then the scaled one)
+    let (Ok(()), Some(info)) = (d.read_info(), d.info()) else { return Jpeg::Other };
+    let Ok((w, h)) = d.scale(near(width), near(height)) else { return Jpeg::Other };
+    if jpeg_bytes(&info, w, h) > DECODE_LIMIT as u64 {
+        return Jpeg::TooLarge;
     }
-    let px = d.decode().ok()?;
-    let channels = match d.info()?.pixel_format {
+    let channels = match info.pixel_format {
         jpeg_decoder::PixelFormat::L8 => 1,
         jpeg_decoder::PixelFormat::RGB24 => 3,
-        _ => return None, // 16-bit grey, CMYK: left to the image crate
+        _ => return Jpeg::Other, // 16-bit grey, CMYK: left to the image crate
     };
-    Some((w as u32, h as u32, channels, px))
+    match d.decode() {
+        Ok(px) => Jpeg::Decoded((w as u32, h as u32, channels, px)),
+        Err(_) => Jpeg::Other,
+    }
+}
+
+/// The bytes jpeg-decoder takes for a JPEG decoded at w × h (scaled down): its pixels at that size, 3 bytes each at
+/// most; and for a progressive JPEG its coefficients first, at full size whatever the scale, 2 bytes a sample for
+/// every 8 × 8 block of every component (decoder.rs, at the first scan). Each component counted at full size and the
+/// picture rounded up to 16 pixels, as no sampling is smaller: 6 bytes a pixel for colour, a 4:2:0 file's 3 over
+/// counted (review of R2, P1).
+fn jpeg_bytes(info: &jpeg_decoder::ImageInfo, w: u16, h: u16) -> u64 {
+    let scaled = w as u64 * h as u64 * 3;
+    if info.coding_process != jpeg_decoder::CodingProcess::DctProgressive {
+        return scaled;
+    }
+    let components = match info.pixel_format {
+        jpeg_decoder::PixelFormat::L8 | jpeg_decoder::PixelFormat::L16 => 1,
+        jpeg_decoder::PixelFormat::RGB24 => 3,
+        jpeg_decoder::PixelFormat::CMYK32 => 4,
+    };
+    let up = |n: u16| (n as u64).div_ceil(16) * 16;
+    scaled + up(info.width) * up(info.height) * components * 2
 }
 
 /// RGBA at width × height (no more than a little larger than the source) from 1, 3 or 4 channels: each pixel the average of the source
@@ -260,13 +310,28 @@ mod tests {
         out
     }
 
-    /// A small JPEG whose header (SOF0) is made to say w by h: no file that size need be made.
+    fn png16(w: u32, h: u32) -> Vec<u8> {
+        let mut out = vec![];
+        let px = vec![0u8; (w * h * 8) as usize];
+        image::codecs::png::PngEncoder::new(&mut out).write_image(&px, w, h, image::ExtendedColorType::Rgba16).unwrap();
+        out
+    }
+
+    /// A small colour JPEG whose header (SOF0) is made to say w by h: no file that size need be made.
     fn jpeg_saying(w: u16, h: u16) -> Vec<u8> {
         let mut out = vec![];
-        image::codecs::jpeg::JpegEncoder::new(&mut out).write_image(&[0u8; 64], 8, 8, image::ExtendedColorType::L8).unwrap();
+        image::codecs::jpeg::JpegEncoder::new(&mut out).write_image(&[0u8; 192], 8, 8, image::ExtendedColorType::Rgb8).unwrap();
         let sof = out.windows(2).position(|m| m == [0xFF, 0xC0]).unwrap();
         out[sof + 5..sof + 7].copy_from_slice(&h.to_be_bytes());
         out[sof + 7..sof + 9].copy_from_slice(&w.to_be_bytes());
+        out
+    }
+
+    /// The same, its header saying progressive (SOF2): only its header is read before it is refused.
+    fn progressive_saying(w: u16, h: u16) -> Vec<u8> {
+        let mut out = jpeg_saying(w, h);
+        let sof = out.windows(2).position(|m| m == [0xFF, 0xC0]).unwrap();
+        out[sof + 1] = 0xC2;
         out
     }
 
@@ -274,6 +339,11 @@ mod tests {
     fn a_picture_within_the_limit_is_decoded() {
         let p = decode(&png(64, 48), 32, 24, 0.0).expect("decoded");
         assert_eq!((p.width, p.height), (32, 24));
+        // a JPEG, by jpeg-decoder
+        let mut j = vec![];
+        image::codecs::jpeg::JpegEncoder::new(&mut j).write_image(&[90u8; 64 * 48 * 3], 64, 48, image::ExtendedColorType::Rgb8).unwrap();
+        assert!(matches!(jpeg(&j, 32, 24), Jpeg::Decoded((64, 48, 3, _)) | Jpeg::Decoded((32, 24, 3, _))));
+        assert_eq!(decode(&j, 32, 24, 0.0).map(|p| (p.width, p.height)), Some((32, 24)));
     }
 
     #[test]
@@ -282,8 +352,29 @@ mod tests {
         assert!(decode(&png(4200, 4000), 420, 400, 0.0).is_none());
         // 60000 × 60000 by its header: 7500 × 7500 × 3 bytes even at 1/8, then 14 GB for the image crate
         let big = jpeg_saying(60000, 60000);
-        assert!(jpeg(&big, 1000, 1000).is_none());
+        assert!(matches!(jpeg(&big, 1000, 1000), Jpeg::TooLarge));
         assert!(decode(&big, 1000, 1000, 0.0).is_none());
+    }
+
+    #[test]
+    fn a_progressive_jpeg_is_counted_at_full_size() {
+        // 8000 × 8000 at 1/8 is 3 MB of pixels; its coefficients, at full size, take 384 MB (review of R2, P1)
+        assert!(matches!(jpeg(&progressive_saying(8000, 8000), 1000, 1000), Jpeg::TooLarge));
+        assert!(decode(&progressive_saying(8000, 8000), 1000, 1000, 0.0).is_none());
+        // the same size baseline is decoded a row of blocks at a time: not refused for its size
+        assert!(!matches!(jpeg(&jpeg_saying(8000, 8000), 1000, 1000), Jpeg::TooLarge));
+        // a progressive one within the limit: 3000 × 3000 is 54 MB of coefficients and 27 MB of pixels at full size
+        assert!(matches!(jpeg(&progressive_saying(2000, 2000), 1000, 1000), Jpeg::Decoded(_) | Jpeg::Other));
+        assert!(matches!(jpeg(&progressive_saying(3000, 3000), 3000, 3000), Jpeg::TooLarge));
+    }
+
+    #[test]
+    fn a_16_bit_png_is_counted_as_decoded() {
+        // 2400 × 2400 RGBA, 16 bits: 46 MB decoded and 23 MB as 8-bit RGBA, over the limit; as 4 bytes a pixel it
+        // would have passed (review of R2, P4)
+        assert!(decode(&png16(2400, 2400), 240, 240, 0.0).is_none());
+        let p = decode(&png16(64, 48), 32, 24, 0.0).expect("a small one decoded");
+        assert_eq!((p.width, p.height), (32, 24));
     }
 
     #[test]
