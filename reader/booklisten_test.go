@@ -1,6 +1,7 @@
 package main
 
 import (
+	"image"
 	"math"
 	"testing"
 	"time"
@@ -97,5 +98,37 @@ func TestCueAtShare(t *testing.T) {
 		if got := cueAtShare(cs, c.i, c.share); got != c.want {
 			t.Errorf("cueAtShare(%d, %g) = %d, want %d", c.i, c.share, got, c.want)
 		}
+	}
+}
+
+func TestChapterFrom(t *testing.T) {
+	cs := listenCues() // document 0: words 0-5; document 1: words 6-9; a second each
+	for _, c := range []struct {
+		i       int
+		forward bool
+		want    int
+	}{
+		{2, true, 6},  // the next chapter's first word
+		{8, true, 8},  // the last chapter: stays
+		{4, false, 0}, // 4 s into the chapter: its start
+		{7, false, 0}, // 1 s into the chapter: the one before
+		{9, false, 6}, // 3 s in: its own start
+		{1, false, 0}, // the first chapter: its start
+	} {
+		if got := chapterFrom(cs, c.i, c.forward); got != c.want {
+			t.Errorf("chapterFrom(%d, %v) = %d, want %d", c.i, c.forward, got, c.want)
+		}
+	}
+}
+
+func TestChanged(t *testing.T) {
+	a, b := image.NewRGBA(image.Rect(0, 0, 10, 10)), image.NewRGBA(image.Rect(0, 0, 10, 10))
+	if r := changed(a, b); !r.Empty() {
+		t.Errorf("the same: %v, want empty", r)
+	}
+	b.Pix[(3*10+2)*4] = 9   // (2, 3)
+	b.Pix[(5*10+6)*4+1] = 9 // (6, 5)
+	if r := changed(a, b); r != image.Rect(2, 3, 7, 6) {
+		t.Errorf("changed = %v, want (2,3)-(7,6)", r)
 	}
 }

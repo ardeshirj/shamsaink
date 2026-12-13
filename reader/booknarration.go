@@ -440,7 +440,7 @@ func (s *session) playCues(cues []cue, base int, what string) {
 // due sets the word's timer to the next thing the narration has due, or ends it if nothing is.
 func (s *session) due() {
 	at, ok := s.nar.due()
-	if s.ls != nil { // the Listening screen: its minutes left, as they change
+	if s.ls != nil && !s.replaying { // the Listening screen: its minutes left, as they change (not while started again: its caller draws it)
 		s.drawListening(false)
 	}
 	if ok && s.nar.next >= len(s.nar.cues) && !time.Now().Before(at) { // the last word has been said

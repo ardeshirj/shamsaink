@@ -314,6 +314,8 @@ func (s *session) input(e device.Event) {
 		if e.Sound && s.sp.soundEvent(e, s.listening()) { // the Listen tab, if shown, as the headphones are now
 			s.drawListen(device.WfREAGL)
 		}
+	case s.ls != nil && e.Button != 0:
+		s.listenButton(e.Button, e.Held)
 	case s.ls != nil:
 		s.inListening(e.Gesture)
 	case s.nar != nil:

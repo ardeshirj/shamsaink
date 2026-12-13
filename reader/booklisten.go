@@ -55,6 +55,35 @@ func cueAtShare(cues []cue, i int, share float64) int {
 	return min(cueBy(cues, start, min(max(share, 0), 1)*leftInDoc(cues, start)), last) // the chapter's end: its last word
 }
 
+// chapterFrom is the word to go to from word i for the next chapter (forward: the first word of a later document; i
+// itself at the last) or the previous: the start of word i's own chapter, or the one before when its first 3 s are
+// not past, as a player's back button.
+func chapterFrom(cues []cue, i int, forward bool) int {
+	if i < 0 || i >= len(cues) {
+		return i
+	}
+	if forward {
+		for j := i + 1; j < len(cues); j++ {
+			if cues[j].doc != cues[i].doc {
+				return j
+			}
+		}
+		return i
+	}
+	start := i
+	for start > 0 && cues[start-1].doc == cues[i].doc {
+		start--
+	}
+	heard := 0.0
+	for j := start; j < i; j++ {
+		heard += clipLen(cues[j])
+	}
+	if heard >= 3 || start == 0 {
+		return start
+	}
+	return chapterFrom(cues, start-1, false)
+}
+
 // leftInDoc is the narration left in word i's document (its chapter), from the start of word i, in seconds.
 func leftInDoc(cues []cue, i int) float64 {
 	if i < 0 || i >= len(cues) {
@@ -99,10 +128,18 @@ func (s *session) playOn(i int) {
 	if i < 0 || i >= len(s.narration) {
 		return
 	}
+	s.replaying = true // one stop and start: the Listening screen drawn once, by the caller
+	defer func() { s.replaying = false }()
 	if s.nar != nil {
-		s.replaying = true
 		s.silence()
-		s.replaying = false
+	}
+	if s.ls != nil { // the place moved at once, so the screen says the right chapter the first time
+		c := s.narration[i]
+		if p, _ := s.r.book.Find(c.doc, c.id); p >= 0 {
+			s.nar = &narrator{base: -1} // narratedPage's quiet path wants one; replaced at once
+			s.narratedPage(c.doc, p)
+			s.nar = nil
+		}
 	}
 	s.playCues(s.narration[i:], i, fmt.Sprintf("on from word %d", i))
 }
@@ -176,7 +213,8 @@ func (a stopAfter) minutesLeft(now time.Time) int {
 // the power button again, shows the page where the voice is, read-along going on.
 type listenView struct {
 	boxes map[string]image.Rectangle
-	shown string // what its changing lines said when drawn (the minutes left, Stop after, playing): drawn again when it changes
+	shown string      // what its changing lines said when drawn (the chapter, minutes left, Stop after, playing): drawn again when it changes
+	img   *image.RGBA // the screen as last drawn: only what changed is refreshed
 }
 
 // listeningNow is what the Listening screen shows now.
@@ -216,7 +254,7 @@ func (s *session) drawListening(whole bool) {
 		return
 	}
 	l := s.listeningNow()
-	now := fmt.Sprint(l.MinutesLeft, l.StopsIn, l.Playing, l.Share > 0)
+	now := fmt.Sprint(l.Chapter, l.MinutesLeft, l.StopsIn, l.Playing, l.Share > 0)
 	if !whole && now == s.ls.shown {
 		return
 	}
@@ -238,20 +276,58 @@ func (s *session) drawListening(whole bool) {
 	W, H := s.scr.W, s.scr.H
 	img, boxes := ui.DrawListening(cover, book, l, s.scr.Inverted(), s.rd.fonts, W, H)
 	s.ls.boxes = boxes
-	wf := uint32(device.WfREAGL)
-	if whole {
-		wf = device.WfGC16
+	if whole || s.ls.img == nil {
+		s.scr.ShowRGBA(img, img.Rect, device.WfGC16, true)
+	} else if r := changed(s.ls.img, img); !r.Empty() { // only the lines that changed (a minute, Play's icon, the chapter)
+		s.scr.ShowRGBA(img, r, device.WfREAGL, false)
 	}
-	s.scr.ShowRGBA(img, img.Rect, wf, whole)
+	s.ls.img = img
 }
 
-// inListening answers a tap on the Listening screen.
+// changed is the smallest rectangle holding every pixel that differs between a and b (the same size); empty if none.
+func changed(a, b *image.RGBA) image.Rectangle {
+	if a.Rect != b.Rect {
+		return b.Rect
+	}
+	r := image.Rectangle{}
+	w := b.Rect.Dx()
+	for y := 0; y < b.Rect.Dy(); y++ {
+		row := y * b.Stride
+		for x := 0; x < w; x++ {
+			i := row + x*4
+			if a.Pix[i] != b.Pix[i] || a.Pix[i+1] != b.Pix[i+1] || a.Pix[i+2] != b.Pix[i+2] {
+				r = r.Union(image.Rect(x, y, x+1, y+1))
+			}
+		}
+	}
+	return r
+}
+
+// inListening answers a tap on the Listening screen, or a hold: on 15 s back or on, the previous or next chapter.
 func (s *session) inListening(g device.Gesture) {
-	if g.Hold != device.NotHeld || g.Swipe {
+	if g.Swipe || g.Hold != device.NotHeld && g.Hold != device.Held {
 		return
 	}
-	id := ui.ButtonAt(s.ls.boxes, g.X, g.Y)
-	if s.nar == nil && id != "listening-page" && id != "" && s.dev.Headphones() == "" {
+	s.listenAct(ui.ButtonAt(s.ls.boxes, g.X, g.Y), g.Hold == device.Held, g.X)
+}
+
+// listenButton answers a page button on the Listening screen as its 15 s buttons: forward 15 s on, back 15 s back;
+// held, the next or previous chapter, as a held page button turns chapters on a page.
+func (s *session) listenButton(b int, held bool) {
+	id := "listening-back"
+	if b > 0 {
+		id = "listening-on"
+	}
+	s.listenAct(id, held, 0)
+}
+
+// listenAct does what the Listening screen's control id does: held (15 s back or on), a chapter; x is where its
+// progress was tapped.
+func (s *session) listenAct(id string, held bool, x int) {
+	if id == "" || held && id != "listening-back" && id != "listening-on" {
+		return
+	}
+	if s.nar == nil && id != "listening-page" && s.dev.Headphones() == "" {
 		// to play with no headphones (gone while asleep, or switched off): the page and its Listen tab, to connect
 		// them, as a speaker tapped without them (canSay)
 		fmt.Println("listening: no headphones, the Listen tab")
@@ -266,16 +342,25 @@ func (s *session) inListening(g device.Gesture) {
 		} else if !s.resume() {
 			return
 		}
-	case "listening-back":
-		s.skip(-15)
-	case "listening-on":
-		s.skip(15)
+	case "listening-back", "listening-on":
+		forward := id == "listening-on"
+		if !held {
+			s.skip(map[bool]float64{true: 15, false: -15}[forward])
+			break
+		}
+		switch i := s.playingAt(); {
+		case i >= 0:
+			s.playOn(chapterFrom(s.narration, i, forward))
+		case s.resumeAt >= 0:
+			s.resumeAt = chapterFrom(s.narration, s.resumeAt, forward)
+		}
+		fmt.Println("listening: chapter", map[bool]string{true: "next", false: "back"}[forward])
 	case "listening-page":
 		s.backToBook()
 		return
 	case "listening-progress": // the share of the chapter tapped
 		b := s.ls.boxes[id]
-		share := float64(g.X-b.Min.X) / float64(max(b.Dx(), 1))
+		share := float64(x-b.Min.X) / float64(max(b.Dx(), 1))
 		switch i := s.playingAt(); {
 		case i >= 0:
 			s.playOn(cueAtShare(s.narration, i, share))
