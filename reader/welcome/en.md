@@ -82,6 +82,20 @@ Tap a footnote's number to read the note in a card beside it, without leaving th
 
 Some books, such as language books, have a speaker beside a word or a sentence: tap it to hear it once through your headphones.
 
+# Listening
+
+A narrated book can be read aloud through Bluetooth headphones, each word underlined as it is said. In the dock, tap **Listen**, then **Play**. Tap the page to stop.
+
+While it reads aloud, press the power button: the voice goes on, and the page is put away for a small player.
+
+![](listening-playing-en.png){.page}
+
+- **⏸ / ▶** pauses, and plays on from the word it stopped on.
+- **15** goes 15 seconds back or on; hold it for the previous or next chapter. The page buttons do the same.
+- **Back to book**, or the power button again, shows the page where the voice is, still reading aloud.
+
+To stop at a time, set **Stop after** in the Listen tab: 15, 30 or 60 minutes, or the end of the chapter. It goes back to Off once it has stopped.
+
 # Light and sleep
 
 In the bar, tap the sun to set the light and, where your device has it, its warmth.
@@ -90,7 +104,7 @@ In the bar, tap the sun to set the light and, where your device has it, its warm
 
 **Dark mode** shows white text on black. **Clean screen** clears the grey shadows that e-ink leaves behind over time. To have the screen cleaned on its own every few pages, in light and in dark mode, go to **Settings** in the library's menu.
 
-Press the power button to put the device to sleep. While a book is read aloud, the power button keeps the voice going instead: the page is put away for a small player, where you can pause, go 15 seconds back or on (hold for a chapter), and tap **Back to book** to see the page again. If it is left untouched, it sleeps by itself after the time set in **Settings → Sleep after**. **Settings → Sleep screen** shows the cover of the book you are reading while it sleeps, or pictures of your own.
+Press the power button to put the device to sleep (while a book is read aloud, it shows the player instead: see Listening). If it is left untouched, it sleeps by itself after the time set in **Settings → Sleep after**. **Settings → Sleep screen** shows the cover of the book you are reading while it sleeps, or pictures of your own.
 
 # Your books
 
