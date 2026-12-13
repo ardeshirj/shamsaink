@@ -21,32 +21,8 @@ use std::process::{Child, Command, Stdio};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-fn spine(dir: &std::path::Path) -> Vec<String> {
-    let attr = |tag: &str, name: &str| -> Option<String> {
-        let i = tag.find(&format!("{name}=\""))? + name.len() + 2;
-        Some(tag[i..i + tag[i..].find('"')?].to_string())
-    };
-    let container = std::fs::read_to_string(dir.join("META-INF/container.xml")).unwrap();
-    let opf_path = attr(&container[container.find("<rootfile").unwrap()..], "full-path").unwrap();
-    let opf = std::fs::read_to_string(dir.join(&opf_path)).unwrap();
-    let base = opf_path.rsplit_once('/').map(|(b, _)| format!("{b}/")).unwrap_or_default();
-    let mut hrefs = HashMap::new();
-    for item in opf.split("<item ").skip(1) {
-        let tag = &item[..item.find('>').unwrap()];
-        if let (Some(id), Some(href)) = (attr(tag, "id"), attr(tag, "href")) {
-            hrefs.insert(id, href);
-        }
-    }
-    opf.split("<itemref ")
-        .skip(1)
-        .filter_map(|r| attr(&r[..r.find('>').unwrap()], "idref"))
-        .filter_map(|id| hrefs.get(&id).map(|h| format!("{base}{h}")))
-        .collect()
-}
-
-fn ms(t: Instant) -> f64 {
-    t.elapsed().as_secs_f64() * 1e3
-}
+mod common;
+use common::{spine_in_dir, ms, around, union, bar};
 
 /// A path relative to a file's folder, made relative to the book's root ("OEBPS/smil" + "../text/a.xhtml").
 fn resolve(base: &str, rel: &str) -> String {
@@ -102,29 +78,6 @@ fn words(book: &std::path::Path, smil: &str, durations: &str) -> Vec<Word> {
         out.push(Word { doc: resolve(base, doc), id: id.to_string(), at: offset + begin });
     }
     out
-}
-
-/// A rectangle around all these boxes, a few pixels wider, within the page: [left, top, right, bottom].
-fn around(boxes: &[[i32; 4]], w: usize, h: usize) -> [usize; 4] {
-    let pad = 4;
-    let l = boxes.iter().map(|b| b[0]).min().unwrap() - pad;
-    let t = boxes.iter().map(|b| b[1]).min().unwrap() - pad;
-    let r = boxes.iter().map(|b| b[2]).max().unwrap() + pad;
-    let b = boxes.iter().map(|b| b[3]).max().unwrap() + pad;
-    [l.max(0) as usize, t.max(0) as usize, (r.max(0) as usize).min(w), (b.max(0) as usize).min(h)]
-}
-
-fn union(a: [usize; 4], b: [usize; 4]) -> [usize; 4] {
-    [a[0].min(b[0]), a[1].min(b[1]), a[2].max(b[2]), a[3].max(b[3])]
-}
-
-/// The bar under a word's box, just under the lowest ink of the box's line (as blitz-show's).
-fn bar(page: &[u8], w: usize, b: [i32; 4]) -> [i32; 4] {
-    let (gap, thick) = (3, 4);
-    let h = page.len() / w;
-    let (t, bt) = (b[1].max(0) as usize, (b[3].max(0) as usize).min(h));
-    let ink = (t..bt).rev().find(|&y| page[y * w..(y + 1) * w].iter().any(|&p| p < 128)).unwrap_or(bt) as i32;
-    [b[0], ink + 1 + gap, b[2], ink + 1 + gap + thick]
 }
 
 /// The page with a bar under each of these boxes.
@@ -215,7 +168,7 @@ fn main() {
 
     let t = Instant::now();
     let all = words(&dir, smil, durations);
-    let files = spine(&dir);
+    let files = spine_in_dir(&dir);
     let doc = files.iter().position(|f| *f == all[from].doc).expect("the SMIL's document is not in the spine");
     let start = all[from].at;
     let run: Vec<&Word> = all[from..].iter().take_while(|x| x.at < start + seconds && x.doc == all[from].doc).collect();

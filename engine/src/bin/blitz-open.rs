@@ -17,34 +17,8 @@ use blitz_engine::{Book, Dir, Epub, Options, Source};
 use std::sync::Arc;
 use std::time::Instant;
 
-/// The spine's documents, from the OPF the container names (paths from the EPUB's root).
-fn spine(src: &dyn Source) -> Vec<String> {
-    let attr = |tag: &str, name: &str| -> Option<String> {
-        let i = tag.find(&format!("{name}=\""))? + name.len() + 2;
-        Some(tag[i..i + tag[i..].find('"')?].to_string())
-    };
-    let text = |path: &str| String::from_utf8(src.read(path).unwrap_or_else(|| panic!("no {path}"))).unwrap();
-    let container = text("META-INF/container.xml");
-    let opf_path = attr(&container[container.find("<rootfile").unwrap()..], "full-path").unwrap();
-    let opf = text(&opf_path);
-    let base = opf_path.rsplit_once('/').map(|(b, _)| format!("{b}/")).unwrap_or_default();
-    let mut hrefs = std::collections::HashMap::new();
-    for item in opf.split("<item ").skip(1) {
-        let tag = &item[..item.find('>').unwrap()];
-        if let (Some(id), Some(href)) = (attr(tag, "id"), attr(tag, "href")) {
-            hrefs.insert(id, href);
-        }
-    }
-    opf.split("<itemref ")
-        .skip(1)
-        .filter_map(|r| attr(&r[..r.find('>').unwrap()], "idref"))
-        .filter_map(|id| hrefs.get(&id).map(|h| format!("{base}{h}")))
-        .collect()
-}
-
-fn ms(t: Instant) -> f64 {
-    t.elapsed().as_secs_f64() * 1e3
-}
+mod common;
+use common::{spine, ms, rss_mb};
 
 fn main() {
     let start = Instant::now();
@@ -228,16 +202,6 @@ fn max_rss_mb() -> f64 {
     let s = std::fs::read_to_string("/proc/self/status").unwrap_or_default();
     s.lines()
         .find(|l| l.starts_with("VmHWM:"))
-        .and_then(|l| l.split_whitespace().nth(1)?.parse::<f64>().ok())
-        .map(|kb| kb / 1024.0)
-        .unwrap_or(0.0)
-}
-
-/// Resident memory now, from /proc (Linux).
-fn rss_mb() -> f64 {
-    let s = std::fs::read_to_string("/proc/self/status").unwrap_or_default();
-    s.lines()
-        .find(|l| l.starts_with("VmRSS:"))
         .and_then(|l| l.split_whitespace().nth(1)?.parse::<f64>().ok())
         .map(|kb| kb / 1024.0)
         .unwrap_or(0.0)

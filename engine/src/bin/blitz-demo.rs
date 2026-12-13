@@ -11,34 +11,8 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Instant;
 
-fn spine(dir: &std::path::Path) -> Vec<String> {
-    let attr = |tag: &str, name: &str| -> Option<String> {
-        let i = tag.find(&format!("{name}=\""))? + name.len() + 2;
-        Some(tag[i..i + tag[i..].find('"')?].to_string())
-    };
-    let container = std::fs::read_to_string(dir.join("META-INF/container.xml")).unwrap();
-    let opf_path = attr(&container[container.find("<rootfile").unwrap()..], "full-path").unwrap();
-    let opf = std::fs::read_to_string(dir.join(&opf_path)).unwrap();
-    let base = opf_path.rsplit_once('/').map(|(b, _)| format!("{b}/")).unwrap_or_default();
-    let mut hrefs = HashMap::new();
-    for item in opf.split("<item ").skip(1) {
-        let tag = &item[..item.find('>').unwrap()];
-        if let (Some(id), Some(href)) = (attr(tag, "id"), attr(tag, "href")) {
-            hrefs.insert(id, href);
-        }
-    }
-    opf.split("<itemref ")
-        .skip(1)
-        .filter_map(|r| attr(&r[..r.find('>').unwrap()], "idref"))
-        .filter_map(|id| hrefs.get(&id).map(|h| format!("{base}{h}")))
-        .collect()
-}
-
-fn png(path: &str, w: usize, h: usize, px: &[u8]) {
-    let mut enc = png::Encoder::new(std::fs::File::create(path).unwrap(), w as u32, h as u32);
-    enc.set_color(png::ColorType::Grayscale);
-    enc.write_header().unwrap().write_image_data(px).unwrap();
-}
+mod common;
+use common::{spine_in_dir, png};
 
 /// Masks side by side in rows `width` wide, black on white, `gap` pixels apart; returns the sheet's height.
 fn sheet(masks: &[(u32, u8, usize, usize, &[u8])], width: usize, gap: usize) -> (usize, Vec<u8>) {
@@ -71,7 +45,7 @@ fn main() {
     std::fs::create_dir_all(out).unwrap();
     let opts = Options::default();
     let fonts = args.get(4).map(|d| blitz_engine::fallback_fonts(d)).unwrap_or_default();
-    let mut book = Book::open_with_fonts(Arc::new(Dir(dir.clone())), &spine(&dir), opts, &fonts);
+    let mut book = Book::open_with_fonts(Arc::new(Dir(dir.clone())), &spine_in_dir(&dir), opts, &fonts);
     let (w, h) = (opts.width as usize, opts.height as usize);
     let mut px = vec![0u8; w * h];
     let mut boxes = vec![];

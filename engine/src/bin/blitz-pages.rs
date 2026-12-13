@@ -11,34 +11,17 @@ use blitz_engine::{Book, Dir, Options};
 use std::sync::Arc;
 use std::time::Instant;
 
-/// The spine's documents, from the OPF the container names (paths from the EPUB's root), and its first dc:language.
+mod common;
+use common::spine_with_opf;
+
+/// The spine's documents, and the book's language (its OPF's first dc:language, "" when none).
 fn spine(dir: &std::path::Path) -> (Vec<String>, String) {
-    let attr = |tag: &str, name: &str| -> Option<String> {
-        let i = tag.find(&format!("{name}=\""))? + name.len() + 2;
-        Some(tag[i..i + tag[i..].find('"')?].to_string())
-    };
-    let container = std::fs::read_to_string(dir.join("META-INF/container.xml")).unwrap();
-    let opf_path = attr(&container[container.find("<rootfile").unwrap()..], "full-path").unwrap();
-    let opf = std::fs::read_to_string(dir.join(&opf_path)).unwrap();
-    let base = opf_path.rsplit_once('/').map(|(b, _)| format!("{b}/")).unwrap_or_default();
-    let mut hrefs = std::collections::HashMap::new();
-    for item in opf.split("<item ").skip(1) {
-        let tag = &item[..item.find('>').unwrap()];
-        if let (Some(id), Some(href)) = (attr(tag, "id"), attr(tag, "href")) {
-            hrefs.insert(id, href);
-        }
-    }
+    let (files, opf) = spine_with_opf(|path| std::fs::read_to_string(dir.join(path)).unwrap());
     let lang = opf.find("<dc:language").and_then(|i| {
         let rest = &opf[i..];
         let start = rest.find('>')? + 1;
         Some(rest[start..start + rest[start..].find('<')?].trim().to_string())
     });
-    let files = opf
-        .split("<itemref ")
-        .skip(1)
-        .filter_map(|r| attr(&r[..r.find('>').unwrap()], "idref"))
-        .filter_map(|id| hrefs.get(&id).map(|h| format!("{base}{h}")))
-        .collect();
     (files, lang.unwrap_or_default())
 }
 

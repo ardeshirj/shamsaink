@@ -13,30 +13,8 @@ use blitz_engine::{Book, Epub, Options, Source};
 use std::sync::Arc;
 use std::time::Instant;
 
-/// The spine's documents, from the OPF the container names (paths from the EPUB's root).
-fn spine(src: &dyn Source) -> Vec<String> {
-    let attr = |tag: &str, name: &str| -> Option<String> {
-        let i = tag.find(&format!("{name}=\""))? + name.len() + 2;
-        Some(tag[i..i + tag[i..].find('"')?].to_string())
-    };
-    let text = |path: &str| String::from_utf8(src.read(path).unwrap_or_else(|| panic!("no {path}"))).unwrap();
-    let container = text("META-INF/container.xml");
-    let opf_path = attr(&container[container.find("<rootfile").unwrap()..], "full-path").unwrap();
-    let opf = text(&opf_path);
-    let base = opf_path.rsplit_once('/').map(|(b, _)| format!("{b}/")).unwrap_or_default();
-    let mut hrefs = std::collections::HashMap::new();
-    for item in opf.split("<item ").skip(1) {
-        let tag = &item[..item.find('>').unwrap()];
-        if let (Some(id), Some(href)) = (attr(tag, "id"), attr(tag, "href")) {
-            hrefs.insert(id, href);
-        }
-    }
-    opf.split("<itemref ")
-        .skip(1)
-        .filter_map(|r| attr(&r[..r.find('>').unwrap()], "idref"))
-        .filter_map(|id| hrefs.get(&id).map(|h| format!("{base}{h}")))
-        .collect()
-}
+mod common;
+use common::{spine};
 
 /// A field of /proc/self/status in MB (Linux; 0 elsewhere).
 fn status_mb(field: &str) -> f64 {

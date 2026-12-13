@@ -11,73 +11,18 @@
 //!     blitz-show BOOK_DIR FONTS_DIR|- DOC ID [WORDS [WAVEFORM [DELAY_MS [MARK]]]]
 
 use blitz_engine::{Book, Dir, Options};
-use std::collections::HashMap;
 use std::os::unix::fs::FileExt;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-fn spine(dir: &std::path::Path) -> Vec<String> {
-    let attr = |tag: &str, name: &str| -> Option<String> {
-        let i = tag.find(&format!("{name}=\""))? + name.len() + 2;
-        Some(tag[i..i + tag[i..].find('"')?].to_string())
-    };
-    let container = std::fs::read_to_string(dir.join("META-INF/container.xml")).unwrap();
-    let opf_path = attr(&container[container.find("<rootfile").unwrap()..], "full-path").unwrap();
-    let opf = std::fs::read_to_string(dir.join(&opf_path)).unwrap();
-    let base = opf_path.rsplit_once('/').map(|(b, _)| format!("{b}/")).unwrap_or_default();
-    let mut hrefs = HashMap::new();
-    for item in opf.split("<item ").skip(1) {
-        let tag = &item[..item.find('>').unwrap()];
-        if let (Some(id), Some(href)) = (attr(tag, "id"), attr(tag, "href")) {
-            hrefs.insert(id, href);
-        }
-    }
-    opf.split("<itemref ")
-        .skip(1)
-        .filter_map(|r| attr(&r[..r.find('>').unwrap()], "idref"))
-        .filter_map(|id| hrefs.get(&id).map(|h| format!("{base}{h}")))
-        .collect()
-}
-
-fn png(path: &str, w: usize, h: usize, px: &[u8]) {
-    let mut enc = png::Encoder::new(std::fs::File::create(path).unwrap(), w as u32, h as u32);
-    enc.set_color(png::ColorType::Grayscale);
-    enc.write_header().unwrap().write_image_data(px).unwrap();
-}
-
-fn ms(t: Instant) -> f64 {
-    t.elapsed().as_secs_f64() * 1e3
-}
+mod common;
+use common::{spine_in_dir, png, ms, around, union, bar};
 
 /// The id after this one: its trailing number plus one, as wide ("w00041" → "w00042").
 fn next_id(id: &str) -> String {
     let digits = id.len() - id.trim_end_matches(|c: char| c.is_ascii_digit()).len();
     let (stem, n) = id.split_at(id.len() - digits);
     format!("{stem}{:0digits$}", n.parse::<u64>().unwrap_or(0) + 1)
-}
-
-/// A rectangle around all these boxes, a few pixels wider, within the page: [left, top, right, bottom].
-fn around(boxes: &[[i32; 4]], w: usize, h: usize) -> [usize; 4] {
-    let pad = 4;
-    let l = boxes.iter().map(|b| b[0]).min().unwrap() - pad;
-    let t = boxes.iter().map(|b| b[1]).min().unwrap() - pad;
-    let r = boxes.iter().map(|b| b[2]).max().unwrap() + pad;
-    let b = boxes.iter().map(|b| b[3]).max().unwrap() + pad;
-    [l.max(0) as usize, t.max(0) as usize, (r.max(0) as usize).min(w), (b.max(0) as usize).min(h)]
-}
-
-fn union(a: [usize; 4], b: [usize; 4]) -> [usize; 4] {
-    [a[0].min(b[0]), a[1].min(b[1]), a[2].max(b[2]), a[3].max(b[3])]
-}
-
-/// The bar under a word's box: [left, top, right, bottom], just under the lowest ink of the box's line (the deepest
-/// descender across the page's width, so every bar on a line is level; a box is the line's whole height).
-fn bar(page: &[u8], w: usize, b: [i32; 4]) -> [i32; 4] {
-    let (gap, thick) = (3, 4);
-    let h = page.len() / w;
-    let (t, bt) = (b[1].max(0) as usize, (b[3].max(0) as usize).min(h));
-    let ink = (t..bt).rev().find(|&y| page[y * w..(y + 1) * w].iter().any(|&p| p < 128)).unwrap_or(bt) as i32;
-    [b[0], ink + 1 + gap, b[2], ink + 1 + gap + thick]
 }
 
 /// The pixels a mark changes for these boxes: the boxes themselves when inverted, the bars under them when underlined.
@@ -167,7 +112,7 @@ fn main() {
     let (w, h) = (opts.width as usize, opts.height as usize);
 
     let t = Instant::now();
-    let mut book = Book::new(Arc::new(Dir(dir.clone())), &spine(&dir), opts, &fonts);
+    let mut book = Book::new(Arc::new(Dir(dir.clone())), &spine_in_dir(&dir), opts, &fonts);
     book.layout(doc);
     let open = ms(t);
     let t = Instant::now();

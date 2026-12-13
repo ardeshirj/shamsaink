@@ -15,6 +15,9 @@ use peniko::{Fill, kurbo::Rect};
 use std::sync::Arc;
 use std::time::Instant;
 
+mod common;
+use common::{spine_in_dir, ms, rss_mb};
+
 const ROOT: &str = "file:///book/";
 
 struct Files(std::path::PathBuf);
@@ -28,42 +31,6 @@ impl NetProvider for Files {
             }
         }
     }
-}
-
-fn spine(dir: &std::path::Path) -> Vec<String> {
-    let attr = |tag: &str, name: &str| -> Option<String> {
-        let i = tag.find(&format!("{name}=\""))? + name.len() + 2;
-        Some(tag[i..i + tag[i..].find('"')?].to_string())
-    };
-    let container = std::fs::read_to_string(dir.join("META-INF/container.xml")).unwrap();
-    let opf_path = attr(&container[container.find("<rootfile").unwrap()..], "full-path").unwrap();
-    let opf = std::fs::read_to_string(dir.join(&opf_path)).unwrap();
-    let base = opf_path.rsplit_once('/').map(|(b, _)| format!("{b}/")).unwrap_or_default();
-    let mut hrefs = std::collections::HashMap::new();
-    for item in opf.split("<item ").skip(1) {
-        let tag = &item[..item.find('>').unwrap()];
-        if let (Some(id), Some(href)) = (attr(tag, "id"), attr(tag, "href")) {
-            hrefs.insert(id, href);
-        }
-    }
-    opf.split("<itemref ")
-        .skip(1)
-        .filter_map(|r| attr(&r[..r.find('>').unwrap()], "idref"))
-        .filter_map(|id| hrefs.get(&id).map(|h| format!("{base}{h}")))
-        .collect()
-}
-
-fn rss_mb() -> f64 {
-    let s = std::fs::read_to_string("/proc/self/status").unwrap_or_default();
-    s.lines()
-        .find(|l| l.starts_with("VmRSS:"))
-        .and_then(|l| l.split_whitespace().nth(1)?.parse::<f64>().ok())
-        .map(|kb| kb / 1024.0)
-        .unwrap_or(0.0)
-}
-
-fn ms(t: Instant) -> f64 {
-    t.elapsed().as_secs_f64() * 1e3
 }
 
 /// Every word span's client rects, rounded to 0.01 px.
@@ -95,7 +62,7 @@ fn main() {
     let mut docs = vec![];
     let (mut tp, mut t1, mut t2, mut moved, mut words) = (0.0, 0.0, 0.0, 0usize, 0usize);
     println!("document                       parse   resolve1 resolve2  words moved-by-2nd  rss MB");
-    for path in spine(&dir) {
+    for path in spine_in_dir(&dir) {
         let html = std::fs::read_to_string(dir.join(&path)).unwrap_or_default();
         let css = format!("<style>html {{ font-size: {size}px; padding: {m}px {m}px {h}px {m}px; }}</style></head>");
         let html = html.replacen("</head>", &css, 1);
