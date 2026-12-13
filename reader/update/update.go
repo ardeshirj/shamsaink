@@ -59,7 +59,6 @@ var (
 	ErrCut         = errors.New("the download stopped before its end") // update-cut
 	ErrUnverified  = errors.New("the download could not be verified")  // update-unverified
 	ErrCancelled   = errors.New("the download was cancelled")          // no notice: back to Settings
-	ErrNotFor      = errors.New("the release has no package for this") // update-none, as nothing newer for it
 )
 
 // Client is the HTTP client for every request (updates, catalogues, covers, dictionaries): a request that has not

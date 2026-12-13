@@ -15,9 +15,7 @@ import (
 
 const (
 	nsAtom       = "http://www.w3.org/2005/Atom"
-	nsOPDS       = "http://opds-spec.org/2010/catalog"
 	nsOpenSearch = "http://a9.com/-/spec/opensearch/1.1/"
-	nsThread     = "http://purl.org/syndication/thread/1.0"
 )
 
 // The XML as read. Atom's elements are matched with their namespace; Dublin Core's by their local name only, since
