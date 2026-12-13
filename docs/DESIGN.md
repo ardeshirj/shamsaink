@@ -596,9 +596,12 @@ on demand, and Wi-Fi turned on for it is turned off at the end.
   moves. User data is never touched (only the cached opening and loading screens, drawn anew).
 - **The restart and the way back:** "Restarting with the new version…", exit code 85 (`update.RestartCode`); the old
   `launch.sh` starts the new reader, which removes `update/pending` once it shows the library (`update.Reached`). If
-  `pending` is still there when it ends (a crash, the watchdog, power lost), the launcher puts `previous/` back, removes
+  `pending` is still there when it ends (a crash, the watchdog), the launcher puts `previous/` back, removes
   what was added, writes `update/undone`, and the old reader says "The update did not start, so the previous version
-  was put back." The old launcher supervises every trial; `previous/` stays until the next update.
+  was put back." The old launcher supervises every trial; `previous/` stays until the next update. The power lost
+  during the install or the trial leaves `pending` for the next start: the launcher, whichever is in place, undoes it
+  before starting the reader (a finished update restarts within one launch, so `pending` at the start never reached
+  the library). A launcher from before 2026-12 does not: only an update from a version with this is undone so.
 - **The Kindle:** the same, with its package (`shamsaink/` and the scriptlet `documents/ShamsaInk.sh`, the old one
   `previous/scriptlet.sh`); a reader started after an update is not given `RESTORE_SCREEN` (it would put back the
   restarting screen), the launcher puts back its own copy of the screen found at the start.

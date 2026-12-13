@@ -234,6 +234,10 @@ if [ -n "$RUN" ]; then
   log "$(basename "$RUN" .sh) exited ($?)"
   exit 0
 fi
+# An update cut short before this start (the power lost while it was moved in, or during the new version's trial),
+# undone first: a finished update restarts the reader within one launch, so update/pending found at the start is one
+# that never reached the library (review R7).
+[ -f update/pending ] && undo_update launcher.so
 ARG=${BOOK:--library}
 while :; do
   ./shamsaink "$ARG" fonts >> logs/reader.log 2>&1

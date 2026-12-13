@@ -71,6 +71,10 @@ W=$!
 # says so. A reader started after an update is not given RESTORE_SCREEN: the screen it would find is the restarting
 # one, so the launcher's own copy of the screen found at the start is put back on leaving instead (UPDATED).
 put_back_own() { cat previous/scriptlet.sh > ../documents/ShamsaInk.sh && rm previous/scriptlet.sh; }
+# An update cut short before this start (the power lost while it was moved in, or during the new version's trial),
+# undone first: a finished update restarts the reader within one launch, so update/pending found at the start is one
+# that never reached the library (review R7).
+[ -f update/pending ] && undo_update scriptlet.sh
 ARG=${BOOK:--library}
 RS=1
 while :; do
