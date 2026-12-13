@@ -11,6 +11,13 @@ use std::sync::Arc;
 /// The decoded pictures kept, in bytes.
 const LIMIT: usize = 24 << 20;
 
+/// The most one picture may take decoded, before it is made small: a picture over it is left blank, as one that cannot
+/// be decoded (review R2, 2026-12-12). A book's pictures were decoded whatever their header said: a PNG saying 20000 by
+/// 20000 asked for 1.6 GB, a 65535-pixel-square JPEG at 1/8 for 200 MB, against about 186 MB free on the Kindle, and a
+/// failed allocation ends the reader at every open of the page. 64 MB keeps a JPEG scan of any size (decoded scaled
+/// down) and a PNG or GIF page up to about 16 megapixels (4 bytes a pixel).
+const DECODE_LIMIT: usize = 64 << 20;
+
 #[derive(Default)]
 pub struct Cache {
     // by the file's blob, the size decoded at and the blur's sigma (its bits); None: it could not be decoded
@@ -38,7 +45,10 @@ impl Cache {
     pub fn get(&mut self, image: &ImageData, transform: Affine) -> Option<(ImageData, Affine)> {
         let [a, b, c, d, _, _] = transform.as_coeffs();
         let (w, h) = (image.width, image.height);
-        let size = |n: u32, s: f64| ((n as f64 * s).ceil() as u32).clamp(1, n);
+        if w == 0 || h == 0 {
+            return None; // a header saying no size (clamp(1, 0) below would panic)
+        }
+        let size =|n: u32, s: f64| ((n as f64 * s).ceil() as u32).clamp(1, n);
         let (tw, th) = (size(w, a.hypot(b)), size(h, c.hypot(d)));
         // the softening is meant on the screen: a picture drawn larger than it is (decoded at its own size) is
         // blurred that much less before it is enlarged
@@ -98,7 +108,13 @@ pub fn enlarged(transform: Affine) -> bool {
 /// the average of those it covers (or, up to a tenth larger, the nearest).
 fn decode(file: &[u8], width: u32, height: u32, soften: f32) -> Option<ImageData> {
     let (w, h, channels, px) = jpeg(file, width, height).or_else(|| {
-        let img = image::load_from_memory(file).ok()?;
+        // its size read from its header first: refused when its pixels, as RGBA, would take more than DECODE_LIMIT
+        let reader = || image::ImageReader::new(std::io::Cursor::new(file)).with_guessed_format().ok();
+        let (w, h) = reader()?.into_dimensions().ok()?;
+        if w as u64 * h as u64 * 4 > DECODE_LIMIT as u64 {
+            return None;
+        }
+        let img = reader()?.decode().ok()?;
         let (w, h) = (img.width(), img.height());
         Some(if img.color().has_alpha() { (w, h, 4, img.into_rgba8().into_raw()) } else { (w, h, 3, img.into_rgb8().into_raw()) })
     })?;
@@ -136,6 +152,9 @@ fn jpeg(file: &[u8], width: u32, height: u32) -> Option<(u32, u32, usize, Vec<u8
     let mut d = jpeg_decoder::Decoder::new(file);
     let near = |n: u32| (n * 9).div_ceil(10).min(u16::MAX as u32) as u16;
     let (w, h) = d.scale(near(width), near(height)).ok()?;
+    if w as u64 * h as u64 * 3 > DECODE_LIMIT as u64 {
+        return None; // the size it would be decoded at, from its header: too large (nor tried by the image crate)
+    }
     let px = d.decode().ok()?;
     let channels = match d.info()?.pixel_format {
         jpeg_decoder::PixelFormat::L8 => 1,
@@ -226,5 +245,56 @@ fn blur(px: &mut [u8], width: usize, height: usize, n: usize, sigma: f32) {
         for (d, a) in px[y * row..(y + 1) * row].iter_mut().zip(&acc) {
             *d = (a >> 16).min(255) as u8;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use image::ImageEncoder;
+
+    fn png(w: u32, h: u32) -> Vec<u8> {
+        let mut out = vec![];
+        let px = vec![0u8; (w * h) as usize];
+        image::codecs::png::PngEncoder::new(&mut out).write_image(&px, w, h, image::ExtendedColorType::L8).unwrap();
+        out
+    }
+
+    /// A small JPEG whose header (SOF0) is made to say w by h: no file that size need be made.
+    fn jpeg_saying(w: u16, h: u16) -> Vec<u8> {
+        let mut out = vec![];
+        image::codecs::jpeg::JpegEncoder::new(&mut out).write_image(&[0u8; 64], 8, 8, image::ExtendedColorType::L8).unwrap();
+        let sof = out.windows(2).position(|m| m == [0xFF, 0xC0]).unwrap();
+        out[sof + 5..sof + 7].copy_from_slice(&h.to_be_bytes());
+        out[sof + 7..sof + 9].copy_from_slice(&w.to_be_bytes());
+        out
+    }
+
+    #[test]
+    fn a_picture_within_the_limit_is_decoded() {
+        let p = decode(&png(64, 48), 32, 24, 0.0).expect("decoded");
+        assert_eq!((p.width, p.height), (32, 24));
+    }
+
+    #[test]
+    fn a_picture_over_the_limit_is_not_decoded() {
+        // 4200 × 4000 grey: 16.8 MB as it is, 67 MB as RGBA (review R2)
+        assert!(decode(&png(4200, 4000), 420, 400, 0.0).is_none());
+        // 60000 × 60000 by its header: 7500 × 7500 × 3 bytes even at 1/8, then 14 GB for the image crate
+        let big = jpeg_saying(60000, 60000);
+        assert!(jpeg(&big, 1000, 1000).is_none());
+        assert!(decode(&big, 1000, 1000, 0.0).is_none());
+    }
+
+    #[test]
+    fn a_header_saying_no_size_is_left_blank() {
+        let image = ImageData {
+            data: Blob::new(Arc::new(png(4, 4))),
+            format: ImageFormat::Rgba8,
+            alpha_type: ImageAlphaType::Alpha,
+            width: 0,
+            height: 4,
+        };
+        assert!(Cache::new(0.0).get(&image, Affine::IDENTITY).is_none());
     }
 }
