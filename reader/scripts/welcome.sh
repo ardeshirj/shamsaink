@@ -8,7 +8,9 @@ set -e
 cd "$(dirname "$0")/../.."
 mkdir -p reader/out/welcome
 when=$(git -c safe.directory='*' log -1 --format=%ct 2>/dev/null || date +%s)
-docker run --rm -e SOURCE_DATE_EPOCH="$when" -v "$PWD":/data -w /data pandoc/core:3.5 \
+# pandoc's image pinned by its digest as well as its tag (review R14): a tag can be moved
+pandoc=pandoc/core:3.5@sha256:8b271ddccd821c8a2b761e9c36da301dc212ce91e98c4c6f82effeeda75090ab
+docker run --rm -e SOURCE_DATE_EPOCH="$when" -v "$PWD":/data -w /data $pandoc \
   reader/welcome/en.md -o reader/out/welcome/getting-started.epub \
   --css reader/welcome/welcome.css --epub-title-page=false \
   --resource-path=reader/design/golden/kobo-libra-colour

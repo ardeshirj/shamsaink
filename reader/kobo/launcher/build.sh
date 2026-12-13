@@ -4,7 +4,9 @@
 # MIT), in Docker. make kobo-launcher; run from anywhere.
 set -eu
 cd "$(dirname "$0")/../../.."
-image=${KOBUILD_QT6:-ghcr.io/nicoverbruggen/kobuild:qt6-v0.1.0}
+# pinned by its digest as well as its tag (review R14): a tag can be moved, and this image builds the library Nickel
+# loads; a new version is pinned anew (docker image inspect --format '{{.RepoDigests}}' after a pull)
+image=${KOBUILD_QT6:-ghcr.io/nicoverbruggen/kobuild:qt6-v0.1.0@sha256:c07a730c1446048ab05b4d010eaf716fc675b5dfb643e63652f0dc9da385ec3c}
 mkdir -p out/kobo
 docker run --rm -v "$PWD:/r" -w /r "$image" sh -euc '
   b=out/kobo/launcher-build

@@ -151,9 +151,13 @@ jobs:
         run: |
           rustup toolchain install 1.95 --profile minimal --target armv7-unknown-linux-musleabihf
           rustup default 1.95
-      - name: zig 0.15.2 (as the eink-rust image), the C compiler and linker for ARM
+      - name: zig 0.15.2 (as the eink-rust image), the C compiler and linker for ARM, checked against its sha256
+        # ziglang.org/download/index.json's, the tarball hashed when it was pinned (2026-12-12; review R14): zig
+        # links the binary that is then signed
         run: |
-          curl -fsSL https://ziglang.org/download/0.15.2/zig-aarch64-linux-0.15.2.tar.xz | tar -xJ -C "$RUNNER_TEMP"
+          curl -fsSL -o "$RUNNER_TEMP/zig.tar.xz" https://ziglang.org/download/0.15.2/zig-aarch64-linux-0.15.2.tar.xz
+          echo "958ed7d1e00d0ea76590d27666efbf7a932281b3d7ba0c6b01b0ff26498f667f  $RUNNER_TEMP/zig.tar.xz" | sha256sum -c -
+          tar -xJf "$RUNNER_TEMP/zig.tar.xz" -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/zig-aarch64-linux-0.15.2" >> "$GITHUB_PATH"
       - name: the engine's ARM build, cached by everything it is built from
         uses: actions/cache@v5
