@@ -4,6 +4,26 @@ ShamsaInk's versions, newest first. A version is a git tag `vX.Y.Z`; pushing one
 packages and puts them on GitHub's Releases page. A version's section here is its release's notes. How versions are numbered and released
 is at the end, under "Versions and releases".
 
+## 0.19.0-beta (2026-12-12)
+One odd book no longer stops the reader, and an update cut short is undone.
+- **A chapter that can't be shown is skipped:** if a chapter makes the reader fail, it's left out and a notice says
+  so once you turn a page; the rest of the book reads as before. A cover, a catalogue's cover or a sleep screen that
+  fails no longer takes the reader with it.
+- **Pictures too large to show get a note,** "Picture too large to show", in the book's language, in place of the
+  picture; huge covers and pictures (over 64 MB once decoded) are no longer opened at all, so they can't run the
+  device out of memory. JPEGs are still shown scaled down.
+- **A damaged saved layout is laid out again,** never a crash at every open; and after an update every book is laid
+  out once more, so a change in the reader always shows.
+- **An update cut short by a power loss is undone** at the next start, as the design always said.
+- **Other dictionaries' entries are cleaned** before they're shown (scripts, styles and anything else outside plain
+  text and lists are dropped); SoheilDict's are shown as they are.
+- **A book in a right-to-left language with no stated direction** reads right to left.
+- **Dragging the end of a long highlight follows the finger at once,** across lines, no longer catching up a line at
+  a time.
+- **The getting-started guide** shows today's interface, with a footnote to try.
+- **Releases are safer to build:** CI's token is read-only except for the release itself, the compiler is checked by
+  its checksum, and the build images are pinned.
+
 ## 0.18.0-beta (2026-12-09)
 Footnotes and sound in place, without leaving the page.
 - **Footnotes open where you are:** tapping a note's number shows the note in a card beside it, in the note's own
