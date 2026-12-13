@@ -35,7 +35,7 @@ $R "set -e; cd $NEW && tar -xzf package.tgz && rm package.tgz
     tar -xzOf $DIR/launcher/Kobo.tgz imageformats/libshamsaink-launcher.so > \$L.new
     if cmp -s \$L.new \$L; then rm \$L.new; else chmod 755 \$L.new && mv \$L.new \$L && echo 'launcher: new, loaded when Nickel next starts'; fi
   fi
-  for f in shamsaink launch.sh VERSION getting-started.epub; do mv \$S/\$f $DIR/\$f; done
+  for f in shamsaink launch-common.sh launch.sh VERSION getting-started.epub; do mv \$S/\$f $DIR/\$f; done
   for f in \$S/fonts/* \$S/licenses/*; do mv \$f $DIR/\${f#\$S/}; done
   rm -rf $NEW $DIR/cache/splash-* $DIR/cache/loading-*"
 echo "$(basename "$PKG") installed on $HOST: $($R "cat $DIR/VERSION")"

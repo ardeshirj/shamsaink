@@ -45,7 +45,7 @@ case $BRAND in
 esac
 mkdir -p "$d/fonts" "$d/licenses" "$d/books" "$d/sleep"
 cp reader/out/welcome/getting-started.epub "$d/"
-cp reader/out/shamsaink reader/$BRAND/launch.sh "$d/"
+cp reader/out/shamsaink reader/$BRAND/launch.sh reader/launch-common.sh "$d/"
 cp reader/fonts/*.ttf "$d/fonts/"
 for f in reader/fonts/LICENSE-*.txt; do cp "$f" "$d/licenses/$(basename "$f" .txt).md"; done
 cp LICENSE NOTICE BRAND.md "$d/licenses/"

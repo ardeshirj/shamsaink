@@ -14,13 +14,10 @@
 D=$(cd "$(dirname "$0")" && pwd)
 cd "$D" || exit 1
 mkdir -p logs
-cut_logs() {
-  f=logs/reader.log
-  [ "$(wc -c < "$f" 2>/dev/null || echo 0)" -gt 1000000 ] && tail -c 500000 "$f" > "$f.cut" && cat "$f.cut" > "$f" \
-    && rm "$f.cut"
-}
+# the log, the watchdog and an update's undoing, shared with the Kobo's launcher
+LOGS=logs/reader.log
+. "$D"/launch-common.sh
 cut_logs
-log() { echo "$(date -u '+%Y-%m-%d %H:%M:%S UTC') launch: $*" >> "$D"/logs/reader.log; }
 
 log "started, uptime $(cut -d' ' -f1 /proc/uptime) s"
 BOOK=$1
@@ -64,32 +61,6 @@ trap 'exit 1' HUP INT TERM
 # The watchdog, as the Kobo's (reader/kobo/launch.sh, where it is explained): the reader's event loops write a counter
 # to /tmp/shamsaink-alive every 5 s ("sleep" while the sleep screen waits); one that stands still for 20 s is a frozen
 # reader, sent SIGQUIT (its goroutines' stacks to the log), then SIGKILL; one that does not die makes the Kindle reboot.
-watch() {
-  last=""
-  same=0
-  while sleep "${WATCH_EVERY:-10}"; do
-    [ -e /tmp/shamsaink-nowatch ] && { last=""; same=0; continue; }
-    P=$(pidof shamsaink)
-    [ -n "$P" ] || { last=""; same=0; continue; }
-    cur=$(cat /tmp/shamsaink-alive 2>/dev/null)
-    case "$cur" in sleep) last=""; same=0; continue ;; esac
-    if [ "$cur" = "$last" ]; then same=$((same + 1)); else same=0; last=$cur; fi
-    if [ "$same" -ge 2 ]; then
-      log "watchdog: the reader ($P) has not answered for $((${WATCH_EVERY:-10} * 2)) s (counter $cur): its stacks follow, then it is killed"
-      kill -QUIT $P 2>/dev/null
-      sleep 3
-      kill -KILL $P 2>/dev/null
-      i=0
-      while kill -0 $P 2>/dev/null && [ $i -lt 5 ]; do sleep 1; i=$((i + 1)); done
-      if kill -0 $P 2>/dev/null; then
-        log "watchdog: the reader ($P) did not die after SIGKILL: rebooting"
-        sync
-        reboot
-      fi
-      same=0
-    fi
-  done
-}
 rm -f /tmp/shamsaink-alive
 watch &
 W=$!
@@ -98,19 +69,7 @@ W=$!
 # previous/ is put back (the library's scriptlet too, previous/scriptlet.sh) and the old version started again, which
 # says so. A reader started after an update is not given RESTORE_SCREEN: the screen it would find is the restarting
 # one, so the launcher's own copy of the screen found at the start is put back on leaving instead (UPDATED).
-undo_update() {
-  v=$(cat update/pending 2>/dev/null)
-  [ -f update/added ] && while IFS= read -r f; do [ -n "$f" ] && rm -f "$f"; done < update/added
-  [ -d previous ] && (cd previous && find . -type f ! -name scriptlet.sh) | while IFS= read -r f; do
-    mkdir -p "$(dirname "$f")" && mv "previous/$f" "$f"
-  done
-  [ -f previous/scriptlet.sh ] && cat previous/scriptlet.sh > ../documents/ShamsaInk.sh && rm previous/scriptlet.sh
-  [ -d previous ] && find previous -depth -type d -exec rmdir {} \; 2>/dev/null
-  echo "$v" > update/undone
-  rm -f update/pending update/added
-  sync
-  log "update to ${v:-?} undone: it did not reach the library; $(cat VERSION 2>/dev/null) put back"
-}
+put_back_own() { cat previous/scriptlet.sh > ../documents/ShamsaInk.sh && rm previous/scriptlet.sh; }
 ARG=${BOOK:--library}
 RS=1
 while :; do
@@ -121,7 +80,7 @@ while :; do
     log "update installed: starting $(cat VERSION 2>/dev/null)"
   else
     [ -f update/pending ] || break
-    undo_update
+    undo_update scriptlet.sh
   fi
   ARG=-library RS= UPDATED=1
   rm -f /tmp/shamsaink-alive

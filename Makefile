@@ -309,6 +309,7 @@ kindle-reader-install: reader welcome
 	@# KOReader's plugin, which hosted the reader until the launcher (2026-11-07), and its pipes
 	@$(SSH) 'rm -rf /mnt/us/koreader/plugins/shamsaink.koplugin /var/tmp/shamsaink'
 	@# the launcher, and the scriptlet that lists it in the Kindle's library (reader/kindle)
+	@$(SSH) 'cat > /mnt/us/shamsaink/launch-common.sh' < reader/launch-common.sh
 	@$(SSH) 'cat > /mnt/us/shamsaink/launch.sh' < reader/kindle/launch.sh
 	@sh reader/kindle/scriptlet.sh | $(SSH) 'cat > /mnt/us/documents/ShamsaInk.sh'
 	@# the fonts as the package has them: those no longer in it removed
