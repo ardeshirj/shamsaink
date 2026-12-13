@@ -224,8 +224,10 @@ kobo-reader-log:
 	@$(KOBO_SSH) 'tail -n 40 $(KOBO_DIR)/logs/reader.log; echo "last up while reading:"; \
 	  tail -n 1 $(KOBO_DIR)/logs/alive.log'
 
+# the battery: the first supply with a capacity, as the reader finds it (device/battery.go); its name differs by model
+# (the Libra Colour's is battery, 2026-12-13: bd71827_bat, fixed here before, printed an empty level)
 kobo-status:
-	@$(KOBO_SSH) 'B=/sys/class/power_supply/bd71827_bat; \
+	@$(KOBO_SSH) 'B=$$(dirname $$(ls /sys/class/power_supply/*/capacity 2>/dev/null | head -n 1)); \
 	  echo "firmware: $$(cut -d, -f3 /mnt/onboard/.kobo/version)"; \
 	  echo "shamsaink: $$(cat /mnt/onboard/.adds/shamsaink/VERSION 2>/dev/null || echo not installed)"; \
 	  echo "sleeps after: $$(sed -n "s/^AutoSleepMinutes=//p" $(KOBO_CONF)) minutes (0: never)"; \
