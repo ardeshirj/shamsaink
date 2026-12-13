@@ -233,11 +233,12 @@ Newest last, dated, with how sure we are; the settled ones are above. 4.x's: at 
   The reader now takes a pen over the glass as no touch (`reader/device/touch.go`): `fixed-layout` 10 runs of 10
   without a turn too many. A stylus's tip on the glass (pressure above 0) is still a touch, untried: no stylus here.
   Not looked at: whether Kobo's reader sees the same, and why picture pages.
-- **2026-12-12, the battery's gauge barely moves while the reader runs** (measuring listening's cost, not done).
-  Sampled each 1–2 s with ShamsaInk open on a page, the light off, Wi-Fi on: `current_now` (−55432 µA), `charge_now`,
-  `voltage_now` and `current_avg` (−148044, older than `current_now`) did not change once in about 13 minutes; earlier
-  that hour `current_now` had gone from −146 to −55 mA once. The driver's `gauge` file says "Gauge schedule in 10000",
-  and the kernel log has no gauge lines at all (only Wi-Fi's), so nothing says when it refreshes. So the `mA=` of the
-  reader's `usage:` lines is a snapshot of unknown age, and a few minutes' readings cannot compare two states: only the
-  per cent over long stretches can (`make kobo-usage`). For listening, the plan: `usage:` lines when the voice starts
-  and stops, listening's stretches in `make kobo-usage`, measured from use once the Listening screen is built.
+- **2026-12-12, the battery's gauge stuck** (measuring listening's cost, not done). Normally the gauge refreshes often:
+  the reader's `usage:` lines that day show voltage and current changing between lines 20 s apart (4243 → 4239 mV).
+  From 05:52 UTC (13 December) `capacity`, `voltage_now`, `current_now` and `charge_now` stayed at 86%, 4198800 µV,
+  −55432 µA and 1887000 for at least 27 minutes, through a 4 s sleep and two reader restarts; `current_avg` (−148044)
+  was older still. Seen while sampling them each 1–2 s, which only reads them. The driver's `gauge` file says "Gauge
+  schedule in 10000" and the kernel log has no gauge lines, so nothing says why. While stuck, the bar's battery and
+  the `usage:` lines repeat the old values; whether a long sleep or a restart frees it, not yet seen. For listening's
+  cost, the plan: `usage:` lines when the voice starts and stops, listening's stretches in `make kobo-usage`, measured
+  from use once the Listening screen is built (a stuck gauge shows as the same values repeated, to be left out).
