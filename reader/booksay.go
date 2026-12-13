@@ -131,7 +131,7 @@ func (s *session) canSay() bool {
 	}
 	if s.dev.Headphones() == "" { // asked now (the state last seen lags: a speaker tapped just after they went plays into nothing)
 		if s.sp.openSound() { // the bar and the dock at its Listen tab, as the page's top and Listen open them
-			s.list, s.sheet, s.dockTab = nil, nil, "listen"
+			s.list, s.sheet, s.dockTab, s.alone = nil, nil, "listen", false
 			s.drawMenu()
 			s.showPage(device.WfREAGL, false)
 			fmt.Println("dock: listen")

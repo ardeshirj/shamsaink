@@ -65,7 +65,7 @@ func (s *session) ticks() []float64 {
 // showMenu puts the bar and the dock, at its Navigation tab, over the page shown.
 func (s *session) showMenu() {
 	t := time.Now()
-	s.list, s.sheet, s.dockTab = nil, nil, "progress"
+	s.list, s.sheet, s.dockTab, s.alone = nil, nil, "progress", false
 	s.drawMenu()
 	s.showPage(device.WfREAGL, false)
 	fmt.Printf("  menu drawn in %.0f ms (the bar, in %s; the dock, in %s)\n", ms(t), ui.Language(), s.dockLang()) // the languages they are in
@@ -190,6 +190,7 @@ func barState(d *device.Device) string {
 func (s *session) closeMenu() {
 	s.closeContents()
 	s.mn, s.sel, s.nav, s.sheet, s.list, s.tabs = nil, nil, nil, nil, nil, nil
+	s.alone = false
 	s.showPage(device.WfREAGL, false)
 }
 
@@ -211,6 +212,7 @@ func (s *session) jump(doc, at int) {
 	s.backDoc, s.backAt, s.backPage = d, a, n
 	s.closeContents()
 	s.mn, s.sel, s.nav, s.sheet, s.list, s.tabs = nil, nil, nil, nil, nil, nil
+	s.alone = false
 	s.show()
 	fmt.Printf("went to document %d page %d (from document %d page %d)\n", s.r.doc, s.r.at, d, a)
 }
@@ -271,7 +273,7 @@ func (s *session) inMenu(g device.Gesture) {
 			return
 		}
 		rect := s.list.Rect().Union(s.topBar.Rect())
-		s.list = nil
+		s.list, s.alone = nil, false
 		s.drawTopBar()
 		s.refresh(rect, device.WfREAGL)
 		return

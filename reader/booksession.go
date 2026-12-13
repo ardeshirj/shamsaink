@@ -298,6 +298,8 @@ func (s *session) input(e device.Event) {
 		s.inMeaningPage(e.Gesture)
 	case s.cv != nil:
 		s.inContents(e.Gesture)
+	case s.alone && s.list != nil: // a notice over the page alone: a press or a hold only closes it, starts nothing under it
+		s.inMenu(e.Gesture)
 	case e.Hold != device.NotHeld && s.listening(): // the volume's knob held and moved
 		if refresh, wf := s.sp.hold(s.sheet, e.Gesture); refresh {
 			s.drawListen(wf)
@@ -344,7 +346,7 @@ func (s *session) button(b int, held bool) {
 	case s.mn != nil:
 	default:
 		closing := s.nav != nil || s.sheet != nil || s.list != nil
-		s.nav, s.sheet, s.list, s.tabs = nil, nil, nil, nil
+		s.nav, s.sheet, s.list, s.tabs, s.alone = nil, nil, nil, nil, false
 		d, a := s.r.doc, s.r.at
 		s.turn(s.buttonTap(b))
 		if closing && s.r.doc == d && s.r.at == a { // no page to turn to (the book's first or last): the panels closed alone
