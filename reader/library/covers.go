@@ -59,7 +59,8 @@ func DecodePicture(r io.Reader) (image.Image, error) {
 	if err != nil {
 		return nil, err
 	}
-	if cfg.Width*cfg.Height > MaxPicturePixels {
+	// in 64 bits: the reader is a 32-bit program, where a JPEG's 50000 by 50000 overflows int and passed the cap
+	if cfg.Width <= 0 || cfg.Height <= 0 || int64(cfg.Width)*int64(cfg.Height) > MaxPicturePixels {
 		return nil, fmt.Errorf("%w: %d×%d pixels", ErrTooLarge, cfg.Width, cfg.Height)
 	}
 	pic, _, err := image.Decode(bytes.NewReader(b))

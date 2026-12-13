@@ -3,10 +3,12 @@ package library
 import (
 	"archive/zip"
 	"bytes"
+	"encoding/binary"
 	"errors"
 	"fmt"
 	"image"
 	"image/color"
+	"image/jpeg"
 	"image/png"
 	"io"
 	"math/rand/v2"
@@ -174,6 +176,24 @@ func TestPictureCapped(t *testing.T) {
 	}
 	if _, err := DecodePicture(bytes.NewReader(enc(noise))); !errors.Is(err, ErrTooLarge) {
 		t.Errorf("over 2 MB: %v, want ErrTooLarge", err)
+	}
+	// a small JPEG whose header says 50000 by 50000: 2.5 billion pixels, over int's range on the devices (32-bit ARM),
+	// where the cap's product once overflowed and let it through to the decoder (review R1, 2026-12-12)
+	var small bytes.Buffer
+	jpeg.Encode(&small, image.NewGray(image.Rect(0, 0, 8, 8)), nil)
+	huge := small.Bytes()
+	for i := 0; i+8 < len(huge); i++ {
+		if huge[i] == 0xFF && huge[i+1] == 0xC0 { // SOF0: length (2), precision (1), height (2), width (2)
+			binary.BigEndian.PutUint16(huge[i+5:], 50000)
+			binary.BigEndian.PutUint16(huge[i+7:], 50000)
+			break
+		}
+	}
+	if cfg, err := jpeg.DecodeConfig(bytes.NewReader(huge)); err != nil || cfg.Width != 50000 {
+		t.Fatalf("the patched JPEG: %v %v", cfg, err)
+	}
+	if _, err := DecodePicture(bytes.NewReader(huge)); !errors.Is(err, ErrTooLarge) {
+		t.Errorf("a JPEG saying 50000×50000: %v, want ErrTooLarge", err)
 	}
 	dir := t.TempDir()
 	coverEPUB(t, filepath.Join(dir, "books", "big.epub"), big)
