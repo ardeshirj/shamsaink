@@ -4,6 +4,19 @@ ShamsaInk's versions, newest first. A version is a git tag `vX.Y.Z`; pushing one
 packages and puts them on GitHub's Releases page. A version's section here is its release's notes. How versions are numbered and released
 is at the end, under "Versions and releases".
 
+## 0.20.0-beta (2026-12-13)
+Listening without the page, on the Kobo.
+- **The power button while a book reads aloud** puts the page away for a small player and the voice goes on: the
+  cover, the chapter, how far into it, the minutes left in it, and three controls. The device sleeps
+  only once the voice has stopped.
+- **⏸ / ▶ plays on from the word it stopped on,** not the start of the page; **15** goes 15 seconds back or on, and
+  held, to the previous or next chapter. The page buttons do the same.
+- **Back to book,** or the power button again, shows the page where the voice is, still reading aloud.
+- **Stop after** in the Listen tab: 15, 30 or 60 minutes, or the end of the chapter. It's off unless you set it, and
+  goes back to off once it has stopped.
+- **The getting-started guide** has a Listening chapter.
+- On the Kindle the reader doesn't read aloud yet, so there is no Listening screen there.
+
 ## 0.19.0-beta (2026-12-12)
 One odd book no longer stops the reader, and an update cut short is undone.
 - **A chapter that can't be shown is skipped:** if a chapter makes the reader fail, it's left out and a notice says
