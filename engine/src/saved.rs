@@ -66,3 +66,67 @@ impl<'a> R<'a> {
         self.take(n)
     }
 }
+
+/// The pages of a cache file, or None when they are not what `save` writes (review R3, 2026-12-12): each page's
+/// document in the spine (`docs` of them), in the spine's order (pages are found by `partition_point`), its top and
+/// bottom finite numbers with the bottom not above the top (a page is drawn from its top's row to its bottom's: the
+/// other way round, the slice of the page's rows panicked).
+pub(crate) fn pages(r: &mut R, docs: usize) -> Option<Vec<crate::Page>> {
+    let n = r.u32()?;
+    let page = |r: &mut R| Some(crate::Page { doc: r.u32()? as usize, top: r.f64()?, bottom: r.f64()?, lines: r.u32()? as usize });
+    let pages: Vec<crate::Page> = (0..n).map(|_| page(r)).collect::<Option<_>>()?;
+    let sound = pages.iter().all(|p| p.doc < docs && p.top.is_finite() && p.bottom.is_finite() && p.top <= p.bottom)
+        && pages.windows(2).all(|w| w[0].doc <= w[1].doc);
+    sound.then_some(pages)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn page(w: &mut W, doc: u32, top: f64, bottom: f64) {
+        w.u32(doc);
+        w.f64(top);
+        w.f64(bottom);
+        w.u32(10);
+    }
+
+    #[test]
+    fn pages_as_saved_are_read_back() {
+        let mut w = W(vec![]);
+        w.u32(2);
+        page(&mut w, 0, 0.0, 1500.0);
+        page(&mut w, 1, 0.0, 800.0);
+        let got = pages(&mut R(&w.0), 2).expect("read");
+        assert_eq!(got.len(), 2);
+        assert_eq!((got[1].doc, got[1].bottom), (1, 800.0));
+        // every truncation is refused, none panics
+        for n in 0..w.0.len() {
+            assert!(pages(&mut R(&w.0[..n]), 2).is_none(), "cut at {n}");
+        }
+    }
+
+    #[test]
+    fn damaged_pages_are_refused() {
+        let one = |doc: u32, top: f64, bottom: f64, docs: usize| {
+            let mut w = W(vec![]);
+            w.u32(1);
+            page(&mut w, doc, top, bottom);
+            pages(&mut R(&w.0), docs)
+        };
+        assert!(one(0, 0.0, 10.0, 1).is_some());
+        assert!(one(1, 0.0, 10.0, 1).is_none(), "a document past the spine");
+        assert!(one(0, 10.0, 0.0, 1).is_none(), "its bottom above its top");
+        assert!(one(0, f64::NAN, 10.0, 1).is_none(), "not a number");
+        assert!(one(0, 0.0, f64::INFINITY, 1).is_none(), "infinite");
+        let mut w = W(vec![]);
+        w.u32(2);
+        page(&mut w, 1, 0.0, 10.0);
+        page(&mut w, 0, 0.0, 10.0);
+        assert!(pages(&mut R(&w.0), 2).is_none(), "out of the spine's order");
+        // a count far past what the file holds: refused at its end, nothing allocated for the count
+        let mut w = W(vec![]);
+        w.u32(u32::MAX);
+        assert!(pages(&mut R(&w.0), 2).is_none());
+    }
+}

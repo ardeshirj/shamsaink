@@ -106,7 +106,9 @@ impl Cache {
     /// The masks of a cache file, added to those drawn so far (None: the file is damaged).
     pub(crate) fn load(&mut self, r: &mut crate::saved::R) -> Option<()> {
         let n = r.u32()?;
-        self.masks.reserve(n as usize);
+        // room made for no more masks than the file can hold (41 bytes the least each): a damaged count, up to 4
+        // billion, asked for more memory than there is and ended the reader (review R3)
+        self.masks.reserve((n as usize).min(r.0.len() / 41));
         for _ in 0..n {
             let (font, index, glyph, size, hint) = (r.u64()?, r.u32()?, r.u32()?, r.u32()?, r.u8()? != 0);
             let coords = (0..r.u16()?).map(|_| r.u16().map(|c| c as i16)).collect::<Option<_>>()?;
@@ -114,7 +116,9 @@ impl Cache {
             let m = match r.u8()? {
                 1 => {
                     let (left, top, width, height) = (r.i32()?, r.i32()?, r.u32()? as usize, r.u32()? as usize);
-                    let alpha = r.take(width * height)?.to_vec();
+                    // checked: on the devices (32 bits) a damaged width times height wrapped round to a small number,
+                    // and the mask was later read past its end
+                    let alpha = r.take(width.checked_mul(height)?)?.to_vec();
                     Some(Arc::new(Mask { left, top, width, height, alpha }))
                 }
                 _ => None,
@@ -429,5 +433,57 @@ impl PaintScene for Split<'_> {
     ) {
         self.rest_draws = true;
         self.rest.draw_box_shadow(transform, box_shape, offset, spread, std_dev, color, kind);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::saved::{R, W};
+
+    /// One mask's entry as `save` writes it, its size w by h, with `alpha` bytes after it.
+    fn entry(w: &mut W, width: u32, height: u32, alpha: usize) {
+        w.u64(1);
+        w.u32(2);
+        w.u32(3);
+        w.u32(4);
+        w.u8(0);
+        w.u16(0); // no coords
+        w.u64(0);
+        w.u64(0);
+        w.u8(0);
+        w.u8(1);
+        w.i32(0);
+        w.i32(0);
+        w.u32(width);
+        w.u32(height);
+        w.0.extend(std::iter::repeat_n(7u8, alpha));
+    }
+
+    #[test]
+    fn masks_as_saved_are_read_back() {
+        let mut w = W(vec![]);
+        w.u32(1);
+        entry(&mut w, 3, 2, 6);
+        let mut c = Cache::default();
+        assert!(c.load(&mut R(&w.0)).is_some());
+        assert_eq!(c.masks.len(), 1);
+        for n in 0..w.0.len() {
+            assert!(Cache::default().load(&mut R(&w.0[..n])).is_none(), "cut at {n}");
+        }
+    }
+
+    #[test]
+    fn damaged_masks_are_refused() {
+        // a count of 4 billion masks in a file holding one: refused at the file's end, no room made for the count
+        let mut w = W(vec![]);
+        w.u32(u32::MAX);
+        entry(&mut w, 3, 2, 6);
+        assert!(Cache::default().load(&mut R(&w.0)).is_none());
+        // a size whose bytes the file has not (and, on 32 bits, whose product wraps round)
+        let mut w = W(vec![]);
+        w.u32(1);
+        entry(&mut w, 0x1_0000, 0x1_0000, 6);
+        assert!(Cache::default().load(&mut R(&w.0)).is_none());
     }
 }

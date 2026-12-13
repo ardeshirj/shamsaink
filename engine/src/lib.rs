@@ -351,10 +351,7 @@ impl Book {
             if r.u32()? as usize != self.spine.len() || !self.spine.iter().all(|p| r.bytes() == Some(p.as_bytes())) {
                 return None;
             }
-            let n = r.u32()?;
-            let page = |r: &mut saved::R| Some(Page { doc: r.u32()? as usize, top: r.f64()?, bottom: r.f64()?, lines: r.u32()? as usize });
-            let pages: Vec<Page> = (0..n).map(|_| page(&mut r)).collect::<Option<_>>()?;
-            pages.iter().all(|p| p.doc < self.spine.len()).then_some(pages)
+            saved::pages(&mut r, self.spine.len())
         })();
         let Some(pages) = pages else { return false };
         let mut glyphs = glyphs::Cache::default();
