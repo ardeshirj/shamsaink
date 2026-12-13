@@ -94,10 +94,13 @@ func fetchCovers(ctx context.Context, dir string, addrs []string, w int, out cha
 	tw := coverTileW(w)
 	for _, a := range addrs {
 		t := time.Now()
-		b, err := opds.GetPicture(ctx, update.Client, a, library.MaxPictureBytes)
-		if err == nil {
-			err = library.MakePictureCover(library.PictureCoverFile(dir, a), b, tw, tw*3/2)
-		}
+		var b []byte
+		err := safely("catalogue: cover "+a, func() (err error) {
+			if b, err = opds.GetPicture(ctx, update.Client, a, library.MaxPictureBytes); err != nil {
+				return err
+			}
+			return library.MakePictureCover(library.PictureCoverFile(dir, a), b, tw, tw*3/2)
+		})
 		if ctx.Err() != nil {
 			return
 		}

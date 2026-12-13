@@ -41,7 +41,7 @@ func makeCovers(dir string, books []library.Book, w int, out chan<- string, stop
 		default:
 		}
 		t := time.Now()
-		if err := library.MakeCover(dir, b, tw, tw*3/2); err != nil {
+		if err := safely("covers: "+b.Path, func() error { return library.MakeCover(dir, b, tw, tw*3/2) }); err != nil {
 			fmt.Printf("covers: %v\n", err)
 			continue
 		}

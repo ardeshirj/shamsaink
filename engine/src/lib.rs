@@ -225,6 +225,7 @@ pub struct Book {
     fctx: Option<parley::FontContext>,
     docs: Vec<Option<HtmlDocument>>, // None: not laid out, or let go
     paged: Vec<bool>,                // its pages are in `pages` (kept when the document is let go)
+    failed: Vec<bool>,               // its layout panicked: skipped, never laid out again (Book::load)
     sizes: Vec<(f64, f64)>,          // a fixed-layout book's: each document's viewport, once laid out
     used: Vec<usize>,                // the documents the reader used, the last first
     fetched: Arc<AtomicU64>,         // time in Files, microseconds
@@ -239,6 +240,9 @@ pub struct Book {
     pictures: pictures::Cache,
     renderer: VelloCpuImageRenderer,
     rgba: Vec<u8>,
+    /// a document whose layout panics, for the tests of Book::load
+    #[cfg(test)]
+    panic_in: Option<usize>,
 }
 
 impl Book {
@@ -263,6 +267,9 @@ impl Book {
             fctx: font_context(fonts, opts.script),
             docs: spine.iter().map(|_| None).collect(),
             paged: vec![false; spine.len()],
+            failed: vec![false; spine.len()],
+            #[cfg(test)]
+            panic_in: None,
             sizes: vec![(opts.width as f64, opts.height as f64); spine.len()],
             used: vec![],
             fetched: Default::default(),
@@ -380,10 +387,38 @@ impl Book {
         true
     }
 
-    /// Lays out `doc` if it is not, and paginates it the first time.
+    /// Lays out `doc` if it is not, and paginates it the first time. A document whose layout panics (Blitz, Stylo,
+    /// Parley and usvg are beta code fed any book) is skipped: no pages, never laid out again, `failed` says so (the
+    /// maintainer's choice, 2026-12-12: the rest of the book stays readable, the reader says a chapter was skipped).
     fn load(&mut self, doc: usize) {
-        if self.docs[doc].is_some() {
+        if self.docs[doc].is_some() || self.failed[doc] {
             return;
+        }
+        let paged = self.paged[doc];
+        let at = self.pages.len();
+        if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.load_doc(doc))).is_err() {
+            eprintln!("engine: document {doc} ({}) panicked while laid out: skipped", self.spine[doc]);
+            self.failed[doc] = true;
+            self.docs[doc] = None;
+            if !paged {
+                // its pages, if they were spliced in before the panic, out again; none shown for it
+                if self.pages.len() != at {
+                    self.pages.retain(|p| p.doc != doc);
+                }
+                self.paged[doc] = true;
+            }
+        }
+    }
+
+    /// Whether spine document `doc`'s layout panicked, and it is skipped (`load`).
+    pub fn failed(&self, doc: usize) -> bool {
+        self.failed.get(doc).copied().unwrap_or(false)
+    }
+
+    fn load_doc(&mut self, doc: usize) {
+        #[cfg(test)]
+        if self.panic_in == Some(doc) {
+            panic!("a test's panic in document {doc}");
         }
         let (opts, path) = (self.opts, &self.spine[doc]);
         let ms = |t: Instant| t.elapsed().as_secs_f64() * 1e3;
@@ -476,7 +511,8 @@ impl Book {
                 let p = self.pages[n];
                 self.layout(p.doc);
                 let (w, h, m) = (self.opts.width, self.opts.height, self.opts.margin as f64);
-                let doc = self.docs[p.doc].as_mut().expect("laid out just now").as_mut();
+                let Some(doc) = self.docs[p.doc].as_mut() else { return out.fill(255) };
+                let doc = doc.as_mut();
                 doc.set_viewport_scroll(blitz_dom::Point { x: 0.0, y: p.top - m });
                 let mut split = glyphs::Split::new(&mut self.glyphs, &mut self.pictures);
                 split.text_to_rest = true;
@@ -518,9 +554,13 @@ impl Book {
         let mut coloured = 0usize;
         let p = self.pages[n];
         self.layout(p.doc);
+        if self.docs[p.doc].is_none() {
+            out.fill(255); // its layout panicked (load): a page restored from the cache drawn white
+            return false;
+        }
         let (w, h, m) = (self.opts.width, self.opts.height, self.opts.margin as f64);
         let fit = self.fit(p.doc);
-        let doc = self.docs[p.doc].as_mut().expect("laid out just now").as_mut();
+        let doc = self.docs[p.doc].as_mut().expect("laid out just now, not failed").as_mut();
         let mut split = glyphs::Split::new(&mut self.glyphs, &mut self.pictures);
         if self.opts.fixed {
             // the whole document, scaled to fit and centred
@@ -933,7 +973,9 @@ fn viewport(html: &str) -> Option<(u32, u32)> {
 /// after the others in both serif and sans, first in a book in their script (`BookScript`).
 pub fn fallback_fonts(dir: &str) -> Vec<(&'static str, Vec<u8>)> {
     let mut out = vec![];
-    let mut entries: Vec<_> = std::fs::read_dir(dir).unwrap().flatten().collect();
+    // a folder or a file that cannot be read is left out, not a panic at the reader's start (review R4)
+    let Ok(dir) = std::fs::read_dir(dir) else { return out };
+    let mut entries: Vec<_> = dir.flatten().collect();
     entries.sort_by_key(|e| e.file_name());
     for e in entries {
         let name = e.file_name().to_string_lossy().into_owned();
@@ -954,7 +996,9 @@ pub fn fallback_fonts(dir: &str) -> Vec<(&'static str, Vec<u8>)> {
         } else {
             continue;
         };
-        out.push((generic, std::fs::read(e.path()).unwrap()));
+        if let Ok(font) = std::fs::read(e.path()) {
+            out.push((generic, font));
+        }
     }
     out
 }
@@ -1255,5 +1299,41 @@ fn paginate(blocks: &[Block], doc: usize, start: f64, o: &Options, pages: &mut V
     // a document with nothing to show (Haji Agha's navigation document) gets no page
     if placed > 0 {
         pages.push(cur);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct Chapters;
+
+    impl Source for Chapters {
+        fn read(&self, path: &str) -> Option<Vec<u8>> {
+            let n = path.strip_prefix("c")?.strip_suffix(".html")?;
+            Some(format!("<html><head><title>{n}</title></head><body><p>Chapter {n}, a line of text.</p></body></html>").into_bytes())
+        }
+    }
+
+    /// One chapter's layout panicking skips that chapter: no pages, failed, never laid out again; the others are laid
+    /// out and drawn, and the book's cache is still made (review R4).
+    #[test]
+    fn a_chapter_that_panics_is_skipped() {
+        let spine: Vec<String> = (0..3).map(|i| format!("c{i}.html")).collect();
+        let opts = Options { width: 400, height: 300, margin: 20, ..Options::default() };
+        let fonts = fallback_fonts(concat!(env!("CARGO_MANIFEST_DIR"), "/../reader/fonts")); // the container has none
+        let fonts: Vec<(&str, Vec<u8>)> = fonts.into_iter().collect();
+        let mut book = Book::new(Arc::new(Chapters), &spine, opts, &fonts);
+        book.panic_in = Some(1);
+        book.layout_rest();
+        assert!(book.failed(1) && !book.failed(0) && !book.failed(2));
+        assert!(book.layout(1).is_empty(), "the failed chapter has pages");
+        assert!(!book.layout(0).is_empty() && !book.layout(2).is_empty());
+        assert!(book.pages.iter().all(|p| p.doc != 1));
+        let mut out = vec![0u8; 400 * 300];
+        let last = book.layout(2).start;
+        book.draw(last, &mut out);
+        assert!(out.iter().any(|&p| p < 128), "the chapter after it drawn");
+        assert!(book.save().is_some(), "the cache made, the failed chapter with no pages");
     }
 }

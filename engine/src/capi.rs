@@ -37,6 +37,20 @@ pub unsafe extern "C" fn be_buf_put(dst: *mut c_void, data: *const u8, len: usiz
     *buf = Some(if len == 0 { vec![] } else { unsafe { std::slice::from_raw_parts(data, len) }.to_vec() });
 }
 
+/// Runs f, a panic in it caught: across `extern "C"` it would end the reader (edition 2024). The panic's message is in
+/// the log already (Rust's hook, stderr); `default` is returned and the reader carries on (review R4, 2026-12-12). A
+/// document whose layout panics is skipped by Book::load itself; here the rest: a page that panics while drawn is
+/// drawn white (the buffer is the reader's, and white is where nothing is drawn), a lookup finds nothing.
+fn guard<T>(what: &str, default: T, f: impl FnOnce() -> T) -> T {
+    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)) {
+        Ok(v) => v,
+        Err(_) => {
+            eprintln!("engine: {what} panicked: carried on");
+            default
+        }
+    }
+}
+
 /// Fallback fonts read from a folder (see be_fonts).
 pub struct Fonts(Vec<(&'static str, Vec<u8>)>);
 
@@ -149,11 +163,13 @@ pub unsafe extern "C" fn be_rtl(b: *mut Book) {
 /// `b` comes from be_new; `first` and `last` are writable.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn be_layout(b: *mut Book, doc: usize, first: *mut usize, last: *mut usize) {
-    let r = unsafe { &mut *b }.layout(doc);
-    unsafe {
-        *first = r.start;
-        *last = r.end;
-    }
+    guard("be_layout", (), || {
+        let r = unsafe { &mut *b }.layout(doc);
+        unsafe {
+            *first = r.start;
+            *last = r.end;
+        }
+    })
 }
 
 /// Paginates one more spine document not paginated yet (the next in spine order), letting it go afterwards unless
@@ -163,7 +179,9 @@ pub unsafe extern "C" fn be_layout(b: *mut Book, doc: usize, first: *mut usize, 
 /// `b` comes from be_new.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn be_layout_next(b: *mut Book) -> i32 {
-    unsafe { &mut *b }.layout_next() as i32
+    guard("be_layout_next", 0, || {
+        unsafe { &mut *b }.layout_next() as i32
+    })
 }
 
 /// The book's cache (`len` bytes; free with be_bytes_free), or null if not every document is paginated yet. The
@@ -173,17 +191,20 @@ pub unsafe extern "C" fn be_layout_next(b: *mut Book) -> i32 {
 /// `b` comes from be_new; `len` is writable.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn be_save(b: *mut Book, len: *mut usize) -> *mut u8 {
-    match unsafe { &*b }.save() {
-        Some(v) => {
-            let s: Box<[u8]> = v.into_boxed_slice();
-            unsafe { *len = s.len() };
-            Box::into_raw(s) as *mut u8
+    unsafe { *len = 0 };
+    guard("be_save", std::ptr::null_mut(), || {
+        match unsafe { &*b }.save() {
+            Some(v) => {
+                let s: Box<[u8]> = v.into_boxed_slice();
+                unsafe { *len = s.len() };
+                Box::into_raw(s) as *mut u8
+            }
+            None => {
+                unsafe { *len = 0 };
+                std::ptr::null_mut()
+            }
         }
-        None => {
-            unsafe { *len = 0 };
-            std::ptr::null_mut()
-        }
-    }
+    })
 }
 
 /// # Safety
@@ -202,8 +223,10 @@ pub unsafe extern "C" fn be_bytes_free(ptr: *mut u8, len: usize) {
 /// `b` comes from be_new; `data` has `len` readable bytes.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn be_restore(b: *mut Book, data: *const u8, len: usize) -> i32 {
-    let data = if len == 0 { &[][..] } else { unsafe { std::slice::from_raw_parts(data, len) } };
-    unsafe { &mut *b }.restore(data) as i32
+    guard("be_restore", 0, || {
+        let data = if len == 0 { &[][..] } else { unsafe { std::slice::from_raw_parts(data, len) } };
+        unsafe { &mut *b }.restore(data) as i32
+    })
 }
 
 /// # Safety
@@ -219,11 +242,13 @@ pub unsafe extern "C" fn be_pages(b: *mut Book) -> usize {
 /// `b` comes from be_open; `doc` and `lines` are writable.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn be_page_info(b: *mut Book, page: usize, doc: *mut usize, lines: *mut usize) {
-    let p = unsafe { &*b }.pages[page];
-    unsafe {
-        *doc = p.doc;
-        *lines = p.lines;
-    }
+    guard("be_page_info", (), || {
+        let p = unsafe { &*b }.pages[page];
+        unsafe {
+            *doc = p.doc;
+            *lines = p.lines;
+        }
+    })
 }
 
 /// Draws a page into `out`: width × height bytes of 8-bit grey.
@@ -233,8 +258,13 @@ pub unsafe extern "C" fn be_page_info(b: *mut Book, page: usize, doc: *mut usize
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn be_draw(b: *mut Book, page: usize, out: *mut u8) {
     let b = unsafe { &mut *b };
-    let len = (b.opts.width * b.opts.height) as usize;
-    b.draw(page, unsafe { std::slice::from_raw_parts_mut(out, len) });
+    let out = unsafe { std::slice::from_raw_parts_mut(out, (b.opts.width * b.opts.height) as usize) };
+    if !guard("be_draw", false, || {
+        b.draw(page, &mut *out);
+        true
+    }) {
+        out.fill(255); // half drawn: white
+    }
 }
 
 /// Draws a page into `out` as be_draw does, and its colours into `rgb` (width × height × 3 bytes): 1 if the page has
@@ -247,7 +277,13 @@ pub unsafe extern "C" fn be_draw_colour(b: *mut Book, page: usize, out: *mut u8,
     let b = unsafe { &mut *b };
     let len = (b.opts.width * b.opts.height) as usize;
     let (out, rgb) = unsafe { (std::slice::from_raw_parts_mut(out, len), std::slice::from_raw_parts_mut(rgb, 3 * len)) };
-    b.draw_colour(page, out, rgb) as i32
+    match guard("be_draw_colour", None, || Some(b.draw_colour(page, &mut *out, &mut *rgb))) {
+        Some(coloured) => coloured as i32,
+        None => {
+            out.fill(255); // half drawn: white, and no colour
+            0
+        }
+    }
 }
 
 /// The line spacing of spine document `doc` as laid out: its most common line height over the text size (0: no text).
@@ -256,7 +292,9 @@ pub unsafe extern "C" fn be_draw_colour(b: *mut Book, page: usize, out: *mut u8,
 /// `b` comes from be_new.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn be_line_spacing(b: *mut Book, doc: usize) -> f32 {
-    unsafe { &mut *b }.line_spacing(doc)
+    guard("be_line_spacing", 0.0, || {
+        unsafe { &mut *b }.line_spacing(doc)
+    })
 }
 
 /// The page of the element with this id in spine document `doc` (-1 if not found); its boxes on that page, as
@@ -274,18 +312,20 @@ pub unsafe extern "C" fn be_find(
     max: usize,
     n: *mut usize,
 ) -> i64 {
-    let b = unsafe { &mut *b };
-    let id = String::from_utf8_lossy(unsafe { std::slice::from_raw_parts(id, id_len) }).into_owned();
-    unsafe { *n = 0 };
-    let Some((page, boxes)) = b.find(doc, &id) else { return -1 };
-    let k = boxes.len().min(max);
-    for (i, r) in boxes.iter().take(k).enumerate() {
-        for j in 0..4 {
-            unsafe { *rects.add(4 * i + j) = r[j] };
+    guard("be_find", -1, || {
+        let b = unsafe { &mut *b };
+        let id = String::from_utf8_lossy(unsafe { std::slice::from_raw_parts(id, id_len) }).into_owned();
+        unsafe { *n = 0 };
+        let Some((page, boxes)) = b.find(doc, &id) else { return -1 };
+        let k = boxes.len().min(max);
+        for (i, r) in boxes.iter().take(k).enumerate() {
+            for j in 0..4 {
+                unsafe { *rects.add(4 * i + j) = r[j] };
+            }
         }
-    }
-    unsafe { *n = k };
-    page as i64
+        unsafe { *n = k };
+        page as i64
+    })
 }
 
 /// As be_find, but a paragraph gives its text's line boxes, one a line (Book::find_lines): what read-along marks.
@@ -302,18 +342,20 @@ pub unsafe extern "C" fn be_find_lines(
     max: usize,
     n: *mut usize,
 ) -> i64 {
-    let b = unsafe { &mut *b };
-    let id = String::from_utf8_lossy(unsafe { std::slice::from_raw_parts(id, id_len) }).into_owned();
-    unsafe { *n = 0 };
-    let Some((page, boxes)) = b.find_lines(doc, &id) else { return -1 };
-    let k = boxes.len().min(max);
-    for (i, r) in boxes.iter().take(k).enumerate() {
-        for j in 0..4 {
-            unsafe { *rects.add(4 * i + j) = r[j] };
+    guard("be_find_lines", -1, || {
+        let b = unsafe { &mut *b };
+        let id = String::from_utf8_lossy(unsafe { std::slice::from_raw_parts(id, id_len) }).into_owned();
+        unsafe { *n = 0 };
+        let Some((page, boxes)) = b.find_lines(doc, &id) else { return -1 };
+        let k = boxes.len().min(max);
+        for (i, r) in boxes.iter().take(k).enumerate() {
+            for j in 0..4 {
+                unsafe { *rects.add(4 * i + j) = r[j] };
+            }
         }
-    }
-    unsafe { *n = k };
-    page as i64
+        unsafe { *n = k };
+        page as i64
+    })
 }
 
 /// As be_find_lines, but every line, on whichever page it is (Book::find_lines_all): five ints a line in `out` (its
@@ -331,19 +373,21 @@ pub unsafe extern "C" fn be_find_lines_all(
     max: usize,
     n: *mut usize,
 ) -> i64 {
-    let b = unsafe { &mut *b };
-    let id = String::from_utf8_lossy(unsafe { std::slice::from_raw_parts(id, id_len) }).into_owned();
-    unsafe { *n = 0 };
-    let Some(lines) = b.find_lines_all(doc, &id) else { return -1 };
-    let k = lines.len().min(max);
-    for (i, (page, r)) in lines.iter().take(k).enumerate() {
-        unsafe { *out.add(5 * i) = *page as i32 };
-        for j in 0..4 {
-            unsafe { *out.add(5 * i + 1 + j) = r[j] };
+    guard("be_find_lines_all", -1, || {
+        let b = unsafe { &mut *b };
+        let id = String::from_utf8_lossy(unsafe { std::slice::from_raw_parts(id, id_len) }).into_owned();
+        unsafe { *n = 0 };
+        let Some(lines) = b.find_lines_all(doc, &id) else { return -1 };
+        let k = lines.len().min(max);
+        for (i, (page, r)) in lines.iter().take(k).enumerate() {
+            unsafe { *out.add(5 * i) = *page as i32 };
+            for j in 0..4 {
+                unsafe { *out.add(5 * i + 1 + j) = r[j] };
+            }
         }
-    }
-    unsafe { *n = k };
-    0
+        unsafe { *n = k };
+        0
+    })
 }
 
 /// The words on a page (Book::words): block, start, end, left, top, right, bottom for each, seven ints, into
@@ -353,14 +397,16 @@ pub unsafe extern "C" fn be_find_lines_all(
 /// `b` comes from be_new; `words` has room for 7 × `max` ints.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn be_words(b: *mut Book, page: usize, words: *mut i32, max: usize) -> usize {
-    let ws = unsafe { &mut *b }.words(page);
-    for (i, w) in ws.iter().take(max).enumerate() {
-        let v = [w.block as i32, w.start as i32, w.end as i32, w.rect[0], w.rect[1], w.rect[2], w.rect[3]];
-        for (j, x) in v.into_iter().enumerate() {
-            unsafe { *words.add(7 * i + j) = x };
+    guard("be_words", 0, || {
+        let ws = unsafe { &mut *b }.words(page);
+        for (i, w) in ws.iter().take(max).enumerate() {
+            let v = [w.block as i32, w.start as i32, w.end as i32, w.rect[0], w.rect[1], w.rect[2], w.rect[3]];
+            for (j, x) in v.into_iter().enumerate() {
+                unsafe { *words.add(7 * i + j) = x };
+            }
         }
-    }
-    ws.len()
+        ws.len()
+    })
 }
 
 /// What a tap on a page can do (Book::hits), as UTF-8 text, a line a box: kind ("audio" or "link"), left, top, right,
@@ -371,19 +417,22 @@ pub unsafe extern "C" fn be_words(b: *mut Book, page: usize, words: *mut i32, ma
 /// `b` comes from be_new; `len` is writable.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn be_hits(b: *mut Book, page: usize, len: *mut usize) -> *mut u8 {
-    let clean = |s: &str| s.replace(['\t', '\n', '\r'], " ");
-    let mut t = String::new();
-    for h in unsafe { &mut *b }.hits(page) {
-        let kind = match h.kind {
-            crate::HitKind::Audio => "audio",
-            crate::HitKind::Link => "link",
-        };
-        let [l, top, r, bot] = h.rect;
-        t.push_str(&format!("{kind}\t{l}\t{top}\t{r}\t{bot}\t{}\t{}\n", clean(&h.url), clean(&h.role)));
-    }
-    let t = t.into_bytes().into_boxed_slice();
-    unsafe { *len = t.len() };
-    Box::into_raw(t) as *mut u8
+    unsafe { *len = 0 };
+    guard("be_hits", std::ptr::null_mut(), || {
+        let clean = |s: &str| s.replace(['\t', '\n', '\r'], " ");
+        let mut t = String::new();
+        for h in unsafe { &mut *b }.hits(page) {
+            let kind = match h.kind {
+                crate::HitKind::Audio => "audio",
+                crate::HitKind::Link => "link",
+            };
+            let [l, top, r, bot] = h.rect;
+            t.push_str(&format!("{kind}\t{l}\t{top}\t{r}\t{bot}\t{}\t{}\n", clean(&h.url), clean(&h.role)));
+        }
+        let t = t.into_bytes().into_boxed_slice();
+        unsafe { *len = t.len() };
+        Box::into_raw(t) as *mut u8
+    })
 }
 
 /// The text of spine document `doc` from (block, byte) to (block, byte) (Book::text), UTF-8: its length goes into
@@ -393,9 +442,21 @@ pub unsafe extern "C" fn be_hits(b: *mut Book, page: usize, len: *mut usize) -> 
 /// `b` comes from be_new; `len` is writable.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn be_text(b: *mut Book, doc: usize, b0: u32, s0: u32, b1: u32, s1: u32, len: *mut usize) -> *mut u8 {
-    let t = unsafe { &mut *b }.text(doc, (b0, s0), (b1, s1)).into_bytes().into_boxed_slice();
-    unsafe { *len = t.len() };
-    Box::into_raw(t) as *mut u8
+    unsafe { *len = 0 };
+    guard("be_text", std::ptr::null_mut(), || {
+        let t = unsafe { &mut *b }.text(doc, (b0, s0), (b1, s1)).into_bytes().into_boxed_slice();
+        unsafe { *len = t.len() };
+        Box::into_raw(t) as *mut u8
+    })
+}
+
+/// 1 if spine document `doc`'s layout panicked and it is skipped (no pages), else 0.
+///
+/// # Safety
+/// `b` comes from be_new.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn be_failed(b: *mut Book, doc: usize) -> i32 {
+    unsafe { &*b }.failed(doc) as i32
 }
 
 /// # Safety
@@ -411,25 +472,31 @@ pub unsafe extern "C" fn be_close(b: *mut Book) {
 /// `data` has `len` readable bytes.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn be_audio_open(data: *const u8, len: usize) -> *mut Audio {
-    let data = if len == 0 { vec![] } else { unsafe { std::slice::from_raw_parts(data, len) }.to_vec() };
-    match Audio::open(data) {
-        Some(a) => Box::into_raw(Box::new(a)),
-        None => std::ptr::null_mut(),
-    }
+    guard("be_audio_open", std::ptr::null_mut(), || {
+        let data = if len == 0 { vec![] } else { unsafe { std::slice::from_raw_parts(data, len) }.to_vec() };
+        match Audio::open(data) {
+            Some(a) => Box::into_raw(Box::new(a)),
+            None => std::ptr::null_mut(),
+        }
+    })
 }
 
 /// # Safety
 /// `a` comes from be_audio_open and is not closed.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn be_audio_rate(a: *const Audio) -> u32 {
-    unsafe { &*a }.rate()
+    guard("be_audio_rate", 0, || {
+        unsafe { &*a }.rate()
+    })
 }
 
 /// # Safety
 /// `a` comes from be_audio_open and is not closed.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn be_audio_channels(a: *const Audio) -> u32 {
-    unsafe { &*a }.channels()
+    guard("be_audio_channels", 0, || {
+        unsafe { &*a }.channels()
+    })
 }
 
 /// Seeks to `secs`; returns the time reached, or -1 if the seek failed.
@@ -438,7 +505,9 @@ pub unsafe extern "C" fn be_audio_channels(a: *const Audio) -> u32 {
 /// `a` comes from be_audio_open and is not closed.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn be_audio_seek(a: *mut Audio, secs: f64) -> f64 {
-    unsafe { &mut *a }.seek(secs)
+    guard("be_audio_seek", -1.0, || {
+        unsafe { &mut *a }.seek(secs)
+    })
 }
 
 /// Writes up to `max` interleaved samples into `out`; returns how many, 0 at the end of the stream.
@@ -447,8 +516,10 @@ pub unsafe extern "C" fn be_audio_seek(a: *mut Audio, secs: f64) -> f64 {
 /// `a` comes from be_audio_open and is not closed; `out` has room for `max` samples.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn be_audio_read(a: *mut Audio, out: *mut i16, max: usize) -> usize {
-    let out = unsafe { std::slice::from_raw_parts_mut(out, max) };
-    unsafe { &mut *a }.read(out)
+    guard("be_audio_read", 0, || {
+        let out = unsafe { std::slice::from_raw_parts_mut(out, max) };
+        unsafe { &mut *a }.read(out)
+    })
 }
 
 /// # Safety

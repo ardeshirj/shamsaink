@@ -99,7 +99,11 @@ func (rd *reader) makeSleepCover(file string, sb *sleepBook) {
 	go func() {
 		defer close(done)
 		t := time.Now()
-		made, err := library.MakeSleepCover(rd.dir, file, sb.hash, rd.dev.Screen.W, rd.dev.Screen.H)
+		var made bool
+		err := safely("sleep cover", func() (err error) {
+			made, err = library.MakeSleepCover(rd.dir, file, sb.hash, rd.dev.Screen.W, rd.dev.Screen.H)
+			return err
+		})
 		switch {
 		case err != nil:
 			fmt.Println("sleep cover:", err)

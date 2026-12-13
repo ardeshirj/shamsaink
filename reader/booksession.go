@@ -97,25 +97,26 @@ func (rd *reader) open(path string, t time.Time) (*session, error) {
 	}
 	done := make(chan error, 1)
 	go func() {
-		t0 := time.Now()
-		r, err := openBook(context.Background(), path, rd.dir, s.o, rd.fonts, func(id string) string { return s.set.Direction[id] })
-		if err != nil {
-			done <- err
-			return
-		}
-		s.r = r
-		rd.dicts.Warm(r.lang) // the book's dictionaries read in now, so the first word held does not wait
-		t1 := time.Now()
-		s.narrated = narrated(r.pub)
-		s.toc = contents(r.pub.Manifest.TableOfContents, r.spine)
-		t2 := time.Now()
-		s.forget()
-		// three pages drawn, each with its place: between touches the next page is drawn into the one shown longest
-		// ago, so a turn forward is only its ink, and a turn back finds the page it came from
-		s.shown = rd.pages.get(r, r.doc, r.at, r.page())
-		fmt.Printf("  opened %.0f ms, narration and contents %.0f ms, page drawn %.0f ms\n",
-			ms(t0)-ms(t1), ms(t1)-ms(t2), ms(t2))
-		done <- nil
+		done <- safely("open "+filepath.Base(path), func() error { // a panic: the book not opened, as an error
+			t0 := time.Now()
+			r, err := openBook(context.Background(), path, rd.dir, s.o, rd.fonts, func(id string) string { return s.set.Direction[id] })
+			if err != nil {
+				return err
+			}
+			s.r = r
+			rd.dicts.Warm(r.lang) // the book's dictionaries read in now, so the first word held does not wait
+			t1 := time.Now()
+			s.narrated = narrated(r.pub)
+			s.toc = contents(r.pub.Manifest.TableOfContents, r.spine)
+			t2 := time.Now()
+			s.forget()
+			// three pages drawn, each with its place: between touches the next page is drawn into the one shown longest
+			// ago, so a turn forward is only its ink, and a turn back finds the page it came from
+			s.shown = rd.pages.get(r, r.doc, r.at, r.page())
+			fmt.Printf("  opened %.0f ms, narration and contents %.0f ms, page drawn %.0f ms\n",
+				ms(t0)-ms(t1), ms(t1)-ms(t2), ms(t2))
+			return nil
+		})
 	}()
 	select {
 	case err = <-done:
@@ -164,7 +165,8 @@ func (s *session) readCues() {
 	}
 	go func() {
 		t := time.Now()
-		cs := cues(ctx, s.r.pub)
+		var cs []cue // a panic: no narration's words, the book read as one without
+		safely("narration", func() error { cs = cues(ctx, s.r.pub); return nil })
 		fmt.Printf("  narration read: %d words in %.0f ms\n", len(cs), ms(t))
 		s.cued <- cs
 	}()
