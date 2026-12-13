@@ -214,7 +214,7 @@ func (s *session) next(block bool) bool {
 	if block {
 		select {
 		case e := <-s.events:
-			s.input(e)
+			s.input(s.latest(e))
 		case <-word:
 			s.speak()
 		case <-s.edgeC():
@@ -226,7 +226,7 @@ func (s *session) next(block bool) bool {
 	}
 	select {
 	case e := <-s.events:
-		s.input(e)
+		s.input(s.latest(e))
 	case <-word:
 		s.speak()
 	case <-s.edgeC():
@@ -237,6 +237,30 @@ func (s *session) next(block bool) bool {
 		return false
 	}
 	return true
+}
+
+// latest is the finger's newest place while a selection's end is dragged: the moves waiting behind e passed over, so
+// the underline goes to where the finger is now, over every line between, in one update, not one waiting update a
+// move behind it (each A2 update waits ~110 ms for the one before: the moves queued and the underline crept after the
+// finger a line at a time; 2026-12-12 on the Kindle). Another event found waits in s.pending.
+func (s *session) latest(e device.Event) device.Event {
+	if s.sel == nil || !s.sel.dragged || !isMove(e) {
+		return e
+	}
+	for len(s.events) > 0 {
+		n := <-s.events
+		if !isMove(n) {
+			s.pending = &n
+			break
+		}
+		e = n
+	}
+	return e
+}
+
+// isMove says whether e is a finger moved while held, and nothing else.
+func isMove(e device.Event) bool {
+	return e.Hold == device.Dragged && e == device.Event{Gesture: e.Gesture}
 }
 
 // idle does one piece of the work between events: the next page drawn, else one more document laid out; false if

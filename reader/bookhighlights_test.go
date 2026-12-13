@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	blitz "shamsainkengine"
+	"shamsainkreader/device"
 	"shamsainkreader/ui"
 )
 
@@ -229,5 +230,42 @@ func TestSentenceEdge(t *testing.T) {
 		if endsSentence(s) != want {
 			t.Errorf("endsSentence(%q) = %v", s, !want)
 		}
+	}
+}
+
+// A drag step shows again only the bars that changed: a line's bar made longer (its old and new), a line added.
+func TestChangedBars(t *testing.T) {
+	a, b, c := image.Rect(0, 50, 100, 56), image.Rect(0, 110, 300, 116), image.Rect(0, 170, 80, 176)
+	b2 := image.Rect(0, 110, 400, 116)
+	got := changedBars([]image.Rectangle{a, b}, []image.Rectangle{a, b2, c})
+	if len(got) != 3 || !slices.Contains(got, b) || !slices.Contains(got, b2) || !slices.Contains(got, c) {
+		t.Errorf("changed %v", got)
+	}
+	if got := changedBars([]image.Rectangle{a, b}, []image.Rectangle{a, b}); len(got) != 0 {
+		t.Errorf("nothing moved: %v", got)
+	}
+}
+
+// While an end is dragged, the moves queued behind one are passed over to the newest; the lift after them is kept for
+// next, never skipped. With nothing dragged, a move is handled as it comes.
+func TestLatestMove(t *testing.T) {
+	move := func(x int) device.Event {
+		return device.Event{Gesture: device.Gesture{X: x, Y: 10, Hold: device.Dragged}}
+	}
+	lift := device.Event{Gesture: device.Gesture{X: 40, Y: 10}}
+	ch := make(chan device.Event, 8)
+	for _, e := range []device.Event{move(20), move(30), lift, move(50)} {
+		ch <- e
+	}
+	s := &session{events: ch, sel: &selection{dragged: true}}
+	if e := s.latest(move(10)); e != move(30) {
+		t.Errorf("got %+v, want the move to 30", e)
+	}
+	if s.pending == nil || *s.pending != lift || len(ch) != 1 {
+		t.Errorf("the lift should wait in pending, the move after it in the channel: %v, %d left", s.pending, len(ch))
+	}
+	s = &session{events: ch, sel: &selection{}}
+	if e := s.latest(move(10)); e != move(10) || len(ch) != 1 {
+		t.Errorf("nothing dragged: got %+v, %d left", e, len(ch))
 	}
 }

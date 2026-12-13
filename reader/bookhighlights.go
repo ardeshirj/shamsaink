@@ -667,10 +667,28 @@ func (s *session) mark() {
 	fmt.Printf("highlight %d made: %d lines, %d bytes, %.0f ms\n", len(r.marks.list), len(bs), len(hl.Text), ms(t))
 }
 
-// showSel underlines the selection's words (with A2, as the narration's), the bars it had erased.
+// showSel underlines the selection's words (with A2, as the narration's), only the bars that changed shown again: a
+// drag step changes a line's bar or a few, and showing the whole selection again made a long one slow to follow.
 func (s *session) showSel() {
 	sel := s.sel
-	old := sel.area()
+	old := sel.bars
 	sel.draw(s.r.rtl)
-	s.refresh(old.Union(sel.area()), device.WfA2)
+	s.refresh(union(changedBars(old, sel.bars)), device.WfA2)
+}
+
+// changedBars are the underline's bars that differ between two drawings of it, a line's old and new bar both: what a
+// drag step has to show again.
+func changedBars(old, cur []image.Rectangle) []image.Rectangle {
+	var out []image.Rectangle
+	for _, b := range old {
+		if !slices.Contains(cur, b) {
+			out = append(out, b)
+		}
+	}
+	for _, b := range cur {
+		if !slices.Contains(old, b) {
+			out = append(out, b)
+		}
+	}
+	return out
 }
