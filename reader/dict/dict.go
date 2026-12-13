@@ -19,6 +19,8 @@ import (
 
 	"github.com/ardeshirj/soheildict/farsi"
 	"github.com/ardeshirj/soheildict/stardict"
+	xhtml "golang.org/x/net/html"
+	"golang.org/x/net/html/atom"
 )
 
 // Shelf is the dictionaries in a folder, each opened when first needed.
@@ -120,6 +122,52 @@ func (s *Shelf) forLang(lang string) []*entry {
 	return []*entry{first}
 }
 
+// soheil says whether the dictionary is SoheilDict's (its folder soheildict-*, as the Dictionaries screen puts it):
+// its articles are shown as they are; any other's are cleaned first (clean).
+func (e *entry) soheil() bool { return strings.HasPrefix(filepath.Base(e.ifo), "soheildict-") }
+
+// clean is an article of a dictionary other than SoheilDict's as the panel shows it (review R22, the maintainer's
+// choice, 2026-12-12: any StarDict dictionary copied over USB is shown, and nothing vouches for its HTML): scripts and
+// styles out (<script>, <style>, <link>, <noscript>, and the style and on… attributes), and the rest written back
+// well-formed, so a tag it leaves open cannot take the panel's buttons into it. Text, marks and lists stay.
+func clean(article string) string {
+	ctx := &xhtml.Node{Type: xhtml.ElementNode, Data: "div", DataAtom: atom.Div}
+	nodes, err := xhtml.ParseFragment(strings.NewReader(article), ctx)
+	if err != nil {
+		return html.EscapeString(article)
+	}
+	var b strings.Builder
+	for _, n := range nodes {
+		if strip(n) {
+			continue
+		}
+		xhtml.Render(&b, n)
+	}
+	return b.String()
+}
+
+// strip takes scripts and styles out of n's tree; true when n is one itself.
+func strip(n *xhtml.Node) bool {
+	if n.Type == xhtml.ElementNode {
+		switch n.DataAtom {
+		case atom.Script, atom.Style, atom.Link, atom.Noscript:
+			return true
+		}
+		n.Attr = slices.DeleteFunc(n.Attr, func(a xhtml.Attribute) bool {
+			k := strings.ToLower(a.Key)
+			return k == "style" || strings.HasPrefix(k, "on")
+		})
+	}
+	for c := n.FirstChild; c != nil; {
+		next := c.NextSibling
+		if strip(c) {
+			n.RemoveChild(c)
+		}
+		c = next
+	}
+	return false
+}
+
 // Has says whether a word in lang can be looked up: a dictionary for it is here (forLang).
 func (s *Shelf) Has(lang string) bool { return len(s.forLang(lang)) > 0 }
 
@@ -175,7 +223,11 @@ func (s *Shelf) Look(word, lang string) []Meaning {
 			}
 			m := Meaning{Dict: e.name, From: e.from, To: e.to, Form: c.Word, Level: c.Level}
 			for _, a := range arts {
-				m.Articles = append(m.Articles, string(a))
+				if e.soheil() {
+					m.Articles = append(m.Articles, string(a))
+				} else {
+					m.Articles = append(m.Articles, clean(string(a)))
+				}
 			}
 			out = append(out, m)
 			break

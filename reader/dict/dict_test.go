@@ -95,3 +95,23 @@ func TestFirstSense(t *testing.T) {
 		t.Errorf("cut: got %q", got)
 	}
 }
+
+// A dictionary other than SoheilDict's is shown without its scripts and styles, its HTML written back whole; one of
+// SoheilDict's as it is (review R22).
+func TestForeignArticlesCleaned(t *testing.T) {
+	article := `<style>li { display: none }</style><script>x()</script><div style="position:absolute" onclick="x()" class="sense"><b>bright</b><ol><li>what makes things <i>visible</li></ol>`
+	for name, want := range map[string]string{
+		"en-other":         `<div class="sense"><b>bright</b><ol><li>what makes things <i>visible</i></li></ol></div>`,
+		"soheildict-en-en": article,
+	} {
+		dir := t.TempDir()
+		write(t, dir, name, "en-en", map[string]string{"light": article})
+		ms := Load(dir).Look("light", "en")
+		if len(ms) != 1 || len(ms[0].Articles) != 1 {
+			t.Fatalf("%s: %+v", name, ms)
+		}
+		if got := ms[0].Articles[0]; got != want {
+			t.Errorf("%s:\n got %s\nwant %s", name, got, want)
+		}
+	}
+}

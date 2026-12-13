@@ -212,6 +212,11 @@ Measured in `experiments/20-dictionaries` (NOTES.md):
 - **One dictionary a language, same language only** (fa→fa, en→en; 2026-12-07, the maintainer): SoheilDict's
   (`dictionaries/soheildict-*`) when it is there, else the first found (`Shelf.forLang`). The language is the book's;
   an element's own `lang`, and across languages (fa→en), later.
+- **Another dictionary's HTML is cleaned, SoheilDict's is not** (2026-12-12, the maintainer; review R22): any StarDict
+  dictionary copied over USB is shown, and nothing vouches for its articles, so their scripts and styles are taken out
+  (`<script>`, `<style>`, `<link>`, `<noscript>`, `style` and `on…` attributes) and the rest written back well-formed
+  (`dict.clean`): a tag left open cannot take the panel's buttons into it. SoheilDict's own come from its release,
+  checked by `dictionaries.json`'s sha256, and are shown as they are.
 - **Farsi words taken apart before the lookup** by SoheilDict's `farsi` package (letters normalised, ZWNJ, endings,
   verb prefixes, verbs to their infinitive); English by its case. On Andreyev's *Thought* (FarsiEPUB's) 70% of the
   text is found in the Persian dictionary; none of the 1,401 words missed is in it in any form: the Persian
