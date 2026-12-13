@@ -13,7 +13,7 @@ import (
 	blitz "shamsainkengine"
 )
 
-// SLEEP: a folder to write the sleep screens into (skipped without it); FONTS as in TestPanels.
+// SLEEP: a folder to write the sleep screens into (skipped without it); FONTS as in TestToolPanelPictures.
 func TestSleepScreens(t *testing.T) {
 	dir := os.Getenv("SLEEP")
 	if dir == "" {

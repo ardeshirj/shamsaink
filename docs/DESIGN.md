@@ -142,7 +142,8 @@ flowchart LR
   kept in Go. The templates are in the binary (`go:embed`), parsed once.
 - **Modern CSS** (Blitz is a modern browser engine): custom properties, flex with `gap`, grid, logical sides. Not all CSS is in
   Blitz, and a page ends at its last line of text (a box's edge below it is cut off; `drawPanel` adds an empty line),
-  so panels are checked by drawing them: `TestPanels`, `TestPanelEdges`.
+  so panels are checked by drawing them: `TestScreenRenders` (every screen against its kept render), `TestPanelEdges`,
+  `TestBoxCornersShowThePage`.
 - **A tap redraws the panel:** the settings change in Go, the panel is rendered and laid out again, and only its area
   is refreshed. No state lives in the HTML; on e-ink nothing animates, and a panel is small next to its refresh.
 - **The clock** is drawn once as glyphs by the engine (in Parastoo, FarsiEPUB's font) and put together for each

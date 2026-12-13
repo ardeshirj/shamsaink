@@ -37,8 +37,8 @@ Developer panel, never in a release. Details and history: `docs/devices/`.
   lacks or forces something, written in its `docs/devices/DEVICE/README.md`. A change tried on one device is tried on
   the other before it is called done.
 - **Panels are HTML templates in modern CSS** (`reader/ui/templates/`, built from `components.html`), not HTML put
-  together in Go; checked by drawing (`TestPanels`). E-ink: refresh only what changed. Details: DESIGN.md, "The
-  reader's panels".
+  together in Go; checked by drawing (`TestScreenRenders`, `TestPanelEdges`). E-ink: refresh only what changed.
+  Details: DESIGN.md, "The reader's panels".
 - **Farsi only inside a book:** the interface (library, catalogues, settings, their panels and notices) is English
   only; Farsi words (`ui/words/fa.json`) and Farsi renders are for what a book shows in its own language (the dock,
   its panels, the highlight menu, the clock in the bar over a book). A new interface word needs no Farsi: its screen

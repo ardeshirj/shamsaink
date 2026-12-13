@@ -17,9 +17,12 @@ import (
 	"shamsainkreader/library"
 )
 
-// Every panel drawn in several states, to compare before and after a change to how they are built. PANELS: a folder
-// to write the pictures into (the test is skipped without it); FONTS: a fallback fonts folder.
-func TestPanels(t *testing.T) {
+// A tool, not a check: every panel drawn in several states into PANELS, to look at before and after a change to how
+// they are built; it compares nothing (the checks: TestScreenRenders, TestPanelEdges, TestBoxCornersShowThePage).
+// PANELS: a folder to write the pictures into (skipped without it); FONTS: a fallback fonts folder.
+//
+//	PANELS=out/panels FONTS=fonts go test -tags blitz,readium_nocloud ./ui -run TestToolPanelPictures
+func TestToolPanelPictures(t *testing.T) {
 	dir := os.Getenv("PANELS")
 	if dir == "" {
 		t.Skip("PANELS not set")

@@ -20,6 +20,10 @@ left: `ROADMAP.md`, "Alongside", end-to-end tests.
   Scenarios are written by hand: journeys on a book, pages compared byte for byte with references.
 - **When:** `make check` always (the pre-push hook runs it); `make test` before committing a change to the reader;
   `make e2e-sim` on CI, every push (locally only to chase a CI failure or keep references); `make e2e` when device code changes, and before a release.
+- **Tools that only run when asked** (skipped by `make test`, they compare nothing or need what CI lacks), in `reader/`:
+  `TestToolPanelPictures` (`PANELS=DIR`: every panel's states drawn, to look at before and after a change),
+  `ui`'s `TestSleepScreens` and `TestSleepFolder` (`SLEEP=DIR`), `TestContents` (`BOOK=FILE.epub`: a real book's
+  chapters walked), `opds`'s `TestLiveFarsiEPUB` (`OPDS_LIVE=1`: FarsiEPUB's catalogue over the network).
 - **Where a new check goes:** a function's logic, a unit test; what a control opens or does, the spec (the walk tests it,
   section 6); a journey on a book, or over time, a scenario; what only the hardware does, a scenario marked `on: kobo`.
 
