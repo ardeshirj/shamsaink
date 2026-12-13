@@ -195,6 +195,18 @@ func (d *doc) Draw(n int, img *image.Gray) {
 	C.be_draw(d.b, C.size_t(n), (*C.uint8_t)(unsafe.Pointer(&img.Pix[0])))
 }
 
+// TooLarge is where the page last drawn (Draw, DrawColour) has a picture too large to decode, left blank: its box on
+// the page, for the reader to draw its note there (review P5).
+func (d *doc) TooLarge() []image.Rectangle {
+	var buf [4 * 16]C.int32_t
+	n := min(int(C.be_too_large(d.b, &buf[0], 16)), 16)
+	rs := make([]image.Rectangle, n)
+	for i := range rs {
+		rs[i] = image.Rect(int(buf[4*i]), int(buf[4*i+1]), int(buf[4*i+2]), int(buf[4*i+3]))
+	}
+	return rs
+}
+
 // DrawColour draws page n into img as Draw does, and its colours into rgb (three bytes a pixel, red, green, blue, img's
 // rows in turn): true if the page has colour enough to show (a page of greys: false, rgb left as it is).
 func (d *doc) DrawColour(n int, img *image.Gray, rgb []byte) bool {
@@ -205,7 +217,9 @@ func (d *doc) Find(spine int, id string) (int, []image.Rectangle) { return d.fin
 
 // FindLines is Find, but a paragraph (or a div of paragraphs) gives the line boxes of its text, one a line, up to 256:
 // what read-along marks. Find gives it one box, its own, which is what a tap is tested against.
-func (d *doc) FindLines(spine int, id string) (int, []image.Rectangle) { return d.find(spine, id, true) }
+func (d *doc) FindLines(spine int, id string) (int, []image.Rectangle) {
+	return d.find(spine, id, true)
+}
 
 // A LineBox is a line of an element's text on a page (FindAllLines).
 type LineBox struct {

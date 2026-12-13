@@ -18,6 +18,7 @@ import (
 	"image"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -228,9 +229,48 @@ func (ps drawnPages) get(r *reading, doc, at, n int) *drawn {
 		r.book.Draw(n, p.img)
 		p.colour = false
 	}
+	notePictures(r, p)
 	p.doc, p.at = doc, at
 	ps.touch(p)
 	return p
+}
+
+// notePictures draws, where the page just drawn left a picture blank as too large to show (Book.TooLarge, the 64 MB
+// cap; review P5), a small note in the middle of its box, in the book's language: one that does not fit on the page is
+// left out (the picture's box stays blank).
+func notePictures(r *reading, p *drawn) {
+	boxes := r.book.TooLarge()
+	if len(boxes) == 0 {
+		return
+	}
+	lang := r.lang
+	if !slices.Contains(ui.Languages(), lang) {
+		lang = "en"
+	}
+	w := p.img.Rect.Dx()
+	for _, box := range boxes {
+		var note *ui.Panel
+		ui.InLanguage(lang, func() { note = ui.DrawPictureNote(box, r.fonts, w) })
+		note.Centre(box, w)
+		nh := note.Rect().Dy()
+		note.SetY((box.Min.Y + box.Max.Y - nh) / 2)
+		at := note.Rect()
+		if !at.In(p.img.Rect) {
+			fmt.Printf("picture note: %v does not fit on the page\n", at)
+			continue
+		}
+		note.Over(p.img)
+		if p.colour { // the note's greys over the colours too
+			for y := at.Min.Y; y < at.Max.Y; y++ {
+				for x := at.Min.X; x < at.Max.X; x++ {
+					g := p.img.Pix[y*p.img.Stride+x]
+					i := 3 * (y*w + x)
+					p.rgb[i], p.rgb[i+1], p.rgb[i+2] = g, g, g
+				}
+			}
+		}
+		fmt.Printf("picture note: drawn at %v for a picture at %v\n", at, box)
+	}
 }
 
 // apply turns a page for a gesture, or says to open the menu (a tap on the top tenth of the screen).

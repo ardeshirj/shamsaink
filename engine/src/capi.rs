@@ -450,6 +450,22 @@ pub unsafe extern "C" fn be_text(b: *mut Book, doc: usize, b0: u32, s0: u32, b1:
     })
 }
 
+/// Where the page last drawn has a picture too large to decode (Book::too_large): left, top, right, bottom, four ints
+/// a picture, into `rects` (room for `max`). Returns how many there are, which may be more than `max`.
+///
+/// # Safety
+/// `b` comes from be_new; `rects` has room for 4 × `max` ints.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn be_too_large(b: *mut Book, rects: *mut i32, max: usize) -> usize {
+    let rs = unsafe { &*b }.too_large();
+    for (i, r) in rs.iter().take(max).enumerate() {
+        for (j, v) in r.iter().enumerate() {
+            unsafe { *rects.add(4 * i + j) = *v };
+        }
+    }
+    rs.len()
+}
+
 /// 1 if spine document `doc`'s layout panicked and it is skipped (no pages), else 0.
 ///
 /// # Safety

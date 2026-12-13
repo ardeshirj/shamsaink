@@ -752,6 +752,9 @@ var designRenders = map[string][]renderCase{
 	"update-progress": {{"downloading", en, func(f *blitz.Fonts, w, h int) rendered { return rel(DrawUpdateProgress("v0.4.0-beta", 40, f, w)) }},
 		{"restarting", en, func(f *blitz.Fonts, w, h int) rendered { return rel(DrawUpdateProgress("v0.4.0-beta", -1, f, w)) }}},
 	// a lesson's answer tapped (a note link): its note in a card, in the note's language (our own words)
+	"picture-note": {{"in-a-picture", enFa, func(f *blitz.Fonts, w, h int) rendered {
+		return rel(DrawPictureNote(image.Rect(w/4, h/4, 3*w/4, h/2), f, w)) // a picture half the page wide
+	}}},
 	"note": {{"answer", enFa, func(f *blitz.Fonts, w, h int) rendered { return rel(DrawNote(noteSample[Language()], f, w, h/2)) }}},
 	"highlight-menu": {{"new", enFa, func(f *blitz.Fonts, w, h int) rendered { return rel(DrawHighlightMenu(false, true, nil, f, w)) }},
 		{"made", enFa, func(f *blitz.Fonts, w, h int) rendered { return rel(DrawHighlightMenu(true, false, nil, f, w)) }},

@@ -1,0 +1,11 @@
+name: picture-note
+layer: overlay
+templates: [picture-note.html]
+buttons: panel
+status: built
+purpose: "A book's picture too large to show (review of R2, P5; the maintainer's choice, 2026-12-12: the 64 MB cap kept, a note in place of a silent blank): the engine leaves blank a picture whose decoding would take more than 64 MB (a PNG or GIF over about 16 megapixels, a progressive JPEG over about 10) and gives its box; the reader draws this note in the middle of it, the picture's own size kept on the page: an info icon and Picture too large to show, in the book's language, in a thin rounded box no wider than the picture. Part of the page, drawn with it: nothing to tap, nothing closes it."
+enter: [{gesture: picture-too-large, from: reading, walk: "never: such a picture is in a book, not in the interface"}]
+internal: [picture-note]
+words: [picture-too-large]
+controls: []
+dismiss: automatic   # part of the page: gone when the page turns

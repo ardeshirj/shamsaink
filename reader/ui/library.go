@@ -411,6 +411,15 @@ func DrawNotice(key, icon string, fonts *blitz.Fonts, w int, note ...string) *Pa
 	return drawPanelIn(html, ids, "notice-box", fonts, w, 900)
 }
 
+// DrawPictureNote draws the note put where a book's picture too large to show was left blank (templates/picture-note.html;
+// review P5): box is the picture's on the page, w the page's width. Placed by the caller (Centre, SetY), in the book's
+// language (InLanguage).
+func DrawPictureNote(box image.Rectangle, fonts *blitz.Fonts, w int) *Panel {
+	d := struct{ Left, Width int }{max(box.Min.X-panelMarginPx, 0), max(min(box.Dx(), w-2*panelMarginPx), 1)}
+	html, ids := render("picture-note.html", d)
+	return drawPanelIn(html, append(ids, "picture-note"), "picture-note", fonts, w, 600)
+}
+
 // ltr is s kept left to right inside a sentence (a version, "v0.4.0-beta", in a Farsi one): Unicode's isolate marks.
 func ltr(s string) string { return "\u2066" + s + "\u2069" }
 

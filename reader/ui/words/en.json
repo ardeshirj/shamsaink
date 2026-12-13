@@ -174,6 +174,7 @@
   "listen-not-here": "Listening is not possible on this device.",
   "listen-no-narration": "This book has no narration.",
   "chapter-skipped": "A chapter of this book could not be shown, so it was skipped.",
+  "picture-too-large": "Picture too large to show",
   "close": "Close",
   "wifi-dev": "Wi-Fi",
   "wifi-off-check": "Wi-Fi is off. Turn it on to check the connection?",

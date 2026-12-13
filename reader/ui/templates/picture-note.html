@@ -1,0 +1,8 @@
+{{/* A book's picture too large to show (DrawPictureNote; review of R2, P5, the maintainer's choice, 2026-12-12): the
+engine leaves a picture blank when decoding it would take more than 64 MB, and this small note is drawn in its place,
+in the middle of the picture's box, as wide as its words or the box, in the book's language. Part of the page, not a
+panel: nothing to tap. Wrap (Left, Width) is the picture's box across the page, the panel's margin taken off. */ -}}
+{{template "head" ""}}<style>
+div.wrap { margin-left: {{.Left}}px; width: {{.Width}}px; text-align: center; }
+div.picture-note { display: inline-block; max-width: 100%; padding: 0.3em 0.7em; border: var(--line) solid var(--ink); border-radius: var(--radius); font-size: 0.8em; }
+</style></head><body><div class="wrap"><div class="picture-note" id="picture-note">{{icon "info"}} {{t "picture-too-large"}}</div></div></body></html>

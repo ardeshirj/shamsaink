@@ -21,8 +21,8 @@ const DECODE_LIMIT: usize = 64 << 20;
 
 #[derive(Default)]
 pub struct Cache {
-    // by the file's blob, the size decoded at and the blur's sigma (its bits); None: it could not be decoded
-    decoded: HashMap<(u64, u32, u32, u32), Option<ImageData>>,
+    // by the file's blob, the size decoded at and the blur's sigma (its bits); Err: why it was not decoded
+    decoded: HashMap<(u64, u32, u32, u32), Result<ImageData, Refused>>,
     order: VecDeque<(u64, u32, u32, u32)>,
     bytes: usize,
     soften: f32,
@@ -35,6 +35,15 @@ pub fn is_file(image: &ImageData) -> bool {
     image.data.len() != 4 * image.width as usize * image.height as usize
 }
 
+/// Why a picture is not drawn.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Refused {
+    /// decoding it would take more than DECODE_LIMIT: the reader draws a note in its place (review R2, P5)
+    TooLarge,
+    /// it could not be decoded (not a picture, damaged, a format not read): left blank
+    Broken,
+}
+
 impl Cache {
     /// A cache whose pictures are blurred once scaled, by a Gaussian of sigma `soften` pixels (0: not; `Options::soften`).
     pub fn new(soften: f32) -> Cache {
@@ -42,12 +51,12 @@ impl Cache {
     }
 
     /// The file `image` decoded at the size it is drawn under `transform` (the brush's to the page's pixels), never
-    /// larger than it is, and the transform that puts it where the whole picture was. None if it cannot be decoded.
-    pub fn get(&mut self, image: &ImageData, transform: Affine) -> Option<(ImageData, Affine)> {
+    /// larger than it is, and the transform that puts it where the whole picture was; why not, if it is not decoded.
+    pub fn get(&mut self, image: &ImageData, transform: Affine) -> Result<(ImageData, Affine), Refused> {
         let [a, b, c, d, _, _] = transform.as_coeffs();
         let (w, h) = (image.width, image.height);
         if w == 0 || h == 0 {
-            return None; // a header saying no size (clamp(1, 0) below would panic)
+            return Err(Refused::Broken); // a header saying no size (clamp(1, 0) below would panic)
         }
         let size = |n: u32, s: f64| ((n as f64 * s).ceil() as u32).clamp(1, n);
         let (tw, th) = (size(w, a.hypot(b)), size(h, c.hypot(d)));
@@ -60,7 +69,7 @@ impl Cache {
             self.add(key, pic);
         }
         let pic = self.decoded[&key].clone()?;
-        Some((pic, Affine::scale_non_uniform(w as f64 / tw as f64, h as f64 / th as f64)))
+        Ok((pic, Affine::scale_non_uniform(w as f64 / tw as f64, h as f64 / th as f64)))
     }
 
     /// Pixels already decoded (an SVG's `<image>`, decoded by usvg at its own size), blurred as `get` blurs a file's
@@ -79,19 +88,19 @@ impl Cache {
             let mut px = image.data.data().to_vec();
             blur_picture(&mut px, image.width as usize, image.height as usize, sigma);
             let pic = ImageData { data: Blob::new(Arc::new(px)), ..image.clone() };
-            self.add(key, Some(pic));
+            self.add(key, Ok(pic));
         }
-        self.decoded[&key].clone()
+        self.decoded[&key].clone().ok()
     }
 
-    fn add(&mut self, key: (u64, u32, u32, u32), pic: Option<ImageData>) {
+    fn add(&mut self, key: (u64, u32, u32, u32), pic: Result<ImageData, Refused>) {
         self.bytes += pic.as_ref().map_or(0, |p| p.data.len());
         self.decoded.insert(key, pic);
         self.order.push_back(key);
         // the oldest let go, keeping the one just added
         while self.bytes > LIMIT && self.order.len() > 1 {
             let old = self.order.pop_front().unwrap();
-            if let Some(Some(p)) = self.decoded.remove(&old) {
+            if let Some(Ok(p)) = self.decoded.remove(&old) {
                 self.bytes -= p.data.len();
             }
         }
@@ -107,17 +116,17 @@ pub fn enlarged(transform: Affine) -> bool {
 /// Decodes a picture at width × height: a JPEG already scaled down while decoded (1/2, 1/4 or 1/8: the smallest at
 /// least nine tenths of the size, as the time goes with the decoded size), anything else at full size, then each pixel
 /// the average of those it covers (or, up to a tenth larger, the nearest).
-fn decode(file: &[u8], width: u32, height: u32, soften: f32) -> Option<ImageData> {
+fn decode(file: &[u8], width: u32, height: u32, soften: f32) -> Result<ImageData, Refused> {
     let (w, h, channels, px) = match jpeg(file, width, height) {
         Jpeg::Decoded(p) => p,
-        Jpeg::TooLarge => return None, // nor tried by the image crate, which would decode it at full size
+        Jpeg::TooLarge => return Err(Refused::TooLarge), // nor tried by the image crate, which would decode it at full size
         Jpeg::Other => other(file)?,
     };
     let mut px = shrink(&px, w, h, channels, width, height);
     if soften > 0.0 {
         blur_picture(&mut px, width as usize, height as usize, soften);
     }
-    Some(ImageData {
+    Ok(ImageData {
         data: Blob::new(Arc::new(px)),
         format: ImageFormat::Rgba8,
         alpha_type: ImageAlphaType::Alpha,
@@ -144,9 +153,12 @@ fn blur_picture(px: &mut [u8], w: usize, h: usize, sigma: f32) {
 /// first, refused when decoding it would take more than DECODE_LIMIT. That is its pixels as decoded (a 16-bit PNG's
 /// 8 bytes a pixel) and, unless they are 8-bit RGB or RGBA already, their RGB or RGBA copy; and never more than 4
 /// bytes a pixel counted (review R2's first rule, kept).
-fn other(file: &[u8]) -> Option<(u32, u32, usize, Vec<u8>)> {
+fn other(file: &[u8]) -> Result<(u32, u32, usize, Vec<u8>), Refused> {
     use image::ImageDecoder;
-    let d = image::ImageReader::new(std::io::Cursor::new(file)).with_guessed_format().ok()?.into_decoder().ok()?;
+    fn broken<E>(_: E) -> Refused {
+        Refused::Broken
+    }
+    let d = image::ImageReader::new(std::io::Cursor::new(file)).with_guessed_format().map_err(broken)?.into_decoder().map_err(broken)?;
     let (w, h) = d.dimensions();
     let pixels = w as u64 * h as u64;
     let color = d.color_type();
@@ -155,11 +167,11 @@ fn other(file: &[u8]) -> Option<(u32, u32, usize, Vec<u8>)> {
         _ => pixels * if color.has_alpha() { 4 } else { 3 },
     };
     if pixels * 4 > DECODE_LIMIT as u64 || d.total_bytes().saturating_add(copy) > DECODE_LIMIT as u64 {
-        return None;
+        return Err(Refused::TooLarge);
     }
-    let img = image::DynamicImage::from_decoder(d).ok()?;
+    let img = image::DynamicImage::from_decoder(d).map_err(broken)?;
     let (w, h) = (img.width(), img.height());
-    Some(if img.color().has_alpha() { (w, h, 4, img.into_rgba8().into_raw()) } else { (w, h, 3, img.into_rgb8().into_raw()) })
+    Ok(if img.color().has_alpha() { (w, h, 4, img.into_rgba8().into_raw()) } else { (w, h, 3, img.into_rgb8().into_raw()) })
 }
 
 /// What jpeg() made of a file.
@@ -362,24 +374,24 @@ mod tests {
         let mut j = vec![];
         image::codecs::jpeg::JpegEncoder::new(&mut j).write_image(&[90u8; 64 * 48 * 3], 64, 48, image::ExtendedColorType::Rgb8).unwrap();
         assert!(matches!(jpeg(&j, 32, 24), Jpeg::Decoded((64, 48, 3, _)) | Jpeg::Decoded((32, 24, 3, _))));
-        assert_eq!(decode(&j, 32, 24, 0.0).map(|p| (p.width, p.height)), Some((32, 24)));
+        assert_eq!(decode(&j, 32, 24, 0.0).ok().map(|p| (p.width, p.height)), Some((32, 24)));
     }
 
     #[test]
     fn a_picture_over_the_limit_is_not_decoded() {
         // 4200 × 4000 grey: 16.8 MB as it is, 67 MB as RGBA (review R2)
-        assert!(decode(&png(4200, 4000), 420, 400, 0.0).is_none());
+        assert!(matches!(decode(&png(4200, 4000), 420, 400, 0.0), Err(Refused::TooLarge)));
         // 60000 × 60000 by its header: 7500 × 7500 × 3 bytes even at 1/8, then 14 GB for the image crate
         let big = jpeg_saying(60000, 60000);
         assert!(matches!(jpeg(&big, 1000, 1000), Jpeg::TooLarge));
-        assert!(decode(&big, 1000, 1000, 0.0).is_none());
+        assert!(matches!(decode(&big, 1000, 1000, 0.0), Err(Refused::TooLarge)));
     }
 
     #[test]
     fn a_progressive_jpeg_is_counted_at_full_size() {
         // 8000 × 8000 at 1/8 is 3 MB of pixels; its coefficients, at full size, take 384 MB (review of R2, P1)
         assert!(matches!(jpeg(&progressive_saying(8000, 8000), 1000, 1000), Jpeg::TooLarge));
-        assert!(decode(&progressive_saying(8000, 8000), 1000, 1000, 0.0).is_none());
+        assert!(matches!(decode(&progressive_saying(8000, 8000), 1000, 1000, 0.0), Err(Refused::TooLarge)));
         // the same size baseline is decoded a row of blocks at a time: not refused for its size
         assert!(!matches!(jpeg(&jpeg_saying(8000, 8000), 1000, 1000), Jpeg::TooLarge));
         // a progressive one within the limit: 3000 × 3000 is 54 MB of coefficients and 27 MB of pixels at full size
@@ -393,7 +405,7 @@ mod tests {
         // is 0.75 MB of pixels as a baseline JPEG, 80 MB as a lossless one, all at full size
         let lossless = coded_as(grey_saying(4000, 4000), 0xC3);
         assert!(matches!(jpeg(&lossless, 500, 500), Jpeg::TooLarge));
-        assert!(decode(&lossless, 500, 500, 0.0).is_none());
+        assert!(matches!(decode(&lossless, 500, 500, 0.0), Err(Refused::TooLarge)));
         assert!(!matches!(jpeg(&grey_saying(4000, 4000), 500, 500), Jpeg::TooLarge));
         // a small one is not refused for its size
         assert!(!matches!(jpeg(&coded_as(grey_saying(64, 64), 0xC3), 64, 64), Jpeg::TooLarge));
@@ -403,7 +415,7 @@ mod tests {
     fn a_16_bit_png_is_counted_as_decoded() {
         // 2400 × 2400 RGBA, 16 bits: 46 MB decoded and 23 MB as 8-bit RGBA, over the limit; as 4 bytes a pixel it
         // would have passed (review of R2, P4)
-        assert!(decode(&png16(2400, 2400), 240, 240, 0.0).is_none());
+        assert!(matches!(decode(&png16(2400, 2400), 240, 240, 0.0), Err(Refused::TooLarge)));
         let p = decode(&png16(64, 48), 32, 24, 0.0).expect("a small one decoded");
         assert_eq!((p.width, p.height), (32, 24));
     }
@@ -417,6 +429,6 @@ mod tests {
             width: 0,
             height: 4,
         };
-        assert!(Cache::new(0.0).get(&image, Affine::IDENTITY).is_none());
+        assert!(matches!(Cache::new(0.0).get(&image, Affine::IDENTITY), Err(Refused::Broken)));
     }
 }

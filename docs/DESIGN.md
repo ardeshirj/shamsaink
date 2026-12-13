@@ -92,7 +92,7 @@ flowchart TB
 | Paint | blitz-paint, anyrender | Blitz | a scene of drawing commands for the page; our patch skips lines off the page |
 | Glyphs | `glyphs.rs` | ours | each glyph drawn once into a mask (by vello_cpu), then copied: 266 → 20 ms a page (07) |
 | The rest | vello_cpu; usvg, anyrender_svg for SVG | Linebender | shapes and SVG; runs only on pages that have any |
-| Pictures | `pictures.rs`, image, zune-jpeg, png | ours; image-rs | only their size read for layout (our Blitz patch); decoded when drawn, at that size |
+| Pictures | `pictures.rs`, image, zune-jpeg, png | ours; image-rs | only their size read for layout (our Blitz patch); decoded when drawn, at that size; one whose decoding would take over 64 MB (`DECODE_LIMIT`: a PNG or GIF over about 16 MP, a progressive JPEG over about 10, counted from its header) left blank, the reader's note "Picture too large to show" in its place (`Book::too_large`, `notePictures`; the maintainer's choice, 2026-12-12) |
 | Screen | `/dev/fb0` mapped; one ioctl a refresh | ours, Go (10) | a file per controller family; Kindle MediaTek done |
 | Ink | the kernel's driver and the panel | Amazon, E Ink | the waveform decides time and look |
 

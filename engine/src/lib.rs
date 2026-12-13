@@ -240,6 +240,8 @@ pub struct Book {
     pictures: pictures::Cache,
     renderer: VelloCpuImageRenderer,
     rgba: Vec<u8>,
+    /// the page last drawn's pictures too large to decode: where each would have been (Book::too_large)
+    too_large: Vec<[i32; 4]>,
     /// a document whose layout panics, for the tests of Book::load
     #[cfg(test)]
     panic_in: Option<usize>,
@@ -280,6 +282,7 @@ impl Book {
             pictures: pictures::Cache::new(opts.soften),
             renderer: VelloCpuImageRenderer::new(opts.width, opts.height),
             rgba: vec![],
+            too_large: vec![],
         }
     }
 
@@ -408,6 +411,12 @@ impl Book {
                 self.paged[doc] = true;
             }
         }
+    }
+
+    /// Where the page last drawn (`draw`, `draw_colour`) has a picture too large to decode (pictures::DECODE_LIMIT),
+    /// left blank: left, top, right, bottom on the page, for the reader to draw its note there (review P5).
+    pub fn too_large(&self) -> &[[i32; 4]] {
+        &self.too_large
     }
 
     /// Whether spine document `doc`'s layout panicked, and it is skipped (`load`).
@@ -552,6 +561,7 @@ impl Book {
         mut rgb: Option<&mut [u8]>,
     ) -> bool {
         let mut coloured = 0usize;
+        self.too_large.clear();
         let p = self.pages[n];
         self.layout(p.doc);
         if self.docs[p.doc].is_none() {
@@ -571,6 +581,13 @@ impl Book {
             paint_scene(&mut split, doc, 1.0, w, h, 0, 0);
         }
         split.finish();
+        // within the page's slice and the screen, as the page is drawn
+        let (slice_top, slice_bottom) = if self.opts.fixed { (0, h as i32) } else { (m as i32, ((m + p.bottom - p.top).ceil() as i32).min(h as i32)) };
+        self.too_large = std::mem::take(&mut split.too_large)
+            .into_iter()
+            .map(|[l, t, r, b]| [l.max(0), t.max(slice_top), r.min(w as i32), b.min(slice_bottom)])
+            .filter(|[l, t, r, b]| l < r && t < b)
+            .collect();
         // the page's slice only: blank above the top margin's end and below the page's last line (a fixed-layout page:
         // the whole screen)
         let (from, to) = if self.opts.fixed { (0, h as usize) } else { (m as usize, ((m + p.bottom - p.top).ceil() as usize).min(h as usize)) };
@@ -1307,6 +1324,38 @@ mod tests {
     use super::*;
 
     struct Chapters;
+
+    /// A chapter with a picture 4200 × 4000 (67 MB as RGBA: over DECODE_LIMIT) at 200 × 100 on the page.
+    struct BigPicture;
+
+    impl Source for BigPicture {
+        fn read(&self, path: &str) -> Option<Vec<u8>> {
+            use image::ImageEncoder;
+            match path {
+                "c.html" => Some(b"<html><head></head><body><p>Before.</p><img src='big.png' style='width: 200px; height: 100px'/><p>After.</p></body></html>".to_vec()),
+                "big.png" => {
+                    let mut out = vec![];
+                    image::codecs::png::PngEncoder::new(&mut out).write_image(&vec![0u8; 4200 * 4000], 4200, 4000, image::ExtendedColorType::L8).unwrap();
+                    Some(out)
+                }
+                _ => None,
+            }
+        }
+    }
+
+    /// A picture too large to decode is left blank, and its box on the page is given for the reader's note (P5).
+    #[test]
+    fn a_picture_too_large_is_reported_where_it_was() {
+        let fonts = fallback_fonts(concat!(env!("CARGO_MANIFEST_DIR"), "/../reader/fonts"));
+        let opts = Options { width: 400, height: 300, margin: 20, ..Options::default() };
+        let mut book = Book::new(Arc::new(BigPicture), &["c.html".to_string()], opts, &fonts);
+        book.layout(0);
+        let mut out = vec![0u8; 400 * 300];
+        book.draw(0, &mut out);
+        let [l, t, r, b] = *book.too_large().first().expect("its box reported");
+        assert_eq!((r - l, b - t), (200, 100), "its box: {:?}", book.too_large());
+        assert!(out[(t as usize + 50) * 400 + l as usize + 100] == 255, "left blank");
+    }
 
     impl Source for Chapters {
         fn read(&self, path: &str) -> Option<Vec<u8>> {

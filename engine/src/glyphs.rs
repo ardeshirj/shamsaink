@@ -198,6 +198,8 @@ pub struct Split<'c> {
     pub rest: Scene,
     /// whether `rest` draws anything (layers alone do not)
     pub rest_draws: bool,
+    /// where a picture too large to decode would have been drawn, on the page: left, top, right, bottom (review P5)
+    pub too_large: Vec<[i32; 4]>,
     placed: Vec<Placed>,
     pending: Vec<Pending>,
     waiting: HashMap<Key, usize>,
@@ -205,7 +207,7 @@ pub struct Split<'c> {
 
 impl<'c> Split<'c> {
     pub fn new(cache: &'c mut Cache, pictures: &'c mut crate::pictures::Cache) -> Self {
-        Split { cache, pictures, text_to_rest: false, rest: Scene::new(), rest_draws: false, placed: vec![], pending: vec![], waiting: HashMap::new() }
+        Split { cache, pictures, text_to_rest: false, rest: Scene::new(), rest_draws: false, too_large: vec![], placed: vec![], pending: vec![], waiting: HashMap::new() }
     }
 
     /// Makes the masks the page still needs, all together: on every core with the feature "parallel". After painting,
@@ -329,8 +331,16 @@ impl PaintScene for Split<'_> {
             // a file (an <img>, a CSS background) decoded here at the size drawn; pixels already decoded (an SVG's
             // <image>, by usvg) softened here when the book's pictures are
             let (pic, scale) = if crate::pictures::is_file(img.image) {
-                let Some(p) = self.pictures.get(img.image, transform * to_brush) else { return };
-                p
+                match self.pictures.get(img.image, transform * to_brush) {
+                    Ok(p) => p,
+                    Err(why) => {
+                        if why == crate::pictures::Refused::TooLarge {
+                            let r = transform.transform_rect_bbox(shape.bounding_box());
+                            self.too_large.push([r.x0.floor() as i32, r.y0.floor() as i32, r.x1.ceil() as i32, r.y1.ceil() as i32]);
+                        }
+                        return;
+                    }
+                }
             } else if let Some(pic) = self.pictures.soften(img.image, transform * to_brush) {
                 (pic, Affine::IDENTITY)
             } else {
