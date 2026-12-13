@@ -127,9 +127,12 @@ func (s *Shelf) forLang(lang string) []*entry {
 func (e *entry) soheil() bool { return strings.HasPrefix(filepath.Base(e.ifo), "soheildict-") }
 
 // clean is an article of a dictionary other than SoheilDict's as the panel shows it (review R22, the maintainer's
-// choice, 2026-12-12: any StarDict dictionary copied over USB is shown, and nothing vouches for its HTML): scripts and
-// styles out (<script>, <style>, <link>, <noscript>, and the style and on… attributes), and the rest written back
-// well-formed, so a tag it leaves open cannot take the panel's buttons into it. Text, marks and lists stay.
+// choice, 2026-12-12: any StarDict dictionary copied over USB is shown, and nothing vouches for its HTML), by an
+// allow-list as a book's note is cleaned (booknote.go): its text escaped; the inline marks and the blocks and lists of
+// keepTags, with only their lang, dir and class; whatever acts, shows something else or ends the page's parsing
+// (dropTags: <script>, <style>, <plaintext>, <iframe>, a picture...) left out with its content; any other element
+// unwrapped, its text kept. Written back well-formed, so a tag it leaves open cannot take the panel's buttons into it,
+// and no id of its own can stand for one of the panel's (meaning-more, panel-end; review G1).
 func clean(article string) string {
 	ctx := &xhtml.Node{Type: xhtml.ElementNode, Data: "div", DataAtom: atom.Div}
 	nodes, err := xhtml.ParseFragment(strings.NewReader(article), ctx)
@@ -138,34 +141,57 @@ func clean(article string) string {
 	}
 	var b strings.Builder
 	for _, n := range nodes {
-		if strip(n) {
-			continue
-		}
-		xhtml.Render(&b, n)
+		writeClean(&b, n)
 	}
 	return b.String()
 }
 
-// strip takes scripts and styles out of n's tree; true when n is one itself.
-func strip(n *xhtml.Node) bool {
-	if n.Type == xhtml.ElementNode {
-		switch n.DataAtom {
-		case atom.Script, atom.Style, atom.Link, atom.Noscript:
-			return true
-		}
-		n.Attr = slices.DeleteFunc(n.Attr, func(a xhtml.Attribute) bool {
-			k := strings.ToLower(a.Key)
-			return k == "style" || strings.HasPrefix(k, "on")
-		})
+var (
+	// keepTags are the elements an article keeps: a note's marks (booknote.go's noteInline) and a dictionary's
+	// blocks, lists and definitions
+	keepTags = []string{"i", "em", "b", "strong", "span", "bdi", "sub", "sup", "small", "br", "ruby", "rt", "rp", "q",
+		"cite", "code", "abbr", "p", "div", "ol", "ul", "li", "dl", "dt", "dd", "blockquote", "h1", "h2", "h3", "h4", "h5", "h6"}
+	// dropTags are left out with all they hold
+	dropTags = []string{"script", "style", "link", "noscript", "plaintext", "xmp", "base", "meta", "title", "head",
+		"iframe", "object", "embed", "template", "img", "svg", "math", "audio", "video", "picture", "canvas", "form",
+		"input", "textarea", "select", "button"}
+	keepAttrs = []string{"lang", "dir", "class"}
+)
+
+// writeClean writes n as clean keeps it.
+func writeClean(b *strings.Builder, n *xhtml.Node) {
+	switch n.Type {
+	case xhtml.TextNode:
+		b.WriteString(html.EscapeString(n.Data))
+		return
+	case xhtml.ElementNode:
+	default:
+		return
 	}
-	for c := n.FirstChild; c != nil; {
-		next := c.NextSibling
-		if strip(c) {
-			n.RemoveChild(c)
+	tag := strings.ToLower(n.Data)
+	switch {
+	case slices.Contains(dropTags, tag):
+		return
+	case slices.Contains(keepTags, tag):
+		b.WriteString("<" + tag)
+		for _, a := range n.Attr {
+			if k := strings.ToLower(a.Key); a.Namespace == "" && slices.Contains(keepAttrs, k) {
+				b.WriteString(" " + k + `="` + html.EscapeString(a.Val) + `"`)
+			}
 		}
-		c = next
+		b.WriteString(">")
+		if tag == "br" {
+			return
+		}
+		for c := n.FirstChild; c != nil; c = c.NextSibling {
+			writeClean(b, c)
+		}
+		b.WriteString("</" + tag + ">")
+	default: // unwrapped: a link's text, an unknown element's
+		for c := n.FirstChild; c != nil; c = c.NextSibling {
+			writeClean(b, c)
+		}
 	}
-	return false
 }
 
 // Has says whether a word in lang can be looked up: a dictionary for it is here (forLang).

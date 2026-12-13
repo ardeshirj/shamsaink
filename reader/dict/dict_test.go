@@ -115,3 +115,18 @@ func TestForeignArticlesCleaned(t *testing.T) {
 		}
 	}
 }
+
+// An element that would end the panel's parsing (<plaintext>, unclosed) or an id that stands for one of the panel's
+// own is not kept; a link's text is (review G1).
+func TestForeignArticlesCleanedWhole(t *testing.T) {
+	for in, want := range map[string]string{
+		`<p id="meaning-more">light</p><plaintext>the rest`:                 `<p>light</p>`,
+		`<span id="panel-end" lang="en" dir="ltr">a</span>`:                 `<span lang="en" dir="ltr">a</span>`,
+		`see <a href="x">dark</a><iframe src="y">z</iframe><base href="/">`: `see dark`,
+		`a &lt; b<br>c`: `a &lt; b<br>c`,
+	} {
+		if got := clean(in); got != want {
+			t.Errorf("clean(%q):\n got %s\nwant %s", in, got, want)
+		}
+	}
+}
