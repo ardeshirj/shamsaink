@@ -200,18 +200,23 @@ fn jpeg(file: &[u8], width: u32, height: u32) -> Jpeg {
 /// every 8 × 8 block of every component (decoder.rs, at the first scan). Each component counted at full size and the
 /// picture rounded up to 16 pixels, as no sampling is smaller: 6 bytes a pixel for colour, a 4:2:0 file's 3 over
 /// counted (review of R2, P1).
+///
+/// A lossless JPEG (SOF3) is decoded at full size whatever the scale, into 16-bit planes and a 16-bit output before its
+/// 8-bit pixels (lossless.rs): 5 bytes a sample at full size (the review of R2's second look, 2026-12-12).
 fn jpeg_bytes(info: &jpeg_decoder::ImageInfo, w: u16, h: u16) -> u64 {
+    use jpeg_decoder::CodingProcess::*;
     let scaled = w as u64 * h as u64 * 3;
-    if info.coding_process != jpeg_decoder::CodingProcess::DctProgressive {
-        return scaled;
-    }
     let components = match info.pixel_format {
         jpeg_decoder::PixelFormat::L8 | jpeg_decoder::PixelFormat::L16 => 1,
         jpeg_decoder::PixelFormat::RGB24 => 3,
         jpeg_decoder::PixelFormat::CMYK32 => 4,
     };
     let up = |n: u16| (n as u64).div_ceil(16) * 16;
-    scaled + up(info.width) * up(info.height) * components * 2
+    match info.coding_process {
+        DctSequential => scaled,
+        DctProgressive => scaled + up(info.width) * up(info.height) * components * 2,
+        Lossless => info.width as u64 * info.height as u64 * components * 5,
+    }
 }
 
 /// RGBA at width × height (no more than a little larger than the source) from 1, 3 or 4 channels: each pixel the average of the source
@@ -329,10 +334,24 @@ mod tests {
 
     /// The same, its header saying progressive (SOF2): only its header is read before it is refused.
     fn progressive_saying(w: u16, h: u16) -> Vec<u8> {
-        let mut out = jpeg_saying(w, h);
+        coded_as(jpeg_saying(w, h), 0xC2)
+    }
+
+    /// A small grey JPEG whose header (SOF0) is made to say w by h.
+    fn grey_saying(w: u16, h: u16) -> Vec<u8> {
+        let mut out = vec![];
+        image::codecs::jpeg::JpegEncoder::new(&mut out).write_image(&[0u8; 64], 8, 8, image::ExtendedColorType::L8).unwrap();
         let sof = out.windows(2).position(|m| m == [0xFF, 0xC0]).unwrap();
-        out[sof + 1] = 0xC2;
+        out[sof + 5..sof + 7].copy_from_slice(&h.to_be_bytes());
+        out[sof + 7..sof + 9].copy_from_slice(&w.to_be_bytes());
         out
+    }
+
+    /// A JPEG's frame marker made to say another coding (SOF2 progressive, SOF3 lossless).
+    fn coded_as(mut jpeg: Vec<u8>, sof: u8) -> Vec<u8> {
+        let at = jpeg.windows(2).position(|m| m == [0xFF, 0xC0]).unwrap();
+        jpeg[at + 1] = sof;
+        jpeg
     }
 
     #[test]
@@ -366,6 +385,18 @@ mod tests {
         // a progressive one within the limit: 3000 × 3000 is 54 MB of coefficients and 27 MB of pixels at full size
         assert!(matches!(jpeg(&progressive_saying(2000, 2000), 1000, 1000), Jpeg::Decoded(_) | Jpeg::Other));
         assert!(matches!(jpeg(&progressive_saying(3000, 3000), 3000, 3000), Jpeg::TooLarge));
+    }
+
+    #[test]
+    fn a_lossless_jpeg_is_counted_at_full_size() {
+        // grey (a lossless frame takes quantization table 0 only, as a grey JPEG's one component): 4000 × 4000 at 1/8
+        // is 0.75 MB of pixels as a baseline JPEG, 80 MB as a lossless one, all at full size
+        let lossless = coded_as(grey_saying(4000, 4000), 0xC3);
+        assert!(matches!(jpeg(&lossless, 500, 500), Jpeg::TooLarge));
+        assert!(decode(&lossless, 500, 500, 0.0).is_none());
+        assert!(!matches!(jpeg(&grey_saying(4000, 4000), 500, 500), Jpeg::TooLarge));
+        // a small one is not refused for its size
+        assert!(!matches!(jpeg(&coded_as(grey_saying(64, 64), 0xC3), 64, 64), Jpeg::TooLarge));
     }
 
     #[test]
