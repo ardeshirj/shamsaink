@@ -3,6 +3,7 @@ package main
 import (
 	"math"
 	"testing"
+	"time"
 )
 
 // listenCues are ten words of one second each, the first six in document 0, the rest in document 1.
@@ -60,5 +61,28 @@ func TestLeftAndShareOfDoc(t *testing.T) {
 		if got := shareOfDoc(cs, c.i); math.Abs(got-c.share) > 1e-9 {
 			t.Errorf("shareOfDoc(%d) = %g, want %g", c.i, got, c.share)
 		}
+	}
+}
+
+func TestStopAfter(t *testing.T) {
+	now := time.Date(2026, 12, 12, 22, 0, 0, 0, time.UTC)
+	cs := listenCues()
+	var off stopAfter
+	if off.on() || off.due(now, cs, 3) {
+		t.Error("Stop after off: on, or due")
+	}
+	a := stopIn(now, 30*time.Minute)
+	if !a.on() || a.due(now.Add(29*time.Minute), cs, 3) || !a.due(now.Add(30*time.Minute), cs, 3) {
+		t.Error("30 min: not due at 29 min, due at 30")
+	}
+	if m := a.minutesLeft(now.Add(5*time.Minute + time.Second)); m != 25 {
+		t.Errorf("minutes left after 5 min 1 s: %d, want 25 (rounded up)", m)
+	}
+	e := stopAtChapterEnd(cs, 3) // document 0: words 0-5
+	if !e.on() || e.due(now, cs, 5) || !e.due(now, cs, 6) {
+		t.Error("End of chapter: not due in the chapter's last word, due at the next chapter's first")
+	}
+	if e.minutesLeft(now) != 0 {
+		t.Error("End of chapter: minutes left, want none")
 	}
 }

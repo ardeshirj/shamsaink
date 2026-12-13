@@ -423,6 +423,9 @@ func (s *session) playCues(cues []cue, base int, what string) {
 	nar := newNarrator(cues, 0, s.r.read, lead)
 	nar.base = base
 	s.resumeAt = -1
+	if base >= 0 { // the battery's line: listening's cost apart (make kobo-usage); a speaker's sound is too short to count
+		s.dev.Usage("listen-start", "")
+	}
 	nar.begin()
 	s.nar = nar
 	s.dev.Active()
@@ -452,6 +455,12 @@ func (s *session) due() {
 func (s *session) speak() {
 	nar := s.nar
 	now := time.Now()
+	if s.stopAfter.due(now, s.narration, s.playingAt()) { // Stop after has run out: the narration paused, and Stop after off
+		fmt.Println("read aloud: Stop after ran out")
+		s.stopAfter = stopAfter{}
+		s.silence()
+		return
+	}
 	s.dev.Active() // the narration is not idle time: the Kobo does not sleep in the middle of it
 	w := -1
 	for nar.next < len(nar.cues) {
@@ -575,6 +584,7 @@ func (s *session) silence() {
 	nar := s.nar
 	if nar.base >= 0 && len(nar.cues) > 0 { // where to play on from: the word being said (or the first, not yet begun)
 		s.resumeAt = nar.base + min(max(nar.next-1, 0), len(nar.cues)-1)
+		s.dev.Usage("listen-stop", "")
 	}
 	nar.stop()
 	s.word.Stop()

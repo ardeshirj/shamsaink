@@ -55,6 +55,7 @@ type session struct {
 	narrated  bool       // the book has a narration
 	narration []cue      // its words, once read
 	resumeAt  int        // the word of narration to play on from, where it was last stopped; -1 for none (booklisten.go)
+	stopAfter stopAfter  // Stop after, while set (booklisten.go)
 	cued      chan []cue // its words, read after the first page is shown (nil once taken)
 	uncue     func()     // stops their reading
 	nar       *narrator  // the narration, while it plays
