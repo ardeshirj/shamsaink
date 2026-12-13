@@ -56,7 +56,9 @@ Developer panel, never in a release. Details and history: `docs/devices/`.
   `planned:` renders); once chosen, a rule in `principles.yaml` naming the guideline, the other options removed.
 - **Testing:** a control's effect goes in the design spec, a journey gets a scenario (`docs/TESTING.md` §6). Before
   committing, `make check` and `make test`; device code also `make e2e` on the Kobo. `make e2e-sim` runs on CI; locally
-  only to chase a CI failure or keep references (`SAVE=1`).
+  only to chase a CI failure or keep references (`SAVE=1`). A scenario runs on the simulator too (`on: sim kobo`, in CI's
+  groups) wherever it can, so CI catches it; only what the simulator can't do (suspend, the launcher's watchdog) is
+  `on: kobo`, the reason on its `on:` line. When the simulator gains one of those, move those scenarios over.
 - **Existing tools first**, our own code only where they fall short. Code from KOReader, Plato (AGPL) or FBInk (GPL)
   is read, never copied.
 - **Structural improvements welcome:** point them out when they'd pay off for the next work, with gain and risk;
