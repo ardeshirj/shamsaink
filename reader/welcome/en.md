@@ -90,7 +90,7 @@ In the bar, tap the sun to set the light and, where your device has it, its warm
 
 **Dark mode** shows white text on black. **Clean screen** clears the grey shadows that e-ink leaves behind over time. To have the screen cleaned on its own every few pages, in light and in dark mode, go to **Settings** in the library's menu.
 
-Press the power button to put the device to sleep. If it is left untouched, it sleeps by itself after the time set in **Settings → Sleep after**. **Settings → Sleep screen** shows the cover of the book you are reading while it sleeps, or pictures of your own.
+Press the power button to put the device to sleep. While a book is read aloud, the power button keeps the voice going instead: the page is put away for a small player, where you can pause, go 15 seconds back or on (hold for a chapter), and tap **Back to book** to see the page again. If it is left untouched, it sleeps by itself after the time set in **Settings → Sleep after**. **Settings → Sleep screen** shows the cover of the book you are reading while it sleeps, or pictures of your own.
 
 # Your books
 
