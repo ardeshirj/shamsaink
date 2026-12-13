@@ -317,8 +317,10 @@ impl Book {
 
     /// The book's cache: every document's pages (once all are paginated: None before) and the glyph masks drawn so far.
     /// The reader keeps it by the book's file (its name, size, date) and gives it to `restore` when the book opens again.
+    /// None too while a document is skipped (its layout panicked, `failed`): kept, it would say the document has no pages
+    /// and the next open would skip it without a word (review G2), so such a book is laid out, and says so, at each open.
     pub fn save(&self) -> Option<Vec<u8>> {
-        if self.paged.contains(&false) {
+        if self.paged.contains(&false) || self.failed.contains(&true) {
             return None;
         }
         let mut w = saved::W(saved::MAGIC.to_vec());
@@ -1383,6 +1385,6 @@ mod tests {
         let last = book.layout(2).start;
         book.draw(last, &mut out);
         assert!(out.iter().any(|&p| p < 128), "the chapter after it drawn");
-        assert!(book.save().is_some(), "the cache made, the failed chapter with no pages");
+        assert!(book.save().is_none(), "a cache kept: the next open would skip the chapter without a word");
     }
 }

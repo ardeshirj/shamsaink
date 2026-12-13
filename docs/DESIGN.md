@@ -666,7 +666,8 @@ watchdog, but one bad chapter or picture should not end the reader. In the engin
 (edition 2024), so `Book::load` catches one in a document's layout and skips that document (no pages, never laid out
 again, `be_failed`), and every `be_*` call is guarded (`capi.rs`, `guard`): a page that panics while drawn is white, a
 lookup finds nothing. The reader says so once a page is turned ("A chapter of this book could not be shown, so it was
-skipped.", in the book's language, over the page; `tellSkipped`). In Go, each step of background work (a book's
+skipped.", in the book's language, over the page; `tellSkipped`). Such a book keeps no cache (`save`), so each open
+lays it out again and says so again, rather than skipping the chapter in silence. In Go, each step of background work (a book's
 opening, a cover, a catalogue's cover, the narration's words, the sleep cover) runs under `safely`: a panic is that
 step's error, with its stack in the log. The event loop is not wrapped: a panic there is a bug, and the launcher brings
 the device's interface back.
