@@ -337,7 +337,10 @@ shown; every page's twelve slots are in the same places, so a tap is placed with
 **Each book has an ID that never changes,** in `library.json` with its metadata, its files (identical copies are one
 book) and their hash (`library.Hash`: size, first and last 64 KB; 10 ms a book on the Kindle). A new book's ID is its
 hash when first seen, so books from before kept their keys as IDs (no files renamed). The place, mark, highlights and
-`direction[ID]` are kept by ID; the cache by hash (`cache/HASH.cache`: pages from one file never shown for another).
+`direction[ID]` are kept by ID; the cache by hash (`cache/HASH.cache`: pages from one file never shown for another). A cache file is headed by
+the version of the reader that wrote it, and one from another version is not used: an update lays each book out once
+more (the maintainer's choice, 2026-12-12: a new Blitz, Parley or font can move lines without the engine's own format
+`VERSION` changing).
 - **The scan matches each file** (`match` in `reader/library/ids.go`; `library.Find` for a book opened by path), logged
   as `library: PATH: …`:
 

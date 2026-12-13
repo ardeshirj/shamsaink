@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"os"
@@ -181,11 +182,27 @@ func (r *reading) make(o blitz.Options) {
 	o.RTL = r.textRTL
 	r.book = blitz.New(r.pages, r.read, o, r.fonts)
 	r.restored, r.saved = false, false
-	if data, err := os.ReadFile(r.cache); err == nil {
-		r.restored = r.book.Restore(data)
+	if file, err := os.ReadFile(r.cache); err == nil {
+		if data, ok := cacheData(file, version); ok {
+			r.restored = r.book.Restore(data)
+		}
 		r.saved = r.restored
 	}
 }
+
+// A book's cache file is headed by the version of the reader that wrote it ("shamsaink v0.19.0\n"), then the
+// engine's cache: one written by another version is not used, so an update (which can bring another Blitz, Parley,
+// font or layout rule) lays each book out once more, and writes its cache anew (the maintainer's choice, 2026-12-12;
+// the engine's own VERSION still guards its format). A cache from before the header reads as another version's.
+func cacheHead(version string) []byte { return []byte("shamsaink " + version + "\n") }
+
+// cacheData is the engine's cache in a cache file written by this version, ok false for another version's.
+func cacheData(file []byte, version string) (data []byte, ok bool) {
+	return bytes.CutPrefix(file, cacheHead(version))
+}
+
+// cacheFile is the cache file for the engine's cache data.
+func cacheFile(data []byte, version string) []byte { return append(cacheHead(version), data...) }
 
 // relayout makes the book again for new page settings. The place stays on the page that holds the word it stands for
 // (a word's place in its document's text stays when the book is laid out again): the page's first word, or the word
@@ -318,7 +335,7 @@ func (r *reading) keep(rest bool) {
 	files.Write(r.place, []byte(fmt.Sprintf("%d %d %.4f\n%s\n%s\n", r.doc, r.at, r.share(rest), r.hash, r.rel)))
 	if !r.saved {
 		if data := r.book.Save(); data != nil {
-			files.Write(r.cache, data)
+			files.Write(r.cache, cacheFile(data, version))
 			r.saved = true
 		}
 	}
