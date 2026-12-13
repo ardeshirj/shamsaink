@@ -16,6 +16,8 @@ import (
 	"time"
 
 	"github.com/readium/go-toolkit/pkg/manifest"
+
+	"shamsainkreader/files"
 )
 
 var (
@@ -194,28 +196,18 @@ func Download(ctx context.Context, client *http.Client, addr, dir, over string, 
 		}
 	}()
 	total := res.ContentLength // -1 when not said
-	var done int64
-	buf := make([]byte, 64<<10)
-	for {
-		n, rerr := res.Body.Read(buf)
-		if n > 0 {
-			if _, err := part.Write(buf[:n]); err != nil {
-				return "", err // the storage full: not the network's
-			}
-			done += int64(n)
-			if progress != nil {
-				progress(done, max(total, 0))
-			}
+	done, rerr, werr := files.Copy(res.Body, part, func(done int64) {
+		if progress != nil {
+			progress(done, max(total, 0))
 		}
-		if rerr == io.EOF {
-			break
-		}
-		if rerr != nil {
-			if ctx.Err() != nil {
-				return "", ErrCancelled
-			}
-			return "", fmt.Errorf("%w: %v after %d bytes", ErrCut, rerr, done)
-		}
+	})
+	switch {
+	case werr != nil:
+		return "", werr // the storage full: not the network's
+	case rerr != nil && ctx.Err() != nil:
+		return "", ErrCancelled
+	case rerr != nil:
+		return "", fmt.Errorf("%w: %v after %d bytes", ErrCut, rerr, done)
 	}
 	if total >= 0 && done != total {
 		return "", fmt.Errorf("%w: %d of %d bytes", ErrCut, done, total)

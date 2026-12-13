@@ -21,6 +21,8 @@ import (
 	"strings"
 	"time"
 
+	"shamsainkreader/files"
+
 	// Go's own copy of the usual CA roots, used when the device has none it can find (the Kobo's are not where Go
 	// looks): HTTPS to FarsiEPUB and GitHub without depending on the firmware
 	_ "golang.org/x/crypto/x509roots/fallback"
@@ -284,29 +286,19 @@ func Download(ctx context.Context, p Package, device, version string, keys []ed2
 	}()
 	h := sha256.New()
 	w := io.MultiWriter(f, h)
-	var done int64
-	buf := make([]byte, 64<<10)
 	body := io.LimitReader(res.Body, p.Size+1) // one byte more than announced is enough to refuse it
-	for {
-		n, rerr := body.Read(buf)
-		if n > 0 {
-			if _, err := w.Write(buf[:n]); err != nil {
-				return err // the storage full: not the network's
-			}
-			done += int64(n)
-			if progress != nil {
-				progress(min(done, p.Size), p.Size)
-			}
+	done, rerr, werr := files.Copy(body, w, func(done int64) {
+		if progress != nil {
+			progress(min(done, p.Size), p.Size)
 		}
-		if rerr == io.EOF {
-			break
-		}
-		if rerr != nil {
-			if ctx.Err() != nil {
-				return ErrCancelled
-			}
-			return fmt.Errorf("%w: %v after %d of %d bytes", ErrCut, rerr, done, p.Size)
-		}
+	})
+	switch {
+	case werr != nil:
+		return werr // the storage full: not the network's
+	case rerr != nil && ctx.Err() != nil:
+		return ErrCancelled
+	case rerr != nil:
+		return fmt.Errorf("%w: %v after %d of %d bytes", ErrCut, rerr, done, p.Size)
 	}
 	switch {
 	case done < p.Size:

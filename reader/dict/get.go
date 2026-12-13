@@ -16,6 +16,7 @@ import (
 	"strings"
 	"time"
 
+	"shamsainkreader/files"
 	"shamsainkreader/update"
 )
 
@@ -187,31 +188,19 @@ func Get(ctx context.Context, base, dir string, o Offer, progress func(done, tot
 	defer f.Close()
 	h := sha256.New()
 	w := io.MultiWriter(f, h)
-	var done int64
-	buf := make([]byte, 64<<10)
 	body := io.LimitReader(res.Body, o.Size+1) // one byte more than announced is enough to refuse it
-	for {
-		n, rerr := body.Read(buf)
-		if n > 0 {
-			if _, err := w.Write(buf[:n]); err != nil {
-				return err // the storage full: not the network's
-			}
-			done += int64(n)
-			if progress != nil {
-				progress(min(done, o.Size), o.Size)
-			}
+	done, rerr, werr := files.Copy(body, w, func(done int64) {
+		if progress != nil {
+			progress(min(done, o.Size), o.Size)
 		}
-		if rerr == io.EOF {
-			break
-		}
-		if rerr != nil {
-			if ctx.Err() != nil {
-				return ErrCancelled
-			}
-			return fmt.Errorf("%w: %v after %d of %d bytes", ErrCut, rerr, done, o.Size)
-		}
-	}
+	})
 	switch {
+	case werr != nil:
+		return werr // the storage full: not the network's
+	case rerr != nil && ctx.Err() != nil:
+		return ErrCancelled
+	case rerr != nil:
+		return fmt.Errorf("%w: %v after %d of %d bytes", ErrCut, rerr, done, o.Size)
 	case done < o.Size:
 		return fmt.Errorf("%w: %d of %d bytes", ErrCut, done, o.Size)
 	case done > o.Size:
