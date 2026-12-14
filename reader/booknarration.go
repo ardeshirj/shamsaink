@@ -95,6 +95,11 @@ func cues(ctx context.Context, p *pub.Publication) []cue {
 // otherwise be decoded whole, ~11 MB of sound a minute in RAM.
 const maxPart = 60
 
+// firstParts are the longest first parts, in seconds: the voice waits for the first to be decoded (and stretched, at a
+// speed), so it is short, and each is made while the one before plays, so they grow to maxPart (2026-12-13: a first
+// minute at 1.25× took 5.5 s on the Kobo, 0.8 s as recorded).
+var firstParts = []float64{6, 20}
+
 // A part of the narration: a stretch of one audio file, from the first of its words to the last.
 type part struct {
 	file     string
@@ -153,7 +158,11 @@ func newNarrator(all []cue, first int, read blitz.ReadFunc, lead time.Duration) 
 	var p *part
 	for i := range n.cues {
 		c := &n.cues[i]
-		if p == nil || c.file != p.file || c.begin < p.to-0.01 || c.end-p.from > maxPart {
+		longest := float64(maxPart)
+		if k := len(n.parts) - 1; k >= 0 && k < len(firstParts) {
+			longest = firstParts[k]
+		}
+		if p == nil || c.file != p.file || c.begin < p.to-0.01 || c.end-p.from > longest {
 			at := 0.0
 			if p != nil {
 				at = p.at + p.to - p.from
