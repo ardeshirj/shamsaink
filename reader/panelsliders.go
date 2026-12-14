@@ -11,13 +11,14 @@ import (
 type sliderPanel struct {
 	rd     *reader
 	set    *settings
-	kind   string             // "light" or "sound": the panel last opened
-	phones string             // the Sound panel's headphones, their Bluetooth address ("" none connected)
-	state  string             // the Sound panel's Connect: "", "connecting" or "failed"
-	slide  string             // the slider a held finger moves ("light", "warmth", "volume"), "" for none
-	volume func(v int)        // a book's: the volume set on the sound playing at once; nil in the library
-	bottom int                // where the Listen sheet ends, px from the top: the dock's tabs' top
-	stop   func(step int) int // a book's Stop after: moved step choices (0 none) and its choice now (ui.Sound.Stop); nil in the library
+	kind   string                 // "light" or "sound": the panel last opened
+	phones string                 // the Sound panel's headphones, their Bluetooth address ("" none connected)
+	state  string                 // the Sound panel's Connect: "", "connecting" or "failed"
+	slide  string                 // the slider a held finger moves ("light", "warmth", "volume"), "" for none
+	volume func(v int)            // a book's: the volume set on the sound playing at once; nil in the library
+	bottom int                    // where the Listen sheet ends, px from the top: the dock's tabs' top
+	stop   func(step int) int     // a book's Stop after: moved step choices (0 none) and its choice now (ui.Sound.Stop); nil in the library
+	speed  func(step int) float64 // a book's Speed: moved step choices (0 none) and its choice now; nil in the library
 }
 
 // openLight makes it the Light panel: false on a device with no light to set.
@@ -43,11 +44,11 @@ func (sp *sliderPanel) openSound() bool {
 // dock's tabs (bottom).
 func (sp *sliderPanel) draw(under int) *ui.Panel {
 	if sp.kind == "sound" {
-		stop, row := 0, sp.stop != nil
+		stop, speed, row := 0, 1.0, sp.stop != nil
 		if row {
-			stop = sp.stop(0)
+			stop, speed = sp.stop(0), sp.speed(0)
 		}
-		return sp.rd.drawSound(sp.set, sp.phones, sp.state, sp.bottom, row, stop)
+		return sp.rd.drawSound(sp.set, sp.phones, sp.state, sp.bottom, row, stop, speed)
 	}
 	return sp.rd.drawLight(sp.set, under)
 }
@@ -72,8 +73,12 @@ func (sp *sliderPanel) tap(p *ui.Panel, id string, g device.Gesture) (redraw, cl
 		}
 		sp.stop(map[bool]int{true: 1, false: -1}[id == "timer-inc"])
 		return true, false
-	case "speed-dec", "speed-inc": // not yet (drawn so: Not yet)
-		return false, false
+	case "speed-dec", "speed-inc": // Speed, a choice down or up
+		if sp.speed == nil {
+			return false, false
+		}
+		sp.speed(map[bool]int{true: 1, false: -1}[id == "speed-inc"])
+		return true, false
 	case "disconnect": // the panel turns to Connect when they are gone (an Event{Sound})
 		sp.rd.disconnectTap(sp.phones)
 		return false, false

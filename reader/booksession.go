@@ -97,7 +97,7 @@ func (rd *reader) open(path string, t time.Time) (*session, error) {
 		if s.snd != nil {
 			s.snd.setVolume(v)
 		}
-	}, stop: s.stepStop}
+	}, stop: s.stepStop, speed: s.stepSpeed}
 	var err error
 	if s.events, err = rd.inputs(); err != nil {
 		return nil, err

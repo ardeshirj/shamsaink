@@ -444,7 +444,7 @@ var designRenders = map[string][]renderCase{
 	}}},
 	"sound": {{"panel", enFa, func(f *blitz.Fonts, w, h int) rendered {
 		return overTabs("listen", true, f, w, h, func(h int) *Panel {
-			return DrawSound(Sound{Connected: true, Volume: 70, StopRow: true, Speed: "1.0×"}, f, w, h)
+			return DrawSound(Sound{Connected: true, Volume: 70, StopRow: true, Speed: 1}, f, w, h)
 		})
 	}}, {"connect", enFa, func(f *blitz.Fonts, w, h int) rendered {
 		return overTabs("listen", true, f, w, h, func(h int) *Panel { return DrawSound(Sound{Paired: true}, f, w, h) })
@@ -456,11 +456,11 @@ var designRenders = map[string][]renderCase{
 		return overTabs("listen", true, f, w, h, func(h int) *Panel { return DrawSound(Sound{}, f, w, h) })
 	}}, {"asleep", enFa, func(f *blitz.Fonts, w, h int) rendered { // planned: Play says it goes on through sleep
 		return overTabs("listen", true, f, w, h, func(h int) *Panel {
-			return DrawSound(Sound{Connected: true, Volume: 70, StopRow: true, Speed: "1.0×", Note: "play-asleep"}, f, w, h)
+			return DrawSound(Sound{Connected: true, Volume: 70, StopRow: true, Speed: 1, Note: "play-asleep"}, f, w, h)
 		})
 	}}, {"by-chapter", enFa, func(f *blitz.Fonts, w, h int) rendered { // planned: a recording timed by chapter, not by word
 		return overTabs("listen", true, f, w, h, func(h int) *Panel {
-			return DrawSound(Sound{Connected: true, Volume: 70, StopRow: true, Speed: "1.0×", Note: "play-by-chapter"}, f, w, h)
+			return DrawSound(Sound{Connected: true, Volume: 70, StopRow: true, Speed: 1, Note: "play-by-chapter"}, f, w, h)
 		})
 	}}},
 	// planned (2026-12-12): narration played on with the device put to sleep, the cover over a band in the book's language

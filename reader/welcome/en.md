@@ -94,7 +94,7 @@ While it reads aloud, press the power button: the voice goes on, the light goes 
 - **15** goes 15 seconds back or on; hold it for the previous or next chapter. The page buttons do the same.
 - **Back to book**, or the power button again, shows the page where the voice is, the light back on, still reading aloud.
 
-To stop at a time, set **Stop after** in the Listen tab: 15, 30 or 60 minutes, or the end of the chapter. It goes back to Off once it has stopped.
+To stop at a time, set **Stop after** in the Listen tab: 15, 30 or 60 minutes, or the end of the chapter. It goes back to Off once it has stopped. **Speed** reads aloud slower or faster, from 0.75× to 1.5×, the voice's pitch kept; each book keeps its own.
 
 # Light and sleep
 

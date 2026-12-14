@@ -231,7 +231,7 @@ func (s *session) listeningNow() ui.Listening {
 		i = s.resumeAt
 	}
 	if i >= 0 {
-		l.Share, l.MinutesLeft = shareOfDoc(s.narration, i), int(leftInDoc(s.narration, i)/60+0.5)
+		l.Share, l.MinutesLeft = shareOfDoc(s.narration, i), int(leftInDoc(s.narration, i)/s.speed()/60+0.5)
 	}
 	l.StopsIn = s.stopAfter.minutesLeft(time.Now())
 	return l
@@ -398,6 +398,40 @@ func (s *session) backToBook() {
 	s.rd.pages.touch(s.shown)
 	s.turns = 0
 	s.showPage(device.WfGC16, true)
+}
+
+// speed is the book's narration speed (Speed in the Listen tab): 1 until it is set.
+func (s *session) speed() float64 {
+	if v, ok := s.set.Speed[s.r.key]; ok && slices.Contains(speedChoices, v) {
+		return v
+	}
+	return 1
+}
+
+// stepSpeed moves the book's speed step choices along speedChoices (0: as it is), kept for the book; its choice now, as
+// Speed shows it. Set before Play (the Listen tab closes as the narration starts): the next narration plays at it.
+func (s *session) stepSpeed(step int) float64 {
+	v := s.speed()
+	if step == 0 {
+		return v
+	}
+	i := slices.Index(speedChoices, v)
+	i = min(max(i+step, 0), len(speedChoices)-1)
+	if speedChoices[i] == v {
+		return v
+	}
+	v = speedChoices[i]
+	if s.set.Speed == nil {
+		s.set.Speed = map[string]float64{}
+	}
+	if v == 1 {
+		delete(s.set.Speed, s.r.key)
+	} else {
+		s.set.Speed[s.r.key] = v
+	}
+	s.set.save(s.rd.dir)
+	fmt.Printf("speed: %g\n", v)
+	return v
 }
 
 // stopChoices are Stop after's choices, as ui.Sound.Stop has them: off, minutes, the chapter's end (-1).

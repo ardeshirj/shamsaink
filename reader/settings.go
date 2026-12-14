@@ -52,6 +52,8 @@ type settings struct {
 	Volume map[string]int `json:"volume,omitempty"`
 	// The headphones connected last (their Bluetooth address): the pair the Sound panel's Connect connects.
 	LastPhones string `json:"last_headphones,omitempty"`
+	// The narration's speed by book (its ID), as set in the Listen tab (one of speedChoices); none: as recorded.
+	Speed map[string]float64 `json:"speed,omitempty"`
 }
 
 // defaults are the settings before any is set (the environment's, else the reader's own).

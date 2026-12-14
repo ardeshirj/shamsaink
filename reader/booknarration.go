@@ -112,6 +112,7 @@ type narrator struct {
 	next  int // the next word to underline
 	parts []*part
 	lead  time.Duration // the words are underlined this much after the sound is taken, for the headphones' own delay
+	speed float64       // the narration heard this many times as fast (the Listen tab's Speed; bookstretch.go): 1 as recorded
 	read  blitz.ReadFunc
 	bars  []image.Rectangle // the underline shown, to erase
 	turn  *pageTurn         // a page turn due in the middle of the stretch underlined (underline), nil for none
@@ -148,7 +149,7 @@ const gapLog = 150 * time.Millisecond
 
 // newNarrator plans the narration from word first: a new part where the file changes or the clips go back.
 func newNarrator(all []cue, first int, read blitz.ReadFunc, lead time.Duration) *narrator {
-	n := &narrator{cues: append([]cue(nil), all[first:]...), read: read, lead: lead}
+	n := &narrator{cues: append([]cue(nil), all[first:]...), read: read, lead: lead, speed: 1}
 	var p *part
 	for i := range n.cues {
 		c := &n.cues[i]
@@ -189,7 +190,7 @@ func (n *narrator) prefetch() {
 		p := n.parts[i]
 		left := p.to - p.from
 		if i == n.fp {
-			left -= float64(n.off) / sinkBytesPerSecond
+			left -= float64(n.off) / sinkBytesPerSecond * n.speed
 		}
 		ahead += left
 	}
@@ -239,6 +240,9 @@ func (n *narrator) decodeParts(p *part) ([]byte, error) {
 			got, skip = got[d:], skip-d
 		}
 		in = append(in, got[:min(len(got), want-len(in))]...)
+	}
+	if n.speed != 1 {
+		in = stretch(in, ch, rate, n.speed)
 	}
 	return sinkFormat(in, rate, ch), nil
 }
@@ -326,13 +330,15 @@ func (n *narrator) feed(w io.Writer) bool {
 // stop ends the narration: the feeder stops taking from it.
 func (n *narrator) stop() { n.stopped.Store(true) }
 
-// at is when narration second s is heard (by the pipe's count, the lead not added); false before the first chunk.
+// at is when narration second s is heard (by the pipe's count, the lead not added); false before the first chunk. The
+// narration's seconds are the recording's: at a speed, s of them are heard in s/speed (the anchor, from the sound fed,
+// is the same either way).
 func (n *narrator) at(s float64) (time.Time, bool) {
 	a := n.anchor.Load()
 	if a == 0 {
 		return time.Time{}, false
 	}
-	return time.Unix(0, a).Add(time.Duration(s * float64(time.Second))), true
+	return time.Unix(0, a).Add(time.Duration(s / n.speed * float64(time.Second))), true
 }
 
 // end is the narration's end, on its clock: its last word's end.
@@ -422,6 +428,9 @@ func (s *session) playCues(cues []cue, base int, what string) {
 	}
 	nar := newNarrator(cues, 0, s.r.read, lead)
 	nar.base = base
+	if base >= 0 { // the book's narration at its speed; a speaker's sound, a word heard alone, as recorded
+		nar.speed = s.speed()
+	}
 	s.resumeAt = -1
 	if base >= 0 { // the battery's line: listening's cost apart (make kobo-usage); a speaker's sound is too short to count
 		s.dev.Usage("listen-start", "")
