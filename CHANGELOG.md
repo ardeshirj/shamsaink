@@ -4,6 +4,14 @@ ShamsaInk's versions, newest first. A version is a git tag `vX.Y.Z`; pushing one
 packages and puts them on GitHub's Releases page. A version's section here is its release's notes. How versions are numbered and released
 is at the end, under "Versions and releases".
 
+## 0.21.0-beta (2026-12-14)
+Narration at your own speed, on the Kobo.
+- **Speed** in the Listen tab: 0.75×, 1×, 1.25× or 1.5×, the voice's pitch kept and each word still underlined as
+  it's said. Each book keeps its own speed. Set it before Play.
+- **The voice starts within a second** of Play, at any speed.
+- **The light goes off** with the Listening screen and comes back at its level with the page.
+- **The getting-started guide** says so in its Listening chapter.
+
 ## 0.20.0-beta (2026-12-13)
 Listening without the page, on the Kobo.
 - **The power button while a book reads aloud** puts the page away for a small player and the voice goes on: the
