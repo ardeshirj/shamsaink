@@ -86,13 +86,13 @@ Some books, such as language books, have a speaker beside a word or a sentence: 
 
 A narrated book can be read aloud through Bluetooth headphones, each word underlined as it is said. In the dock, tap **Listen**, then **Play**. Tap the page to stop.
 
-While it reads aloud, press the power button: the voice goes on, and the page is put away for a small player.
+While it reads aloud, press the power button: the voice goes on, the light goes off, and the page is put away for a small player.
 
 ![](listening-playing-en.png){.page}
 
 - **⏸ / ▶** pauses, and plays on from the word it stopped on.
 - **15** goes 15 seconds back or on; hold it for the previous or next chapter. The page buttons do the same.
-- **Back to book**, or the power button again, shows the page where the voice is, still reading aloud.
+- **Back to book**, or the power button again, shows the page where the voice is, the light back on, still reading aloud.
 
 To stop at a time, set **Stop after** in the Listen tab: 15, 30 or 60 minutes, or the end of the chapter. It goes back to Off once it has stopped.
 

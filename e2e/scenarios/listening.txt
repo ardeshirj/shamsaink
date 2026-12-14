@@ -1,6 +1,7 @@
 # Listening (2026-12-12, reader/design/spec/screens/listening.yaml): the power button while a book is read aloud puts the
-# page away for the Listening screen, the voice going on; its controls pause and play on from the word it paused on,
-# move 15 s back, and Back to book (or the power button again) shows the page where the voice is, read-along going on.
+# page away for the Listening screen, the voice going on and the light off; its controls pause and play on from the word
+# it paused on, move 15 s back, and Back to book (or the power button again) shows the page where the voice is, the
+# light back on, read-along going on.
 # Our own fa-basics, opened at its narrated bridge (e2e/fixtures/fa-basics); Listen's Play is there only with
 # headphones connected: the Kobo's own, connected before the run. The Kobo only for now: the Kindle's reader has no
 # sound yet (docs/devices/kindle/README.md).
@@ -18,6 +19,7 @@ expect read aloud from word
 wait 4
 press power                        # the Listening screen, the voice going on
 expect listening: shown
+expect listening: light off        # fa-basics' light is 30
 wait 3
 tap listening:playing listening-play  # pause
 expect read aloud: stopped
@@ -30,6 +32,7 @@ tap listening:playing listening-back  # 15 s back
 expect read aloud on from word
 wait 3
 press power                        # the power button again: back to the page, read-along going on
+expect listening: light back on
 expect listening: back to the book
 wait 3
 tap page-top                       # a tap on the page stops read-along, as before

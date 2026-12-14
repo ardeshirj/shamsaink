@@ -118,8 +118,7 @@ Kobo's own host, 13; the reader's code). From stage 5 on, in order of priority, 
 
 **8. Read-along on the Kobo** (experimental in the betas; how it plays: `DESIGN.md`, section 4, sound)
 - The hour: no drop-outs or drift over an hour, Nickel stopped
-- Listening's rest (`reader/design/spec/screens/listening.yaml`): the speed kept per book, a touch lock, the light off
-  while it plays; its battery use per hour, from the usage log's listening stretches
+- Listening's rest (`reader/design/spec/screens/listening.yaml`): the speed kept per book, a touch lock; its battery use per hour, from the usage log's listening stretches
 - `lead_ms` tuned by ear (250 by default); a page the narration turns counted for "Clean every N" (built, to try)
 - A narrated book anyone can try: our own public-domain text with a recorded or synthesised voice and its SMIL (the
   tests' narrated book has a tone, not a voice); FarsiEPUB's narrated books work as well

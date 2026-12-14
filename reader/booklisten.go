@@ -216,6 +216,7 @@ type listenView struct {
 	boxes map[string]image.Rectangle
 	shown string      // what its changing lines said when drawn (the chapter, minutes left, Stop after, playing): drawn again when it changes
 	img   *image.RGBA // the screen as last drawn: only what changed is refreshed
+	lit   int         // the light's level before the screen was shown, put back with the page (0: it was off)
 }
 
 // listeningNow is what the Listening screen shows now.
@@ -246,6 +247,14 @@ func (s *session) showListening() {
 	s.ls = &listenView{}
 	fmt.Println("listening: shown")
 	s.drawListening(true)
+	// the light off once the screen is drawn (2026-12-13, the maintainer), back on with the page; a sleep in between finds
+	// it off and leaves it off
+	if level, _, ok := s.rd.dev.Light(); ok && level > 0 {
+		s.ls.lit = level
+		s.rd.dev.Screen.Wait()
+		s.rd.dev.SetLight(0)
+		fmt.Println("listening: light off")
+	}
 }
 
 // drawListening draws the Listening screen: whole (a flash: from the page, or back from sleep), else only when what it
@@ -377,6 +386,10 @@ func (s *session) listenAct(id string, held bool, x int) {
 
 // backToBook takes the Listening screen away: the page where the voice is (or was) shown whole, read-along going on.
 func (s *session) backToBook() {
+	if s.ls.lit > 0 {
+		s.rd.dev.SetLight(s.ls.lit)
+		fmt.Println("listening: light back on")
+	}
 	s.ls = nil
 	fmt.Println("listening: back to the book")
 	r := s.r
