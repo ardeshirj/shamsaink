@@ -309,3 +309,53 @@ func freeName(dir, name string) string {
 		p = filepath.Join(dir, fmt.Sprintf("%s-%d.epub", stem, i))
 	}
 }
+
+// The entry's Dublin Core credits, in its metadata's OtherMetadata (Readium's model has no field for them; an OPDS 2
+// feed's own "rights" and "source" land there too): dc:rights, a sentence on who may do what with the book, and
+// dc:source, what it was made from (FarsiEPUB's since 2026-12-15: the scan's or the text's page).
+const (
+	KeyRights = "rights"
+	KeySource = "source"
+)
+
+// Rights is the feed's sentence on the book's rights, "" when it gives none.
+func Rights(m *manifest.Manifest) string { return other(m, KeyRights) }
+
+// Source is what the feed says the book was made from (most often a page's address), "" when it gives none.
+func Source(m *manifest.Manifest) string { return other(m, KeySource) }
+
+func other(m *manifest.Manifest, key string) string {
+	s, _ := m.Metadata.OtherMetadata[key].(string)
+	return strings.TrimSpace(s)
+}
+
+// sites are the sources' sites known by name, by their host or a domain above it.
+var sites = map[string]string{
+	"archive.org":           "Internet Archive",
+	"commons.wikimedia.org": "Wikimedia Commons",
+	"wikisource.org":        "Wikisource",
+	"gutenberg.org":         "Project Gutenberg",
+	"standardebooks.org":    "Standard Ebooks",
+}
+
+// SourceName is a source as a screen says it, since a link on e-ink cannot be followed: a known site by its name
+// (Internet Archive, Wikimedia Commons, Wikisource), another page by its domain (without www.), anything that is not
+// a web address as it is.
+func SourceName(s string) string {
+	u, err := url.Parse(strings.TrimSpace(s))
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" {
+		return strings.TrimSpace(s)
+	}
+	host := strings.TrimPrefix(strings.ToLower(u.Hostname()), "www.")
+	for h := host; h != ""; {
+		if n, ok := sites[h]; ok {
+			return n
+		}
+		_, rest, ok := strings.Cut(h, ".")
+		if !ok || !strings.Contains(rest, ".") {
+			break
+		}
+		h = rest
+	}
+	return host
+}

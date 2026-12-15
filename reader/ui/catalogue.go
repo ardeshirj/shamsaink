@@ -157,9 +157,11 @@ type CatalogueBookDetails struct {
 	Publisher     string
 	Subjects      []string
 	Summary       string
-	AI            bool // translated by AI (opds.AITranslated): Translation, By AI, the first row
-	Here          bool // in the library: Read
-	Share         int  // downloading: how much has come; -1 not
+	AI            bool   // translated by AI (opds.AITranslated): Translation, By AI, the first row
+	Source        string // what it was made from, its site's name (opds.SourceName): Source, the last rows but one
+	Rights        string // the feed's sentence on its rights (dc:rights): Rights, the last row
+	Here          bool   // in the library: Read
+	Share         int    // downloading: how much has come; -1 not
 	// the downloads' sizes (2026-12-03), and a narrated copy when the feed gives one (the open-access EPUB link with
 	// media:duration, FarsiEPUB's since 0.19.1): its length and size; which copy is here
 	Size          int64  // the plain EPUB's, bytes (Atom's length); 0 unknown
@@ -207,7 +209,8 @@ func DrawCatalogueBook(d CatalogueBookDetails, fonts *blitz.Fonts, w int) *Panel
 		ai = word("by-ai")
 	}
 	for _, r := range [][2]string{{word("translation"), ai}, {word("language"), lang}, {word("published"), d.Year}, {word("publisher"), d.Publisher},
-		{word("subjects"), joinSubjects(d.Subjects)}, {word("narration"), d.Narration}} {
+		{word("subjects"), joinSubjects(d.Subjects)}, {word("narration"), d.Narration},
+		{word("source"), d.Source}, {word("rights"), d.Rights}} {
 		if r[1] != "" {
 			rows = append(rows, r)
 		}

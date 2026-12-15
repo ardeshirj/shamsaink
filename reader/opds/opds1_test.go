@@ -30,6 +30,8 @@ const feed = `<?xml version="1.0" encoding="utf-8"?>
     <dce:identifier>urn:uuid:1234</dce:identifier>
     <dc:language>fa</dc:language>
     <dc:issued>1963</dc:issued>
+    <dc:rights>Public domain</dc:rights>
+    <dce:source>https://archive.org/details/20240218_20240218_2012</dce:source>
     <author><name>An Author</name><uri>/authors/1</uri></author>
     <category term="fiction" label="Fiction" scheme="http://example.org/s"/>
     <summary type="html">&lt;p&gt;Short.&lt;/p&gt;</summary>
@@ -109,6 +111,9 @@ func TestParseOPDS1(t *testing.T) {
 	if md.Description != "<p>Short.</p>" {
 		t.Errorf("description: %q", md.Description)
 	}
+	if r, src := Rights(&p), Source(&p); r != "Public domain" || src != "https://archive.org/details/20240218_20240218_2012" {
+		t.Errorf("rights %q, source %q", r, src)
+	}
 	if len(p.Links) != 3 {
 		t.Fatalf("links: %+v", p.Links)
 	}
@@ -156,5 +161,24 @@ func TestEnclosure(t *testing.T) {
 	}
 	if l := EPUB(&f.Publications[0]); l == nil || l.Href.String() != "https://example.org/a.epub" {
 		t.Errorf("%+v", l)
+	}
+}
+
+// A source is said by its site's name, else its domain; what is not a web address, as it is.
+func TestSourceName(t *testing.T) {
+	for in, want := range map[string]string{
+		"https://archive.org/details/20240218_20240218_2012": "Internet Archive",
+		"https://commons.wikimedia.org/wiki/File:Book.pdf":   "Wikimedia Commons",
+		"https://fa.wikisource.org/wiki/%D8%B3%D9%81%D8%B1":  "Wikisource",
+		"https://www.gutenberg.org/ebooks/2600":              "Project Gutenberg",
+		"https://www.example.com/scans/1":                    "example.com",
+		"https://upload.wikimedia.org/x.pdf":                 "upload.wikimedia.org",
+		"Printed edition, Tehran 1963":                       "Printed edition, Tehran 1963",
+		"urn:isbn:9780000000000":                             "urn:isbn:9780000000000",
+		"":                                                   "",
+	} {
+		if got := SourceName(in); got != want {
+			t.Errorf("SourceName(%q) = %q, want %q", in, got, want)
+		}
 	}
 }

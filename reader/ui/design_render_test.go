@@ -728,6 +728,14 @@ var designRenders = map[string][]renderCase{
 		return rel(DrawCatalogueBook(CatalogueBookDetails{Title: "سفر به ماه", Author: "نویسنده‌ای شکیبا", RTL: true, Lang: "fa", Year: "1963",
 			Publisher: "FarsiEPUB", Share: -1, Size: 293575, Narration: "3 h 22 min", NarrationSize: 97942856,
 			Summary: "A Journey to the Moon. From the 2nd printing (Tehran, 1963), checked line by line against the scan."}, f, w))
+	}}, {"credits", en, func(f *blitz.Fonts, w, h int) rendered { // where the copy came from and its rights (dc:source, dc:rights; 2026-12-14): the site's name, the sentence
+		return rel(DrawCatalogueBook(CatalogueBookDetails{Title: "سفر به ماه", Author: "نویسنده‌ای شکیبا", RTL: true, Lang: "fa", Year: "1963",
+			Publisher: "FarsiEPUB", Share: -1, Size: 293575, Source: "Internet Archive", Rights: "Public domain",
+			Summary: "A Journey to the Moon. From the 2nd printing (Tehran, 1963), checked line by line against the scan."}, f, w))
+	}}, {"credits-ai", en, func(f *blitz.Fonts, w, h int) rendered { // an AI translation: its original's source, the longer sentence
+		return rel(DrawCatalogueBook(CatalogueBookDetails{Title: "سفر به ماه", Author: "نویسنده‌ای شکیبا", RTL: true, Lang: "fa", Year: "1866",
+			Publisher: "FarsiEPUB", AI: true, Share: -1, Size: 293575, Source: "Wikisource",
+			Rights: "Public domain: the original, and this translation from the Russian by AI for FarsiEPUB (CC0)"}, f, w))
 	}}, {"narrated-downloading", en, func(f *blitz.Fonts, w, h int) rendered { // either copy coming: how much
 		return rel(DrawCatalogueBook(CatalogueBookDetails{Title: "سفر به ماه", Author: "نویسنده‌ای شکیبا", RTL: true, Lang: "fa", Year: "1963",
 			Publisher: "FarsiEPUB", Share: 42, Size: 293575, Narration: "3 h 22 min", NarrationSize: 97942856}, f, w))

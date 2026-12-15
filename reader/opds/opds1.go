@@ -70,6 +70,9 @@ type (
 		Language   []string    `xml:"language"`
 		Issued     string      `xml:"issued"`
 		Publisher  []string    `xml:"publisher"`
+		Rights     []xText     `xml:"rights"`                           // dc:rights, or Atom's own: a sentence on who may do what
+		Source     []string    `xml:"http://purl.org/dc/terms/ source"` // dc:source: what the book was made from (a scan's page)
+		SourceDCE  []string    `xml:"http://purl.org/dc/elements/1.1/ source"`
 		Thumbnails []xMedia    `xml:"http://search.yahoo.com/mrss/ thumbnail"` // Media RSS's: a plain Atom feed's cover (Standard Ebooks')
 	}
 	xMedia struct {
@@ -293,6 +296,18 @@ func toManifest(e *xEntry, base *url.URL) manifest.Manifest {
 			md.Publishers = append(md.Publishers, manifest.Contributor{LocalizedName: manifest.NewLocalizedStringFromString(s)})
 		}
 	}
+	for i := range e.Rights { // the first given, as the other Dublin Core fields
+		if r := text(&e.Rights[i]); r != "" {
+			md.OtherMetadata = withOther(md.OtherMetadata, KeyRights, r)
+			break
+		}
+	}
+	for _, s := range append(e.Source, e.SourceDCE...) {
+		if s = strings.TrimSpace(s); s != "" {
+			md.OtherMetadata = withOther(md.OtherMetadata, KeySource, s)
+			break
+		}
+	}
 	for _, a := range e.Authors {
 		name := strings.TrimSpace(a.Name)
 		if name == "" {
@@ -340,6 +355,15 @@ func toManifest(e *xEntry, base *url.URL) manifest.Manifest {
 
 // text is an Atom text construct as it is: plain text, or HTML (escaped, so its character data) or XHTML (its inner
 // markup), for the reader to clean.
+// withOther is m with key set to v, m made when nil.
+func withOther(m map[string]any, key string, v any) map[string]any {
+	if m == nil {
+		m = map[string]any{}
+	}
+	m[key] = v
+	return m
+}
+
 func text(t *xText) string {
 	if t.Type == "xhtml" {
 		return strings.TrimSpace(t.Inner)
