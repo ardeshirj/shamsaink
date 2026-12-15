@@ -4,6 +4,12 @@ ShamsaInk's versions, newest first. A version is a git tag `vX.Y.Z`; pushing one
 packages and puts them on GitHub's Releases page. A version's section here is its release's notes. How versions are numbered and released
 is at the end, under "Versions and releases".
 
+## 0.22.0-beta (2026-12-15)
+Where a catalogue's book came from.
+- **Source and Rights** on a catalogue book's page, when the catalogue gives them: where the copy was made from, by
+  its site's name (Internet Archive, Wikimedia Commons, Wikisource; another site by its address's domain), and who
+  may do what with it ("Public domain"). On both the Kobo and the Kindle.
+
 ## 0.21.0-beta (2026-12-14)
 Narration at your own speed, on the Kobo.
 - **Speed** in the Listen tab: 0.75×, 1×, 1.25× or 1.5×, the voice's pitch kept and each word still underlined as
