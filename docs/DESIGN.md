@@ -570,6 +570,13 @@ left as the device has it.
     list it as a subject or ignore it; ours leaves it out of Subjects). Its EPUB: `<meta property="P:ai-translated">true</meta>`,
     P a prefix the package's `prefix` maps to `https://farsiepub.org/opds/terms#` (`library.Book.AI`), so a book copied in
     over USB is marked too. Never guessed from a translator's name. Both dialogs then start with Translation: By AI.
+  - **Where a copy came from, and its rights** (2026-12-14): standard Dublin Core in the entry, `dc:source` (what the
+    book was made from: a scan's or a text's page; FarsiEPUB's on every book from 2026-12-15) and `dc:rights` (a plain
+    sentence; Atom's own `<rights>` read the same), both namespaces, the first of each kept in the entry's
+    `OtherMetadata` (Readium's model has no field for them; an OPDS 2 feed's `rights` and `source` land there too).
+    The dialog's last rows: Source as its site's name (`opds.SourceName`: Internet Archive, Wikimedia Commons,
+    Wikisource, Project Gutenberg, Standard Ebooks; another site its domain; what is not an address as it is), never the
+    address, which e-ink cannot follow; Rights as the feed's sentence. The book's own closing page says the rest.
     **More books** is the pager's ›: on the
     last page it reads the level's next page and turns to it, the count saying "1 of 1+" while there is more. That the
     catalogue could not be reached (Try again) or has no books, in the middle.
