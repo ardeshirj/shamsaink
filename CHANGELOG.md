@@ -4,6 +4,13 @@ ShamsaInk's versions, newest first. A version is a git tag `vX.Y.Z`; pushing one
 packages and puts them on GitHub's Releases page. A version's section here is its release's notes. How versions are numbered and released
 is at the end, under "Versions and releases".
 
+## 0.22.1-beta (2026-12-17)
+The Kobo no longer runs flat when it can't sleep.
+- **Sleep on the Kobo when the battery's readings stop:** Kobo's battery software can stop reading the battery, and
+  then it refuses every sleep. The reader stayed awake behind the sleep screen until the battery was empty. Now it
+  asks for a fresh reading and sleeps a few seconds later; if sleep is still refused after 30 minutes, it restarts
+  the Kobo.
+
 ## 0.22.0-beta (2026-12-15)
 Where a catalogue's book came from.
 - **Source and Rights** on a catalogue book's page, when the catalogue gives them: where the copy was made from, by
