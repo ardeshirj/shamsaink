@@ -139,7 +139,16 @@ ShamsaInk's own sleep suspends either way (0.0–0.1% an hour overnight). Whethe
 charger was out, and came on again with each wake. The reader switches it off on battery (start, power changes, wake).
 
 **The screen's driver refuses a suspend right after a refresh** ("operation not permitted", `hwtcon ... xon off timer
-pending`). Tried again after 3 s, five times at most (`reader/device/kobo.go`).
+pending`). Tried again after 3 s (`reader/device/kobo.go`).
+
+**The battery's driver refuses a suspend while its last reading is over 30 minutes old** (6.0, 2026-12-17; the same
+"operation not permitted", the kernel's line `bd71827-power ... wait one time call for schedule work`). It reads the
+battery every 10 s, but a reading that fails schedules no next one (Kobo's kernel source, `drivers/power/supply/
+bd71827-power.c`, `bd_work_callback`'s `err_out`); only a charger, a wake or a write to its `gauge` file starts them
+again, so on battery every suspend is refused from then on. The reader, refused, writes 0 to
+`/sys/class/power_supply/battery/gauge` (a reading at once) and tries again: 3 s apart five times, then each minute;
+refused for 30 minutes, it restarts the Kobo, which clears the driver. The driver also refuses a suspend within 1 s
+of a wake, having cancelled its readings already (stuck the same way); the reader always waits 2 s or more.
 
 **The light, on leaving** (6.0, 2026-11-12): Nickel sets its own when it starts, from `[PowerOptions]`
 (`FrontLightLevel`, 0 to 100, after ~15 s; `ColorSetting` in kelvin, at once, written only once its warmth is changed),
@@ -242,3 +251,18 @@ Newest last, dated, with how sure we are; the settled ones are above. 4.x's: at 
   the `usage:` lines repeat the old values; whether a long sleep or a restart frees it, not yet seen. For listening's
   cost, the plan: `usage:` lines when the voice starts and stops, listening's stretches in `make kobo-usage`, measured
   from use once the Listening screen is built (a stuck gauge shows as the same values repeated, to be left out).
+- **2026-12-17, the stuck gauge ran the Kobo flat** (above, "The battery's driver refuses a suspend"). Left unplugged
+  from 13 December, found empty on the 17th with Force Wi-Fi On unticked. The reader's log: from the gauge stuck at 86%
+  (13 December, 05:52) not one suspend; every sleep was refused 100 times (5 tries, 20 rounds), then "woken 20 times
+  without a press: awake until one", behind the sleep screen with Wi-Fi and Bluetooth off; `alive.log` ticked each
+  minute until about 16:21 on the 15th, ~55 h awake. The 4 s "sleep" of the 12 December entry was cancelled by a press
+  before it tried. The kernel log, `bd71827-power ... wait one time call for schedule work` and `Device
+  bd71827-power.4.auto failed to suspend`; the cause in Kobo's kernel source (`hw/mt8113-libraC_vision7` in
+  `kobolabs/Kobo-Reader`). What stopped the readings is not known: no "fuel-gauge cycle error" survived in the saved
+  kernel logs (copied only when the reader starts). They stopped while a test read the battery's files every 1–2 s;
+  each read asks the chip too, so that is a suspect, not shown. A restart freed it: readings moving, a suspend on
+  battery at once (`suspend_stats` `success: 1`). The fix tried with the readings stopped by hand (`-1` to `gauge`),
+  the Kobo kept awake 35 minutes, then put to sleep: refused once, a reading asked for ("Gauge schedule in 0"),
+  suspended on the try 5 s later, woken by the alarm 60 s after. The restart after 30 minutes refused is not tried:
+  its line in `reader.log` (`suspend refused for 30 min ... restarting the Kobo`, `usage: restart`) will say when it
+  happens.

@@ -425,7 +425,7 @@ the Kindle, four on the Kobo). In `reader/device/` (about 1,770 lines of Go):
 | File | Lines | What |
 |---|---|---|
 | `device.go`, `screen.go`, `touch.go`, `power.go`, `sleep.go`, `heartbeat.go`, most of `light.go` | ~1,020 | shared: events, the screen and its refreshes (each controller's ioctl), touches, power events, the sleep screen, the watchdog's heartbeat, the light panel's values |
-| `kobo.go` | ~340 | the Kobo: the power and page buttons, sleeping after idle minutes, suspend and Wi-Fi around it, not suspending on a charger |
+| `kobo.go` | ~410 | the Kobo: the power and page buttons, sleeping after idle minutes, suspend and Wi-Fi around it, not suspending on a charger, a refused suspend tried again (the battery's reading asked for) and the Kobo restarted after 30 minutes of it |
 | `wifi.go` | ~330 | Wi-Fi on demand: its state, brought up and released (the Kobo's own way; the Kindle's through Amazon's service) |
 | `kindle.go` | ~110 | the Kindle: `powerd`'s events answered, its idle timer kept going, the screen's own inversion |
 | `sim.go` | ~130 | the simulated device (`docs/TESTING.md`) |
