@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
@@ -21,7 +22,8 @@ import (
 // told) and 2 s let pass, then "mem" to /sys/power/state, a write that returns once the Kobo wakes. On MediaTek Kobos
 // a suspend while plugged in hangs the kernel, so then the Kobo stays awake behind the sleep screen until unplugged
 // or pressed again. A wake that is not a press (the charger, the battery's chip) goes back to sleep after 15 s, at
-// most 20 times in a row. On the Kindle sleep is powerd's (kindle.go).
+// most 20 times in a row. A suspend refused is tried again, and refused for 30 min the Kobo is restarted (gaugeRead).
+// On the Kindle sleep is powerd's (kindle.go).
 const (
 	powerDev = "/dev/input/event3" // bd71828-pwrkey
 	evKey    = 1
@@ -278,6 +280,7 @@ func (d *Device) doze(pic image.Image) {
 	for len(power) > 0 {
 		<-power
 	}
+	var refusedSince time.Time
 	for wakes, refused := 0, 0; ; {
 		if Sim() { // no suspend: asleep until the power key's pipe has a press
 			fmt.Println("  suspended (simulated): until the power key")
@@ -286,6 +289,7 @@ func (d *Device) doze(pic image.Image) {
 		}
 		if plugged() {
 			// awake behind the sleep screen: a press wakes, an unplugged charger lets it suspend
+			refused = 0
 			select {
 			case <-power:
 			case <-time.After(5 * time.Second):
@@ -322,14 +326,32 @@ func (d *Device) doze(pic image.Image) {
 		err := sysfs("/sys/power/state", "mem")
 		sysfs("/sys/power/state-extended", "0")
 		time.Sleep(100 * time.Millisecond)
-		if err != nil && refused < 5 {
+		if err != nil {
 			// a driver not ready: the screen's, while the panel stays powered a moment after the last refresh
-			// ("hwtcon ... xon off timer pending", 2026-10-30); tried again soon, a press still waking
+			// ("hwtcon ... xon off timer pending", 2026-10-30), or the battery's, while its last reading is over 30
+			// min old (2026-12-17: gaugeRead). Its reading asked for, and tried again: soon, then each minute after
+			// five refusals, a press still waking. Refused for 30 min, the Kobo is restarted, which clears the battery's
+			// driver (2026-12-17): awake behind the sleep screen it would run flat (13-15 December, ~55 h).
+			gaugeRead()
+			if refused == 0 {
+				refusedSince = s
+			}
 			refused++
-			fmt.Printf("  suspend refused (%v), again in 3 s\n", err)
+			if time.Now().Round(0).Sub(refusedSince) >= 30*time.Minute {
+				fmt.Printf("  suspend refused for 30 min (%v): restarting the Kobo\n", err)
+				d.Usage("restart", "")
+				restart()
+				<-power // only if the restart failed: awake until a press
+				break
+			}
+			wait := 3 * time.Second
+			if refused > 5 {
+				wait = time.Minute
+			}
+			fmt.Printf("  suspend refused (%v), again in %.0f s\n", err, wait.Seconds())
 			select {
 			case <-power:
-			case <-time.After(3 * time.Second):
+			case <-time.After(wait):
 				continue
 			}
 			break
@@ -355,6 +377,32 @@ func (d *Device) doze(pic image.Image) {
 	chargeLight()
 	fmt.Printf("awake: page back in %.0f ms\n", ms(t))
 	d.Usage("wake", fmt.Sprintf(" asleep=%d wifi=%s", int(time.Now().Round(0).Sub(slept).Seconds()), map[bool]string{true: "on", false: "off"}[wifi]))
+}
+
+// gaugeRead asks the battery's driver for a reading now (bd71827-power on firmware 6: a delay in ms written to its
+// gauge file schedules one; one already scheduled is left as it is). Kobo's kernel source (drivers/power/supply/
+// bd71827-power.c, read 2026-12-17): the driver refuses a suspend while its last reading is over 30 min old, and a
+// reading that fails schedules no next one, so on battery its suspends are refused until a charger, a restart or this
+// (13-15 December: the readings stuck, every suspend refused, the Kobo awake until flat; 2026-12-17, readings stopped
+// by hand: refused once, this, then suspended).
+func gaugeRead() {
+	files, _ := filepath.Glob(hw("/sys/class/power_supply/*/gauge"))
+	for _, f := range files {
+		if err := sysfs(f, "0"); err != nil {
+			fmt.Printf("  battery reading not asked for: %v\n", err)
+		}
+	}
+}
+
+// restart writes what is pending and restarts the Kobo, into Kobo's interface; it returns only if that failed. The
+// place in a book is already on disk (written at each turn).
+func restart() {
+	syscall.Sync()
+	if err := exec.Command("reboot").Run(); err != nil {
+		fmt.Printf("  restart failed: %v\n", err)
+		return
+	}
+	select {} // the system is going down
 }
 
 // SoundSink is the GStreamer element the narration's player ends in (reader/booksink.go), and what its environment needs.
