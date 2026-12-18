@@ -2,7 +2,9 @@
 # set by sim-wifi, so the question before Wi-Fi is turned on (wifi-ask) and each way out of it are played, which no
 # other scenario reaches (a device's Wi-Fi is on, for SSH). Settings' Check: asked, Cancel (Settings again); asked
 # again, Turn on, no network saved: its notice, closed. The Catalogues side: asked, Cancel (the books here stay); asked,
-# Turn on, no address: the catalogue unreached; Try again: asked, Turn on, connected: the catalogue read.
+# Turn on, no address: the catalogue unreached; Try again: asked, Turn on, connected: the catalogue read. A Turn on
+# that connected is kept until the reader is left (2026-12-17): the Catalogues side left (Wi-Fi off again) and
+# entered again, Wi-Fi turned on with no question.
 on: sim
 catalogue-serve en-basics
 sim-wifi off no-network
@@ -41,3 +43,11 @@ expect library: dialog update wifi-ask at
 tap-dialog wifi-ask wifi-on
 expect wi-fi check: turn on
 expect-in 30 catalogue: http://.*/catalog.xml read in \d+ ms
+expect-in 30 catalogue: http://.*/books.xml read in \d+ ms  # its landing section, read before leaving
+tap catalogue shelf-library
+expect catalogue: left: Wi-Fi off again
+expect library: the books here
+tap library shelf-catalogues
+expect wi-fi check: on, as answered before
+expect-in 30 catalogue: http://.*/catalog.xml read in \d+ ms
+expect-none library: dialog update wifi-ask 2

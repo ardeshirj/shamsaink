@@ -157,30 +157,41 @@ type netWait struct {
 	failed func(r int) // not connected: why (device.WiFiNoNetwork, device.WiFiNoAddress)
 }
 
-// wifiOff says whether Wi-Fi is off with no connection under way: the question is asked first.
+// wifiOff says whether Wi-Fi is off with no connection under way.
 func (s *libraryScreen) wifiOff() bool {
 	return s.rd.dev.WiFiState() == device.WiFiOff && !s.rd.dev.WiFiBusy()
 }
 
+// wifiAsk says whether an action that needs the network asks Wi-Fi's question first: Wi-Fi off, and not answered Turn
+// on (and connected) since the reader started (reader.wifiYes).
+func (s *libraryScreen) wifiAsk() bool {
+	return s.wifiOff() && !s.rd.wifiYes
+}
+
 // needNet waits for Wi-Fi for w: when it is off, Wi-Fi's question first (askKey: what it is for, in the middle of the
-// screen); when it is on or joining, the connection's end waited for. One connection serves every wait at once
-// (wifiEnded). False when the device has no Wi-Fi of ours.
+// screen), unless it was answered Turn on and connected since the reader started (reader.wifiYes: then turned on with
+// no question, and off again after as ever); when it is on or joining, the connection's end waited for. One connection
+// serves every wait at once (wifiEnded). False when the device has no Wi-Fi of ours.
 func (s *libraryScreen) needNet(w *netWait, askKey string) bool {
 	switch {
 	case s.rd.dev.WiFiState() == device.WiFiNone:
 		return false
-	case s.wifiOff():
+	case s.wifiAsk():
 		s.asking = w
 		s.showUpdate(ui.DrawWiFiAsk(askKey, s.rd.fonts, s.scr.W), "wifi-ask")
 	default:
+		if s.wifiOff() {
+			fmt.Println("wi-fi check: on, as answered before")
+		}
 		s.netWaits = append(s.netWaits, w)
 		s.rd.dev.ConnectWiFi()
 	}
 	return true
 }
 
-// wifiAsked answers Wi-Fi's question: Turn on (on) connects, the wait then waiting for its end; Cancel, or a tap off it,
-// changes nothing.
+// wifiAsked answers Wi-Fi's question: Turn on (on) connects, the wait then waiting for its end, and once connected the
+// answer is kept until the reader is left (reader.wifiYes; not when the connection fails: the question again next
+// time, a network maybe joined since); Cancel, or a tap off it, changes nothing.
 func (s *libraryScreen) wifiAsked(on bool) {
 	w := s.asking
 	s.asking, s.dialog = nil, ""
@@ -190,6 +201,11 @@ func (s *libraryScreen) wifiAsked(on bool) {
 		return
 	}
 	fmt.Println("wi-fi check: turn on")
+	then := w.then
+	w.then = func() {
+		s.rd.wifiYes = true
+		then()
+	}
 	s.netWaits = append(s.netWaits, w)
 	s.rd.dev.ConnectWiFi()
 	w.yes()

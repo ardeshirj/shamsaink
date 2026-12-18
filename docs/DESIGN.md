@@ -445,7 +445,11 @@ letters. Night mode driven by us is not tried yet.
 left as the device has it.
 - **Asking:** an action that needs the network (updates; downloads later) asks `Device.WiFiState()`. On: it just runs.
   Off: the dialog in the place of the panel that asked (`wifi-ask`: "Wi-Fi is off. Turn it on to ...?", Turn on,
-  Cancel; Cancel changes nothing). A check that runs by itself (later) runs only when Wi-Fi is already on.
+  Cancel; Cancel changes nothing). A check that runs by itself (later) runs only when Wi-Fi is already on. **Asked
+  once:** Turn on, once Wi-Fi has connected after it, is kept until the reader is left (2026-12-17, the maintainer:
+  asked again at each catalogue after Kobo's interface had let Wi-Fi go off); the next action turns Wi-Fi on with no
+  question, and off again after as ever, so Wi-Fi is on only while something uses it, and not after a wake. A Turn on
+  whose connection failed is not kept: asked again, a network maybe joined since.
 - **On** (`ConnectWiFi`, in the background, its end an `Event{WiFi}`, so the loop and its heartbeat go on: an address
   may take the watchdog's 20 s). Kobo, as its interface does: the chip on (`/dev/wmtWifi`), `wlan0` up,
   `wpa_supplicant` with Kobo's saved networks (`.kobo/wpa_supplicant.conf`), `dhcpcd`, each only if not running;

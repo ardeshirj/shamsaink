@@ -163,10 +163,10 @@ func (s *libraryScreen) leaveCat() {
 	fmt.Println("library: the books here")
 }
 
-// toCatalogues answers the bar's Catalogues: Wi-Fi asked for first when it is off (Turn on shows them, Cancel stays
-// here), else the catalogues shown and read.
+// toCatalogues answers the bar's Catalogues: Wi-Fi asked for first when it is off and not answered before (wifiAsk:
+// Turn on shows them, Cancel stays here), else the catalogues shown and read (Wi-Fi turned on for them if off).
 func (s *libraryScreen) toCatalogues() {
-	if s.wifiOff() {
+	if s.wifiAsk() {
 		s.cat.fromKept(s.rd.dir)
 		s.catRead(false)
 		return
