@@ -4,6 +4,12 @@ ShamsaInk's versions, newest first. A version is a git tag `vX.Y.Z`; pushing one
 packages and puts them on GitHub's Releases page. A version's section here is its release's notes. How versions are numbered and released
 is at the end, under "Versions and releases".
 
+## 0.22.2-beta (2026-12-17)
+Asked about Wi-Fi once.
+- **Wi-Fi's question once per visit:** after you say Turn on and Wi-Fi connects, ShamsaInk no longer asks again
+  before each catalogue, update check or dictionary list until you leave it. Wi-Fi still goes off after each use, so
+  it's on only while something needs it. On both the Kobo and the Kindle.
+
 ## 0.22.1-beta (2026-12-17)
 The Kobo no longer runs flat when it can't sleep.
 - **Sleep on the Kobo when the battery's readings stop:** Kobo's battery software can stop reading the battery, and
