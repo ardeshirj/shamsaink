@@ -84,8 +84,9 @@ Developer panel, never in a release. Details and history: `docs/devices/`.
 
 ## Git and sandbox
 - Confirm every push; make exactly the git step asked; small clear commits ending with the Co-Authored-By line.
-- **Sandbox** from the committed `.claude/settings.json` (`ssh`, `scp`, `diskutil` run outside it). On a new Mac add
-  once to `~/.claude/settings.json`:
+- **Sandbox** off since 2026-12-17 (`"enabled": false` in the committed `.claude/settings.json`, its rules kept:
+  turning it back on is that one value); it blocked more than it helped (a proxy cutting downloads short, keys
+  hidden). If it's turned back on, add once to `~/.claude/settings.json` on a new Mac:
   `{"sandbox": {"filesystem": {"allowRead": ["~/.docker", "~/Github/shamsaink", "/Volumes/KOBOeReader", "/Volumes/Kindle"], "allowWrite": ["~/.docker/buildx", "~/.docker/contexts", "~/Github/shamsaink", "/Volumes/KOBOeReader", "/Volumes/Kindle"]}}}`
 - **Sonnet sub-agents** (`model: "sonnet"`) without asking for decided, precisely specified work (moves, renames,
   path fixes, rebuilds with checks, mechanical refactors, write-ups of finished results), briefed completely (no
