@@ -111,7 +111,6 @@ func main() {
 	started := sinceStart()
 	fmt.Printf("shamsaink %s\n", version)
 	ui.Build = version
-	update.UserAgent = "ShamsaInk/" + version + " (+https://github.com/ardeshirj/shamsaink)" // every request (update.Client)
 	exe, _ := os.Executable()
 	rd := &reader{dir: env("SHAMSAINK_DIR", filepath.Dir(exe))}
 	rd.dicts = dict.Load(filepath.Join(rd.dir, "dictionaries"))
@@ -126,6 +125,9 @@ func main() {
 	var err error
 	rd.dev, err = device.Open()
 	check(err)
+	// every request (update.Client) names the reader, its version and the kind of device, nothing more: how many
+	// readers use a Kobo or a Kindle, to FarsiEPUB's counts
+	update.UserAgent = "ShamsaInk/" + version + " (" + map[device.Kind]string{device.Kobo: "Kobo", device.Kindle: "Kindle"}[rd.dev.Kind] + "; +https://github.com/ardeshirj/shamsaink)"
 	if _, err := os.Stat(filepath.Join(rd.dir, "dev", "one-core")); err == nil {
 		rd.dev.SetOneCore() // the Kobo's second core left off, to measure the reader without it
 		fmt.Println("dev/one-core: the second core left off")

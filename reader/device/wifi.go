@@ -112,6 +112,14 @@ func (d *Device) TurnOffWiFi() {
 	fmt.Println("wi-fi: turned off")
 }
 
+// WiFiTurnedOn says whether Wi-Fi is on because ConnectWiFi turned it on (what ReleaseWiFi would turn off), not
+// because it was on already (Kobo's own, the Developer panel's SSH, a test run's).
+func (d *Device) WiFiTurnedOn() bool {
+	d.wifi.Lock()
+	defer d.wifi.Unlock()
+	return d.wifi.chip
+}
+
 // WiFiBusy says whether a connection is under way.
 func (d *Device) WiFiBusy() bool {
 	d.wifi.Lock()

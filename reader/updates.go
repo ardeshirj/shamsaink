@@ -4,6 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
 	"time"
 
 	"shamsainkreader/device"
@@ -14,7 +17,8 @@ import (
 // Updates over Wi-Fi from Settings' Updates row (roadmap step 2; the package update): Check asks before turning Wi-Fi
 // on when it is off, reads latest.json, and offers a newer version; Update downloads it, verifies it, installs it and
 // ends the reader with update.RestartCode, so the launcher starts the new version (and undoes it if it does not reach
-// the library). Wi-Fi turned on for it is turned off again after. Only when asked: nothing here runs by itself.
+// the library). Wi-Fi turned on for it is turned off again after. Also once a week by itself, riding a connection
+// made for something else (autoCheck, below): never turning Wi-Fi on for it.
 
 // errRestart ends the library once an update is installed: main exits with update.RestartCode.
 var errRestart = errors.New("an update was installed: restarting")
@@ -32,6 +36,9 @@ type updater struct {
 	out     chan updMsg
 	cancel  context.CancelFunc
 	latest  update.Latest // the newer release offered
+	busy    bool          // a check or download under way
+	auto    bool          // the check under way is the weekly one (autoCheck): nothing shown unless it finds one
+	rode    bool          // the version offered was found by the weekly one: Wi-Fi isn't the update's own
 	shown   int           // the share last drawn, and when
 	shownAt time.Time
 }
@@ -49,15 +56,39 @@ func (rd *reader) updateDevice() string {
 	return ""
 }
 
-// check reads latest.json in the background; a release with no package for this device is no newer one.
+// The weekly check (2026-12-20, the maintainer): once a week at most, and only while Wi-Fi is on because the reader
+// turned it on for something else (a catalogue, a dictionary). A reader who never taps Check still hears of a new
+// version, and FarsiEPUB's count of checks a week is near the number of readers, with no ID sent or kept. Never in the
+// simulator (CI) or with Wi-Fi already on (a test run's SSH, the Developer panel): those are not readers.
+const autoEvery = 7 * 24 * time.Hour
+
+// checkedFile keeps when latest.json was last read (either check): an RFC 3339 time, beside settings.json.
+func checkedFile(dir string) string { return filepath.Join(dir, "update-checked") }
+
+// checkDue says whether the weekly check is due at now: a week since the last check, or none kept, or one kept in
+// the future (the clock set back).
+func checkDue(dir string, now time.Time) bool {
+	b, err := os.ReadFile(checkedFile(dir))
+	if err != nil {
+		return true
+	}
+	t, err := time.Parse(time.RFC3339, strings.TrimSpace(string(b)))
+	return err != nil || t.After(now) || now.Sub(t) >= autoEvery
+}
+
+// check reads latest.json in the background; a release with no package for this device is no newer one. A check
+// that reached it is kept as the last (checkedFile).
 func (rd *reader) updateCheck(u *updater) {
 	ctx, cancel := context.WithCancel(context.Background())
-	u.cancel = cancel
+	u.cancel, u.busy = cancel, true
 	url := update.URL(rd.dir, ui.DevMode)
 	go func() {
 		t := time.Now()
 		l, err := update.Check(ctx, url)
 		m := updMsg{kind: "checked", err: err}
+		if err == nil {
+			os.WriteFile(checkedFile(rd.dir), []byte(time.Now().UTC().Format(time.RFC3339)+"\n"), 0o644)
+		}
 		switch {
 		case err != nil:
 			fmt.Printf("update: %s: %v\n", url, err)
@@ -77,7 +108,7 @@ func (rd *reader) updateCheck(u *updater) {
 // when the loop has not taken the last one: only the newest matters).
 func (rd *reader) updateDownload(u *updater) {
 	ctx, cancel := context.WithCancel(context.Background())
-	u.cancel = cancel
+	u.cancel, u.busy = cancel, true
 	l, dev := u.latest, rd.updateDevice()
 	keys := update.Keys(rd.dir, ui.DevMode)
 	launcher := update.LauncherPath // the Kobo's (Install ignores it for the Kindle)
@@ -128,4 +159,17 @@ func updateNotice(err error) (key, icon string) {
 		return "update-unreachable", "warning-circle"
 	}
 	return "update-cut", "warning-circle" // the storage (full, failing): nothing was changed either
+}
+
+// autoCheck starts the weekly check when it is due (checkDue), on a connection the reader made for something else
+// that has just come up: nothing asked, nothing shown unless a newer version is found (updMessage).
+func (s *libraryScreen) autoCheck() {
+	rd := s.rd
+	switch {
+	case device.Sim(), rd.updateDevice() == "", s.upd.busy, !rd.dev.WiFiTurnedOn(), !checkDue(rd.dir, time.Now()):
+		return
+	}
+	fmt.Println("update: the weekly check")
+	s.upd.auto = true
+	rd.updateCheck(s.upd)
 }

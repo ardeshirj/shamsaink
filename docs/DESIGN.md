@@ -550,7 +550,7 @@ left as the device has it.
     JPEG of a few MB would want over 200 MB; the Kindle has about 186 MB free). Measured 2026-12-07: the books on the
     Kobo, their largest picture 8 KB to 1.16 MB; FarsiEPUB's covers 1600×2589 (4.1 MP, 90–130 KB; its thumbnail is the
     same picture), Wikisource's 500 px wide, up to 670 KB on 74 of 711 books (Wikimedia's servers refuse a program
-    that does not name itself: every request says ShamsaInk, its version and its home, `update.UserAgent`, 2026-12-08);
+    that does not name itself: every request says ShamsaInk, its version, the kind of device and its home, `update.UserAgent`, 2026-12-08);
     Standard Ebooks' free feed, plain Atom, gives each book's in Media RSS's `media:thumbnail` (350×525), read as a
     thumbnail after the entry's own links; Ebooksgratuits' none. Nothing on a tile (2026-12-03: a
     button under each until then): a tap on the cover, or a finger held on it, opens its dialog (2026-11-23, as a
@@ -596,8 +596,16 @@ left as the device has it.
   the Mac and, compiled for ARM (`go test -c`), on the Kobo and the Kindle (2026-11-22: 0.8 and 1.0 s).
 
 ### Updates over Wi-Fi (2026-11-20)
-Settings' last row, Updates (`reader/update`, the library's `updates.go`). **Only when asked:** Check goes through Wi-Fi
+Settings' last row, Updates (`reader/update`, the library's `updates.go`). **Asked for:** Check goes through Wi-Fi
 on demand, and Wi-Fi turned on for it is turned off at the end.
+- **Once a week by itself** (2026-12-20, `autoCheck`): when a connection the reader turned on for something else (a
+  catalogue, a dictionary) comes up and the last check (`update-checked`, either kind) is a week old, latest.json is
+  read with it. Wi-Fi is never turned on, nor asked for, for this. Nothing shows unless a newer version is found and
+  nothing else is open: then the same dialog as Check's; Later leaves Wi-Fi to what turned it on, Update turns it on
+  again if it went off meanwhile. Not in the simulator, nor with Wi-Fi on already (a test run's SSH, the Developer
+  panel): those are not readers. So a reader who never taps Check hears of a new version, and FarsiEPUB's count of
+  checks a week is near the number of readers, with no ID sent or kept. Each request says the kind of device
+  (`ShamsaInk/VERSION (Kobo; +URL)`), nothing more.
 - **What is newest:** `farsiepub.org/shamsaink/latest.json` (from this repository's GitHub releases, the newest not a
   draft, pre-releases included): the version, and per device the package's URL, size, `.sha256` and `.sig`. Semantic
   versioning's order (`-beta` before the release; `dev` older than all). Not newer: "This is the latest version.".

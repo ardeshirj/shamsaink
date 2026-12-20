@@ -66,11 +66,27 @@ func (s *libraryScreen) updAvailable(id string, outside bool) {
 	upd := s.upd
 	if id == "update-install" {
 		fmt.Printf("update: %s asked for\n", upd.latest.Version)
-		upd.shown, upd.shownAt = 0, time.Now()
-		s.showUpdate(ui.DrawUpdateProgress(upd.latest.Version, 0, s.rd.fonts, s.scr.W), "progress")
-		s.rd.updateDownload(upd)
+		start := func() {
+			upd.shown, upd.shownAt = 0, time.Now()
+			s.showUpdate(ui.DrawUpdateProgress(upd.latest.Version, 0, s.rd.fonts, s.scr.W), "progress")
+			s.rd.updateDownload(upd)
+		}
+		rode := upd.rode
+		upd.rode = false
+		if !rode || !s.wifiOff() {
+			start()
+			return
+		}
+		// offered by the weekly check and Wi-Fi turned off since (the catalogue left): on again for the download
+		s.needNet(&netWait{owner: "update", yes: s.updateClose, no: s.updateClose, then: start,
+			failed: func(r int) {
+				s.updateEnd(map[bool]string{true: "wifi-no-network", false: "wifi-no-address"}[r == device.WiFiNoNetwork], "wifi-slash")
+			}}, "wifi-off-update")
 	} else if id == "update-later" || id == "" && outside {
-		s.rd.dev.ReleaseWiFi()
+		if !upd.rode { // Wi-Fi the update's own (Check): off again; else it serves what turned it on
+			s.rd.dev.ReleaseWiFi()
+		}
+		upd.rode = false
 		s.updateClose()
 	}
 }
@@ -79,6 +95,17 @@ func (s *libraryScreen) updAvailable(id string, outside bool) {
 // library left to restart on it: errRestart).
 func (s *libraryScreen) updMessage(m updMsg) error {
 	rd, upd := s.rd, s.upd
+	if m.kind != "progress" {
+		upd.busy = false
+	}
+	if m.kind == "checked" && upd.auto { // the weekly check: shown only when it found one and nothing else is open
+		upd.auto = false
+		if m.err == nil && m.latest.Version != "" && s.panel == nil && s.dialog == "" {
+			upd.latest, upd.rode = m.latest, true
+			s.showUpdate(ui.DrawUpdateAvailable(m.latest.Version, rd.fonts, s.scr.W), "available")
+		}
+		return nil
+	}
 	switch m.kind {
 	case "checked":
 		switch {
@@ -235,12 +262,17 @@ func (s *libraryScreen) wifiEnded(r int) {
 	rd := s.rd
 	if ws := s.netWaits; len(ws) > 0 { // Wi-Fi waited for: each wait served, connected or not
 		s.netWaits = nil
+		asked := false // the update's own check: no weekly one beside it
 		for _, w := range ws {
+			asked = asked || w.owner == "update"
 			if r == device.WiFiConnected {
 				w.then()
 			} else {
 				w.failed(r)
 			}
+		}
+		if r == device.WiFiConnected && !asked {
+			s.autoCheck()
 		}
 		return
 	}
