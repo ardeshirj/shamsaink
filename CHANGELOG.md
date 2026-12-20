@@ -4,6 +4,16 @@ ShamsaInk's versions, newest first. A version is a git tag `vX.Y.Z`; pushing one
 packages and puts them on GitHub's Releases page. A version's section here is its release's notes. How versions are numbered and released
 is at the end, under "Versions and releases".
 
+## 0.23.0 (2026-12-20)
+Hearing of a new version without asking.
+- **A new version found on its own:** once a week at most, while Wi-Fi is on for a catalogue or a dictionary,
+  ShamsaInk also looks for a new version and, if there is one, offers it as Check does. It never turns Wi-Fi on or
+  asks for it to do this: with Wi-Fi off, nothing happens. On both the Kobo and the Kindle.
+- **Requests say the kind of device:** ShamsaInk's requests already named its version; they now also say Kobo or
+  Kindle, and nothing else about you or the device.
+- **No "-beta" in version numbers** from this one on. ShamsaInk is still being tested: every 0.x version stays a
+  pre-release on GitHub.
+
 ## 0.22.2-beta (2026-12-17)
 Asked about Wi-Fi once.
 - **Wi-Fi's question once per visit:** after you say Turn on and Wi-Fi connects, ShamsaInk no longer asks again
@@ -516,7 +526,8 @@ in the tag; the build writes it into the binary (`shamsaink -version`, the first
 
 - **Before the beta, `v0.0.x`:** a build worth keeping or installing from a release (on the maintainer's devices).
   Every one is a pre-release on GitHub.
-- **`v0.1.0-beta`** was the first public beta (2026-11-11); the betas since are `vX.Y.Z-beta`.
+- **`v0.1.0-beta`** was the first public beta (2026-11-11), the betas up to `v0.22.2-beta` named so; from `v0.23.0`
+  (2026-12-20) no suffix, every `0.x` still a pre-release on GitHub.
 - **After it**, a new middle number (0.1.0 → 0.2.0) for something a reader notices: a feature, a screen, a setting, a
   device; a new last number (0.1.0 → 0.1.1) for a fix that changes none of that. **No release** for docs and tidying.
 - **`v1.0.0`** is the stable release (`docs/ROADMAP.md`, "Toward 1.0").
