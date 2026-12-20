@@ -15,8 +15,7 @@ import (
 // A book's own sounds by the text, played one at a time: a speaker (an <audio> on the page, drawn by its fallback
 // content, its icon, as Blitz draws no player) tapped plays its clip once, through Listen's path (one player for the
 // session, the headphones' own volume, the player's settling wait) as a narration of one cue, and a tap while it plays
-// stops it, as it stops any narration. For a book that teaches words: a learner hears one word, as often as wanted
-// (docs/ROADMAP.md, "Learn to read Persian").
+// stops it, as it stops any narration. For a book that teaches words: a learner hears one word, as often as wanted.
 
 // sayReach is how far from a speaker's middle a tap still takes it: 48 dp at 300 ppi, the brackets' (principles.yaml),
 // as a speaker drawn at the text's size is smaller (lesson 1: 55 px at 34 px text).
