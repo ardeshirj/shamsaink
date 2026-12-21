@@ -153,7 +153,7 @@ kobo-package-install:
 	@[ -n "$(PKG)" ] || { echo "make kobo-package-install PKG=out/release/shamsaink-…-kobo.tgz"; exit 1; }
 	@sh reader/kobo/install.sh $(KOBO) $(PKG)
 
-REPO = ardeshirj/shamsaink
+REPO = farsiepub/shamsaink
 kobo-release-install:
 	@[ -n "$(V)" ] || { echo "make kobo-release-install V=0.0.1"; exit 1; }
 	@f=shamsaink-v$(V:v%=%)-kobo.tgz; mkdir -p out/download; \

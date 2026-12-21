@@ -6,10 +6,11 @@ go 1.27
 toolchain go1.27.4
 
 require (
-	github.com/ardeshirj/soheildict v0.0.0-20261208012350-4ec39caebe9b
+	github.com/farsiepub/soheildict v0.1.1-0.20261221050007-b15fa82fdd15
 	github.com/readium/go-toolkit v0.16.2
 	golang.org/x/crypto/x509roots/fallback v0.0.0-20261115193255-739070949446
 	golang.org/x/image v0.47.0
+	golang.org/x/net v0.61.0
 	gopkg.in/yaml.v3 v3.0.1
 	shamsainkengine v0.0.0
 )
@@ -74,7 +75,6 @@ require (
 	go.opentelemetry.io/otel/sdk/metric v1.47.0 // indirect
 	go.opentelemetry.io/otel/trace v1.47.0 // indirect
 	golang.org/x/crypto v0.58.0 // indirect
-	golang.org/x/net v0.61.0 // indirect
 	golang.org/x/oauth2 v0.37.0 // indirect
 	golang.org/x/sync v0.24.0 // indirect
 	golang.org/x/sys v0.49.0 // indirect

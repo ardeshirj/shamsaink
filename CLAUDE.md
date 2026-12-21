@@ -1,7 +1,7 @@
 # ShamsaInk — context for Claude
 
 A light EPUB reader for **Linux e-ink devices** (not Android: heavier on battery), Farsi and right-to-left done
-properly, with read-along (recorded narration, each word underlined). Public repo `ardeshirj/shamsaink`, Apache-2.0
+properly, with read-along (recorded narration, each word underlined). Public repo `farsiepub/shamsaink`, Apache-2.0
 (`LICENSE`, `NOTICE`), the names and marks reserved (`BRAND.md`). Part of **FarsiEPUB** (`~/Github/farsiepub`,
 private), whose website is its home for readers; this repo keeps the code, technical docs and release packages. The
 order of work across FarsiEPUB's projects is set by FarsiEPUB. Change nothing in `~/Github/farsiepub` unless asked

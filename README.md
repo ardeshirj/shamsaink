@@ -8,8 +8,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/ardeshirj/shamsaink/actions/workflows/ci.yml"><img src="https://github.com/ardeshirj/shamsaink/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
-  <a href="https://github.com/ardeshirj/shamsaink/releases"><img src="https://img.shields.io/github/v/release/ardeshirj/shamsaink?include_prereleases" alt="Release"></a>
+  <a href="https://github.com/farsiepub/shamsaink/actions/workflows/ci.yml"><img src="https://github.com/farsiepub/shamsaink/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://github.com/farsiepub/shamsaink/releases"><img src="https://img.shields.io/github/v/release/farsiepub/shamsaink?include_prereleases" alt="Release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="License: Apache-2.0"></a>
 </p>
 
@@ -36,10 +36,10 @@ On a **Kobo** with firmware 5 or newer (Connect tapped), or a jailbroken **Kindl
 over USB:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/ardeshirj/shamsaink/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/farsiepub/shamsaink/main/install.sh | sh
 ```
 
-It downloads the newest [release](https://github.com/ardeshirj/shamsaink/releases), checks it and copies it onto the
+It downloads the newest [release](https://github.com/farsiepub/shamsaink/releases), checks it and copies it onto the
 device. On a Kobo, which then installs it and restarts: More → ShamsaInk (after a Kobo firmware update, run it again).
 On a Kindle (jailbroken with the [Kindle Modding Community](https://kindlemodding.org/)'s tools): ShamsaInk is in the
 library, as a book. Installing by hand and removing it: [`docs/devices/install.md`](docs/devices/install.md); building

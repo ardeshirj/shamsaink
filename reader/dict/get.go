@@ -27,7 +27,7 @@ import (
 
 // ReleaseBase is where SoheilDict's latest release's files are: dictionaries.json and the zips it names. In dev mode,
 // dev/dictionaries-url beside the reader can point elsewhere (a folder served from the Mac).
-const ReleaseBase = "https://github.com/ardeshirj/soheildict/releases/latest/download/"
+const ReleaseBase = "https://github.com/farsiepub/soheildict/releases/latest/download/"
 
 // Base is ReleaseBase, or in dev mode dev/dictionaries-url's first line when there is one.
 func Base(dir string, devMode bool) string {

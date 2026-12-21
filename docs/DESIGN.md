@@ -222,7 +222,7 @@ Measured in `experiments/20-dictionaries` (NOTES.md):
   verb prefixes, verbs to their infinitive); English by its case. On Andreyev's *Thought* (FarsiEPUB's) 70% of the
   text is found in the Persian dictionary; none of the 1,401 words missed is in it in any form: the Persian
   Wiktionary is thin, not the lookup (2026-12-07).
-- **SoheilDict** (`ardeshirj/soheildict`) makes the dictionaries from free sources (Open English WordNet, CC BY 4.0;
+- **SoheilDict** (`farsiepub/soheildict`) makes the dictionaries from free sources (Open English WordNet, CC BY 4.0;
   the Persian Wiktionary, CC BY-SA 4.0) and releases them as StarDict zips with a `dictionaries.json` (each one's
   language, licence, size and sha256) on its GitHub releases. Settings' Dictionaries row (Manage) opens a screen of
   its same-language ones (`reader/librarydicts.go`, `ui.DrawDictionaries`): the list read over Wi-Fi on demand (asked

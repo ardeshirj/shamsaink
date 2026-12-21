@@ -127,7 +127,7 @@ func main() {
 	check(err)
 	// every request (update.Client) names the reader, its version and the kind of device, nothing more: how many
 	// readers use a Kobo or a Kindle, to FarsiEPUB's counts
-	update.UserAgent = "ShamsaInk/" + version + " (" + map[device.Kind]string{device.Kobo: "Kobo", device.Kindle: "Kindle"}[rd.dev.Kind] + "; +https://github.com/ardeshirj/shamsaink)"
+	update.UserAgent = "ShamsaInk/" + version + " (" + map[device.Kind]string{device.Kobo: "Kobo", device.Kindle: "Kindle"}[rd.dev.Kind] + "; +https://github.com/farsiepub/shamsaink)"
 	if _, err := os.Stat(filepath.Join(rd.dir, "dev", "one-core")); err == nil {
 		rd.dev.SetOneCore() // the Kobo's second core left off, to measure the reader without it
 		fmt.Println("dev/one-core: the second core left off")

@@ -13,7 +13,7 @@ func TestUserAgent(t *testing.T) {
 	defer s.Close()
 	old := UserAgent
 	defer func() { UserAgent = old }()
-	UserAgent = "ShamsaInk/test (+https://github.com/ardeshirj/shamsaink)"
+	UserAgent = "ShamsaInk/test (+https://github.com/farsiepub/shamsaink)"
 	res, err := Client.Get(s.URL)
 	if err != nil {
 		t.Fatal(err)

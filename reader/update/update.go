@@ -74,7 +74,7 @@ var Client = &http.Client{Transport: named{&http.Transport{
 // UserAgent is the name every request gives: the reader, its version (set by main) and its home, as Wikimedia's
 // policy asks of every program (Go's own name, Go-http-client, has its covers refused: 403, 2026-12-08). Nothing about
 // the reader's owner.
-var UserAgent = "ShamsaInk (+https://github.com/ardeshirj/shamsaink)"
+var UserAgent = "ShamsaInk (+https://github.com/farsiepub/shamsaink)"
 
 // named is a transport that names the reader on each request (UserAgent), unless the request names itself.
 type named struct{ http.RoundTripper }

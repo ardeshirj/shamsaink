@@ -2,9 +2,9 @@
 # ShamsaInk's installer, run on a computer (macOS or Linux) with the device plugged in over USB: a Kobo ("Connect"
 # tapped on it) or a jailbroken Kindle.
 #
-#     curl -fsSL https://raw.githubusercontent.com/ardeshirj/shamsaink/main/install.sh | sh
-#     curl -fsSL https://raw.githubusercontent.com/ardeshirj/shamsaink/main/install.sh | sh -s v0.0.1   (a given version)
-#     curl -fsSL https://raw.githubusercontent.com/ardeshirj/shamsaink/main/install.sh | sh -s uninstall
+#     curl -fsSL https://raw.githubusercontent.com/farsiepub/shamsaink/main/install.sh | sh
+#     curl -fsSL https://raw.githubusercontent.com/farsiepub/shamsaink/main/install.sh | sh -s v0.0.1   (a given version)
+#     curl -fsSL https://raw.githubusercontent.com/farsiepub/shamsaink/main/install.sh | sh -s uninstall
 #
 # It finds the device's drive, downloads the release's package for it and its checksum from GitHub, checks it, and
 # puts it on the device (docs/devices/install.md). On a Kobo with firmware 5.x/6.x (ShamsaInk 0.2.0-beta and later):
@@ -20,7 +20,7 @@
 # uninstall: ShamsaInk's folder (with the books, settings and highlights in it) and the line or scriptlet that starts it
 # removed, after a yes typed at the terminal (or YES=1); nothing else on the device.
 set -e
-REPO=ardeshirj/shamsaink
+REPO=farsiepub/shamsaink
 say() { printf '%s\n' "$*"; }
 die() { say "ShamsaInk: $*" >&2; exit 1; }
 

@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ardeshirj/soheildict/farsi"
-	"github.com/ardeshirj/soheildict/stardict"
+	"github.com/farsiepub/soheildict/farsi"
+	"github.com/farsiepub/soheildict/stardict"
 )
 
 // write makes a dictionary of our own words in dir/name (its own folder, as one unzipped), lang its .ifo's lang

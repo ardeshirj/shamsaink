@@ -7,9 +7,9 @@ gen (firmware 5.19.2) only. The readers' guide on FarsiEPUB's ShamsaInk page fol
 ## One command
 On a Mac or Linux, the device plugged in over USB (on a Kobo, Connect tapped):
 ```sh
-curl -fsSL https://raw.githubusercontent.com/ardeshirj/shamsaink/main/install.sh | sh              # the newest release
-curl -fsSL https://raw.githubusercontent.com/ardeshirj/shamsaink/main/install.sh | sh -s v0.0.1    # a given one
-curl -fsSL https://raw.githubusercontent.com/ardeshirj/shamsaink/main/install.sh | sh -s uninstall # remove it
+curl -fsSL https://raw.githubusercontent.com/farsiepub/shamsaink/main/install.sh | sh              # the newest release
+curl -fsSL https://raw.githubusercontent.com/farsiepub/shamsaink/main/install.sh | sh -s v0.0.1    # a given one
+curl -fsSL https://raw.githubusercontent.com/farsiepub/shamsaink/main/install.sh | sh -s uninstall # remove it
 ```
 `install.sh`, at the repository's root, finds the device's drive (`KOBOeReader` or `Kindle`; `KOBO=/path` or
 `KINDLE=/path` if mounted elsewhere), checks what the device needs first (below), downloads the release's package for it

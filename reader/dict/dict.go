@@ -17,8 +17,8 @@ import (
 	"sync"
 	"unicode"
 
-	"github.com/ardeshirj/soheildict/farsi"
-	"github.com/ardeshirj/soheildict/stardict"
+	"github.com/farsiepub/soheildict/farsi"
+	"github.com/farsiepub/soheildict/stardict"
 	xhtml "golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
 )

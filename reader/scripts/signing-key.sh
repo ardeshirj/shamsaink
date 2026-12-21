@@ -18,7 +18,7 @@
 # Tests: GH and DOCKER name the programs (stand-ins in a test; the real ones otherwise).
 set -e
 cd "$(dirname "$0")/../.."
-REPO=${REPO:-ardeshirj/shamsaink}
+REPO=${REPO:-farsiepub/shamsaink}
 GH=${GH:-gh}
 DOCKER=${DOCKER:-docker}
 NAME=SHAMSAINK_SIGNING_KEY
