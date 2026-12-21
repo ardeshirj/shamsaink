@@ -178,6 +178,11 @@ Stages 0–4 are done (proof of concept, refresh, a reader inside KOReader, the 
 - Time left at your pace; reading statistics (time and pages a day, per book), from the same page turns.
 - A reading ruler: an underline moved line by line by the buttons (dense classical text, dyslexia).
 - The light by a swipe along one edge; warmth that follows the time of day.
+- Tighter justification (2026-12-20, measured against KOReader on the Kindle, same column, size and line spacing):
+  our spaces only widen, KOReader's shrink to 75% to fit a word more, so our gaps are larger and more uneven (median /
+  widest: *Buried Alive* 24/42 px against 20/31; *Olduz*, chapter 3, 25/46 against 19/31), with an occasional lone
+  last word. A fix: Parley's line breaking letting spaces shrink a little, patched and offered upstream. With Kashida,
+  below: both are about justified Persian lines.
 - Kashida: Persian lines justified by stretching letters (whether Blitz can, to check first).
 - More fonts (2026-11-21, the maintainer), chosen in the Text panel in place of the book's own. Sources: (a) more of
   our own, open-licensed, in the packages; (b) the device's own, read in place, never shipped (the Kindle's 109 in
@@ -211,6 +216,8 @@ None is planned or proposed there yet; none is e-ink only.
   - **Pictures decoded when drawn** (`blitz-lazy-images.patch`, `pictures.rs`): an issue first, the design theirs;
     next to #1221, #896, #795, #286 (a scan's 76 MB, experiment 08). With it, `blitz-svg-pictures.patch`
   - **A right-to-left list's bullets on its right** (`blitz-rtl-markers.patch`): a small PR; `mixed`'s list page
+  - **A span with its own direction isolated** (`blitz-bidi-isolate.patch`, 2026-12-20): Unicode's isolate controls
+    around a `dir` or `<bdi>` span's text, until Blitz passes parlance's `BidiControl::Isolate` to Parley; a small PR
   - Paginated layout is in Blitz's backlog (#119): if it comes, ours could move into it
 - Parley: our `parley-trailing-whitespace.patch` goes once a Blitz release uses Parley 0.14 (#1000), with its fetch
   and `Cargo.toml`'s `[patch.crates-io]`, `mixed`'s pages held unchanged
