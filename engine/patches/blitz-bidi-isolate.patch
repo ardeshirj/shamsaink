@@ -1,0 +1,36 @@
+diff --git a/packages/blitz-dom/src/layout/inline/build.rs b/packages/blitz-dom/src/layout/inline/build.rs
+index 6cea48171..647d7ee3d 100644
+--- a/packages/blitz-dom/src/layout/inline/build.rs
++++ b/packages/blitz-dom/src/layout/inline/build.rs
+@@ -252,6 +252,21 @@ pub(crate) fn build_inline_layout_into(
+ 
+                             builder.push_style_span(style);
+ 
++                            // An isolated inline (`unicode-bidi: isolate`, the default for an element with `dir`;
++                            // `plaintext` for `dir="auto"`) is set apart from the text around it by Unicode's isolate
++                            // controls, which Parley's bidi resolves (UAX #9); it has no other way to be told.
++                            let isolate = node.primary_styles().and_then(|s| {
++                                match (s.clone_unicode_bidi(), s.clone_direction()) {
++                                    (stylo_to_parley::stylo::UnicodeBidi::Isolate, stylo_to_parley::stylo::Direction::Ltr) => Some("\u{2066}"),
++                                    (stylo_to_parley::stylo::UnicodeBidi::Isolate, stylo_to_parley::stylo::Direction::Rtl) => Some("\u{2067}"),
++                                    (stylo_to_parley::stylo::UnicodeBidi::Plaintext, _) => Some("\u{2068}"),
++                                    _ => None,
++                                }
++                            });
++                            if let Some(start) = isolate {
++                                builder.push_text(start);
++                            }
++
+                             if let Some(before_id) = node.before() {
+                                 build_inline_layout_recursive(
+                                     builder,
+@@ -281,6 +296,9 @@ pub(crate) fn build_inline_layout_into(
+                                 );
+                             }
+ 
++                            if isolate.is_some() {
++                                builder.push_text("\u{2069}");
++                            }
+                             builder.pop_style_span();
+                         }
+                     }

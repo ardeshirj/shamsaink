@@ -7,7 +7,7 @@ Go (`capi.rs`, `blitz_engine.h`; the cgo binding is `engine/go`, module `shamsai
 library `blitz_engine`.
 
 Blitz is not in git: `engine/fetch-blitz.sh` clones it into `engine/blitz/` at its pinned release (v0.3.0-beta.6: we follow its releases, not its main) and applies
-`patches/blitz-*.patch` (line culling, pictures sized from their headers, right-to-left list bullets on the right). It also fetches Parley 0.13.0, Blitz's text
+`patches/blitz-*.patch` (line culling, pictures sized from their headers, right-to-left list bullets on the right, a span with its own direction isolated). It also fetches Parley 0.13.0, Blitz's text
 layout, from crates.io into `engine/parley/` (its checksum checked) and applies `patches/parley-*.patch` (a line's
 trailing space moved to its end, linebender/parley#907, rebased onto 0.13); `Cargo.toml`'s `[patch.crates-io]` builds that
 copy. Safe to run again; stops if `blitz/` or `parley/` is in another state. Parley has the rule itself since 0.14

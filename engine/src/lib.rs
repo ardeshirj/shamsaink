@@ -806,10 +806,11 @@ impl Book {
                     let mut word: Option<Word> = None;
                     for c in gr.run().visual_clusters() {
                         let adv = c.advance() as f64;
+                        let r = c.text_range();
                         if c.is_space_or_nbsp() || c.is_hard_line_break() {
                             out.extend(word.take());
-                        } else {
-                            let r = c.text_range();
+                        } else if !tl.text.get(r.clone()).is_some_and(|t| t.chars().all(is_isolate)) {
+                            let r = doc_place(&tl.text, r.start)..doc_place(&tl.text, r.end);
                             let w = word.get_or_insert(Word { block: block as u32, start: r.start as u32, end: r.end as u32, rect: [x.floor() as i32, y, 0, yb] });
                             (w.start, w.end) = (w.start.min(r.start as u32), w.end.max(r.end as u32));
                             w.rect[2] = (x + adv).ceil() as i32;
@@ -901,13 +902,13 @@ impl Book {
             if b < from.0 || b > to.0 {
                 return;
             }
-            let s = if b == from.0 { from.1 as usize } else { 0 };
-            let e = if b == to.0 { to.1 as usize } else { tl.text.len() };
+            let s = if b == from.0 { parley_place(&tl.text, from.1 as usize) } else { 0 };
+            let e = if b == to.0 { parley_place(&tl.text, to.1 as usize) } else { tl.text.len() };
             if let Some(t) = tl.text.get(s.min(e)..e.min(tl.text.len())) {
                 if b > from.0 {
                     out.push('\n');
                 }
-                out.push_str(t);
+                out.extend(t.chars().filter(|&c| !is_isolate(c)));
             }
         });
         out
@@ -1149,6 +1150,33 @@ fn first_line(doc: &BaseDocument, id: blitz_dom::NodeId) -> Option<f64> {
 }
 
 /// Calls f with each inline root that has a text layout, in document order, and its number in that order.
+/// Unicode's isolate controls (LRI, RLI, FSI, PDI), which our Blitz patch puts around a span set apart by its `dir`
+/// (`blitz-bidi-isolate.patch`) in the text it gives Parley: not the document's, so places in the text, the words'
+/// and a highlight's, are counted without them and stay where they were before the patch.
+fn is_isolate(c: char) -> bool {
+    ('\u{2066}'..='\u{2069}').contains(&c)
+}
+
+/// A byte place in Parley's text as one in the document's text: the isolate controls before it taken away (3 bytes each).
+fn doc_place(text: &str, i: usize) -> usize {
+    i - text.get(..i).map_or(0, |t| t.chars().filter(|&c| is_isolate(c)).count() * 3)
+}
+
+/// A byte place in the document's text as one in Parley's: the first that is not an isolate control at or after it.
+fn parley_place(text: &str, d: usize) -> usize {
+    let mut doc = 0;
+    for (i, c) in text.char_indices() {
+        if is_isolate(c) {
+            continue;
+        }
+        if doc >= d {
+            return i;
+        }
+        doc += c.len_utf8();
+    }
+    text.len()
+}
+
 fn inline_roots(doc: &BaseDocument, f: &mut dyn FnMut(usize, &blitz_dom::Node, &blitz_dom::node::TextLayout)) {
     fn walk(doc: &BaseDocument, id: blitz_dom::NodeId, n: &mut usize, f: &mut dyn FnMut(usize, &blitz_dom::Node, &blitz_dom::node::TextLayout)) {
         let Some(node) = doc.get_node(id) else { return };
@@ -1357,6 +1385,47 @@ mod tests {
         let [l, t, r, b] = *book.too_large().first().expect("its box reported");
         assert_eq!((r - l, b - t), (200, 100), "its box: {:?}", book.too_large());
         assert!(out[(t as usize + 50) * 400 + l as usize + 100] == 255, "left blank");
+    }
+
+    /// A right-to-left paragraph with a left-to-right span that starts with a sign (*Buried Alive*'s about page).
+    struct Isolated;
+
+    const ISOLATED: &str = "متن کتاب <span dir=\"ltr\">© FarsiEPUB</span> است";
+
+    impl Source for Isolated {
+        fn read(&self, path: &str) -> Option<Vec<u8>> {
+            (path == "c.html").then(|| format!("<html dir=\"rtl\"><head></head><body><p>{ISOLATED}</p></body></html>").into_bytes())
+        }
+    }
+
+    /// A span set apart by its `dir` keeps its own direction, a sign at its start included: "© FarsiEPUB", the sign
+    /// on the left (blitz-bidi-isolate.patch); its words' places are the document's, without the isolate controls.
+    #[test]
+    fn a_span_with_its_own_direction_is_isolated() {
+        let fonts = fallback_fonts(concat!(env!("CARGO_MANIFEST_DIR"), "/../reader/fonts"));
+        let fonts: Vec<(&str, Vec<u8>)> = fonts.into_iter().collect();
+        let opts = Options { width: 600, height: 300, margin: 20, ..Options::default() };
+        let mut book = Book::new(Arc::new(Isolated), &["c.html".to_string()], opts, &fonts);
+        book.layout(0);
+        let text = "متن کتاب © FarsiEPUB است";
+        let words = book.words(0);
+        let find = |w: &str| {
+            let start = text.find(w).unwrap() as u32;
+            *words.iter().find(|x| x.start == start).unwrap_or_else(|| panic!("no word at {w}'s place: {words:?}"))
+        };
+        let (sign, name) = (find("©"), find("FarsiEPUB"));
+        assert_eq!(name.end - name.start, "FarsiEPUB".len() as u32, "its place counted without the isolate controls");
+        assert!(sign.rect[2] <= name.rect[0], "© drawn after FarsiEPUB: {sign:?} {name:?}");
+        assert_eq!(book.text(0, (sign.block, sign.start), (name.block, name.end)), "© FarsiEPUB");
+        assert_eq!(book.text(0, (0, 0), (0, text.len() as u32)), text, "the isolate controls left out");
+    }
+
+    #[test]
+    fn places_without_the_isolate_controls() {
+        let t = "ab\u{2066}cd\u{2069}e";
+        assert_eq!((doc_place(t, 2), doc_place(t, 5), doc_place(t, 7), doc_place(t, 10)), (2, 2, 4, 4));
+        assert_eq!((parley_place(t, 2), parley_place(t, 4), parley_place(t, 5)), (5, 10, 11));
+        assert_eq!(parley_place("abc", 1), 1);
     }
 
     impl Source for Chapters {
