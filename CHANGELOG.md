@@ -4,6 +4,13 @@ ShamsaInk's versions, newest first. A version is a git tag `vX.Y.Z`; pushing one
 packages and puts them on GitHub's Releases page. A version's section here is its release's notes. How versions are numbered and released
 is at the end, under "Versions and releases".
 
+## 0.23.1 (2026-12-20)
+Left-to-right pieces in right-to-left books, in the right order.
+- **A piece of text marked left-to-right keeps its signs in place:** in a Farsi book, "© FarsiEPUB" no longer shows
+  as "FarsiEPUB ©". The same goes for any marked piece that starts or ends with a number, a bracket, a quote mark or a
+  sign. Highlights already made stay where they were. On both the Kobo and the Kindle.
+- **A long Farsi title in the top bar** is cut at its end, with "…" on the left, instead of at its start.
+
 ## 0.23.0 (2026-12-20)
 Hearing of a new version without asking.
 - **A new version found on its own:** once a week at most, while Wi-Fi is on for a catalogue or a dictionary,
