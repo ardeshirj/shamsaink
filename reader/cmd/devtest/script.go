@@ -122,7 +122,8 @@ func (s *script) runsOn(place string) bool {
 }
 
 // koboOnly are the steps the simulator cannot do: the watchdog (the simulated launcher has none) and Kobo's own interface.
-var koboOnly = map[string]bool{"freeze": true, "expect-nickel": true, "expect-online": true}
+var koboOnly = map[string]bool{"freeze": true, "expect-nickel": true, "expect-nickel-stays": true, "expect-online": true,
+	"bluetooth-kill": true}
 
 // deviceOnly are the steps that need a device's e-ink driver (timing.go): not the simulator's.
 var deviceOnly = map[string]bool{"time": true, "mem": true}
@@ -164,7 +165,7 @@ func (s *script) check(d *dev) error {
 			if args > 1 {
 				fail(l, "open [PATH]")
 			}
-		case "close", "freeze":
+		case "close", "freeze", "bluetooth-kill":
 			if args != 0 {
 				fail(l, "%s takes nothing", a[0])
 			}
@@ -226,7 +227,7 @@ func (s *script) check(d *dev) error {
 			} else {
 				re(strings.Join(a[1:args], " "))
 			}
-		case "expect-nickel", "expect-online", "wait":
+		case "expect-nickel", "expect-nickel-stays", "expect-online", "wait":
 			if args != 1 || !isNum(a[1]) {
 				fail(l, "%s SECONDS", a[0])
 			}

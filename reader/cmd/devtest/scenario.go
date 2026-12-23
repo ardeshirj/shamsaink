@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -77,6 +78,10 @@ import (
 //	update-serve latest|broken, tap-dialog SCREEN CONTROL: updates over Wi-Fi (update.go); tap-dialog also taps a
 //	                          book's dialog in the library, where the reader placed it: tap-dialog library-book-details book-finish
 //	expect-nickel SECONDS     waits (SSH may drop and come back) for Kobo's interface, the reader gone: the reader closed
+//	expect-nickel-stays SECONDS  the same, then Kobo's interface still up SECONDS on: the same Nickel, the Kobo not
+//	                          restarted (Nickel aborts as it starts without bluetoothd, and Kobo restarts: 2026-12-23)
+//	bluetooth-kill            Bluetooth's daemon (bluetoothd) killed, gone as it can be: the reader and the launcher
+//	                          start it again (device/headphones.go, kobo/launch.sh)
 //	time NAME STEP..., mem NAME, cold PATH, place PATH DOC PAGE: timing a step from the tap to the ink, memory, a first
 //	                          open, a place (timing.go); on the devices only
 //	expect-online SECONDS     the Kobo on its network (SSH, wlan0's address) 10 s or more on, SECONDS at most, its
@@ -566,6 +571,17 @@ func (p *player) step(a []string) (string, error) {
 		}
 		s, _ := strconv.ParseFloat(a[1], 64)
 		return p.expectNickel(s)
+	case "expect-nickel-stays":
+		if err := need(1); err != nil {
+			return "", err
+		}
+		s, _ := strconv.ParseFloat(a[1], 64)
+		return p.expectNickelStays(s)
+	case "bluetooth-kill":
+		if _, err := d.sh("kill -9 $(pidof bluetoothd) && sleep 1 && ! pidof bluetoothd", nil); err != nil {
+			return "", fmt.Errorf("bluetoothd not running, or not killed: %v", err)
+		}
+		return "bluetoothd killed", nil
 	case "expect-online":
 		if err := need(1); err != nil {
 			return "", err
@@ -862,6 +878,60 @@ func (p *player) expectNickel(seconds float64) (string, error) {
 		time.Sleep(2 * time.Second)
 	}
 	return "", fmt.Errorf("Kobo's interface did not come back in %.0f s", seconds)
+}
+
+// expectNickelStays wants Kobo's interface back (expectNickel), then the same Nickel still running SECONDS later and
+// the Kobo not restarted (its uptime still counting from before). Nickel up is not enough: without bluetoothd it starts,
+// aborts a few seconds in, and Kobo's crash handler restarts the Kobo (2026-12-23).
+func (p *player) expectNickelStays(seconds float64) (string, error) {
+	back, err := p.expectNickel(60)
+	if err != nil {
+		return "", err
+	}
+	// Nickel's processes (one it forks as it starts comes and goes) and the uptime
+	ask := func() (pids []string, up float64, err error) {
+		out, err := p.d.sh("echo $(cut -d' ' -f1 /proc/uptime) $(pidof nickel)", nil)
+		if err != nil {
+			return nil, 0, err
+		}
+		f := strings.Fields(string(out))
+		if len(f) < 2 {
+			return nil, 0, fmt.Errorf("no Nickel")
+		}
+		up, _ = strconv.ParseFloat(f[0], 64)
+		return f[1:], up, nil
+	}
+	pids, up, err := ask()
+	if err != nil {
+		return "", err
+	}
+	pid := pids[0] // the first started, its main process
+	for _, q := range pids {
+		if a, _ := strconv.Atoi(q); a > 0 {
+			if b, _ := strconv.Atoi(pid); a < b {
+				pid = q
+			}
+		}
+	}
+	end := time.Now().Add(time.Duration(seconds * float64(time.Second)))
+	for {
+		now, up2, err := ask()
+		switch {
+		case err == nil && up2 < up:
+			return "", fmt.Errorf("the Kobo restarted (up %.0f s, %.0f s before)", up2, up)
+		case err == nil && !slices.Contains(now, pid):
+			return "", fmt.Errorf("Nickel %s gone (now %v)", pid, now)
+		case err == nil:
+			up = up2
+		case time.Now().After(end):
+			return "", fmt.Errorf("Kobo's interface gone at the end: %v", err)
+		}
+		if time.Now().After(end) {
+			break
+		}
+		time.Sleep(2 * time.Second)
+	}
+	return fmt.Sprintf("%s; Nickel %s still up %.0f s on, the Kobo not restarted", back, pid, seconds), nil
 }
 
 // expectOnline wants the Kobo on its network after a sleep and a close: SSH answering, wlan0 with an address, and no

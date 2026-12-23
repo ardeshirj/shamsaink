@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"cmp"
 	"context"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -167,8 +168,17 @@ func (d *Device) connect(addr string) bool {
 		}
 		return false
 	}
-	if !running("bluetoothd") {
+	if !bluetoothdAlive() {
 		return false
+	}
+	// the chip's Bluetooth on if it is off (switched off with hci0 gone: Bluetooth off in Kobo's settings, or left so)
+	if _, err := os.Stat("/sys/class/bluetooth/hci0"); err != nil {
+		sysfs(btPower, "1")
+		for end := time.Now().Add(5 * time.Second); time.Now().Before(end); time.Sleep(250 * time.Millisecond) {
+			if _, err := os.Stat("/sys/class/bluetooth/hci0"); err == nil {
+				break
+			}
+		}
 	}
 	// the adapter on (Bluetooth switched off in Kobo's settings), its paired devices there a moment later
 	if out, err := bluez(time.Second, "/org/bluez/hci0", "org.freedesktop.DBus.Properties.Get", "string:org.bluez.Adapter1",
@@ -233,6 +243,9 @@ func pactl(wait time.Duration, args ...string) ([]byte, error) {
 // on. Left on, the kernel's suspend switched it off under Kobo's sound and speech services, whose next writes to the
 // chip timed out: its firmware crashed, and Nickel found no Wi-Fi network after; BlueZ's Powered false, or rfkill,
 // only take the adapter down, and the kernel still switched it off itself (2026-11-12).
+// BlueZ's adapter is powered off first (Adapter1.Powered false), which ends the headphones' connection in bluetoothd's
+// own hands: the chip switched off under a connected pair crashed bluetoothd (SIGSEGV, 2026-12-23, reproduced), and
+// Nickel, started without it, aborted and Kobo's crash handler restarted the Kobo (launch.sh, bluetooth_alive).
 func bluetoothAsleep() bool {
 	if Sim() || !running("bluetoothd") {
 		return false
@@ -240,18 +253,54 @@ func bluetoothAsleep() bool {
 	if _, err := os.Stat("/sys/class/bluetooth/hci0"); err != nil {
 		return false
 	}
+	adapterPowered(false)
 	return sysfs(btPower, "0") == nil
 }
 
-// bluetoothAwake switches it on again after a suspend (hci0 back in ~2 s, BlueZ's adapter powered as before); paired
+// bluetoothAwake switches it on again after a suspend (hci0 back in ~2 s) and powers BlueZ's adapter as before; paired
 // headphones reconnect by themselves or from the Sound panel.
 func bluetoothAwake() {
 	sysfs(btPower, "1")
 	for end := time.Now().Add(5 * time.Second); time.Now().Before(end); time.Sleep(250 * time.Millisecond) {
 		if _, err := os.Stat("/sys/class/bluetooth/hci0"); err == nil {
+			break
+		}
+	}
+	bluetoothdAlive()
+	adapterPowered(true)
+}
+
+// adapterPowered sets BlueZ's adapter on or off, and waits up to 2 s for it to say so.
+func adapterPowered(on bool) {
+	v := strconv.FormatBool(on)
+	bluez(2*time.Second, "/org/bluez/hci0", "org.freedesktop.DBus.Properties.Set", "string:org.bluez.Adapter1",
+		"string:Powered", "variant:boolean:"+v)
+	for end := time.Now().Add(2 * time.Second); time.Now().Before(end); time.Sleep(200 * time.Millisecond) {
+		if out, err := bluez(time.Second, "/org/bluez/hci0", "org.freedesktop.DBus.Properties.Get",
+			"string:org.bluez.Adapter1", "string:Powered"); err != nil || bytes.Contains(out, []byte(v)) {
 			return
 		}
 	}
+}
+
+// bluetoothdAlive starts BlueZ's bluetoothd again, as the Kobo's boot does (/etc/init.d/bluetooth), if it is gone
+// (crashed: 2026-12-23), and says whether it runs; on org.bluez within 3 s.
+func bluetoothdAlive() bool {
+	if running("bluetoothd") {
+		return true
+	}
+	if exec.Command("/etc/init.d/bluetooth", "start").Run() != nil {
+		fmt.Println("Bluetooth: bluetoothd gone, not started again")
+		return false
+	}
+	for end := time.Now().Add(3 * time.Second); time.Now().Before(end); time.Sleep(250 * time.Millisecond) {
+		if _, err := bluez(500*time.Millisecond, "/", "org.freedesktop.DBus.ObjectManager.GetManagedObjects"); err == nil {
+			fmt.Println("Bluetooth: bluetoothd gone, started again")
+			return true
+		}
+	}
+	fmt.Println("Bluetooth: bluetoothd gone, started again but not answering")
+	return running("bluetoothd")
 }
 
 // btPower is the Bluetooth driver's power switch (MediaTek's WMT, as /dev/wmtWifi for Wi-Fi).

@@ -1,0 +1,44 @@
+# Bluetooth through a sleep and with its daemon gone (2026-12-23, docs/devices/kobo/README.md, findings log): BlueZ's
+# daemon, bluetoothd, lives through a sleep with headphones connected (BlueZ's adapter is switched off before the chip);
+# if it is gone all the same, Connect starts it again (device/headphones.go), and so does the launcher before Nickel
+# starts (kobo/launch.sh, bluetooth_alive): Nickel needs it as it starts.
+# Our own fa-basics, at its narrated bridge (e2e/fixtures/fa-basics); the Kobo's own headphones connected before the run
+# and switched on near it throughout, the Kobo unplugged (plugged in, it never suspends) with Wi-Fi on. Run by name only:
+#     make e2e SCENARIO=e2e/scenarios/bluetooth.txt
+on: kobo                           # real Bluetooth (BlueZ's bluetoothd) and a true suspend: the simulator has neither
+book fa-basics
+env WAKE_AFTER=20                  # the clock's alarm wakes it, as a press would (sleep.txt): nobody needs to be there
+open
+tap page-top
+expect menu drawn
+tap dock:narrated read-aloud      # the Listen tab
+expect dock: listen
+tap sound:panel play               # the headphones carry sound
+expect read aloud from word
+wait 3
+tap page-top                       # read-along stopped, the headphones still connected
+expect read aloud: stopped
+press power                        # asleep with the headphones connected
+expect usage: sleep at=\S+ battery=\d+ plugged=false
+expect-in 90 asleep: sleep screen shown, .* Bluetooth \(true\) off  # read once the alarm has woken it
+expect suspended for
+expect woken by the test's alarm
+expect-in 15 awake: page back
+expect-in 15 Bluetooth back on
+expect-none bluetoothd gone 5      # bluetoothd lived through the sleep
+bluetooth-kill                     # bluetoothd gone
+tap page-top
+expect menu drawn
+tap dock:narrated read-aloud
+expect dock: listen
+tap sound:connect connect          # Connect starts bluetoothd again, then connects
+expect Bluetooth: bluetoothd gone, started again
+expect-in 20 headphones connected
+tap sound:panel play               # sound again, the dock closed
+expect read aloud from word
+wait 3
+tap page-top
+expect read aloud: stopped
+bluetooth-kill                     # gone again as the reader is left
+close                              # the launcher starts bluetoothd again ("bluetoothd was not running: started again")
+expect-nickel-stays 40             # Nickel up and staying up, the Kobo not restarted

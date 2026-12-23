@@ -38,8 +38,9 @@ esac
 # in the environment Nickel had (nickel.env, all of it). sickel, fontickel and adobehost run under their own launcher
 # loops, started by init. Nickel's old multilog, fontickel and adobehost stopped first: the old multilog holds
 # /tmp/nickel-log's lock (its pipe kept open by the other two), so the new one quits and the new Nickel dies writing
-# to it (12, step 2, 2026-11-11). None of 4.x's workarounds: 6.0 runs no wmt_loader and has no mtkbtd, its Bluetooth
-# did not panic (12, step 3), and the Wi-Fi loader each start of Nickel adds sleeps harmlessly (2026-11-11).
+# to it (12, step 2, 2026-11-11). None of 4.x's workarounds: 6.0 has no mtkbtd, its Bluetooth did not panic (12, step
+# 3), and the Wi-Fi loader each start of Nickel adds sleeps harmlessly (2026-11-11). Nickel does run wmt_loader on each
+# start, as 4.x did; on 6.0 its modules are found loaded already and it stops there, no harm (2026-12-23).
 # The reader's own settings (read from its environment, mostly by tests: e2e's env steps, devtest): never passed on to
 # Nickel, nor kept in nickel.env. Passed on, they stayed in every later Nickel and so in every reader started from the
 # row in More: after an e2e run, WAKE_AFTER had ShamsaInk's every sleep woken by the clock after 20 s (2026-11-12).
@@ -68,6 +69,19 @@ keep_light() {
     END { if (in_power) put() }' "$conf" > /tmp/shamsaink-kobo.conf &&
     cat /tmp/shamsaink-kobo.conf > "$conf" && rm -f /tmp/shamsaink-kobo.conf &&
     log "light kept for Nickel: level $level, warmth $chip ($kelvin K)"
+}
+# Bluetooth's daemon (BlueZ's bluetoothd, started at boot by /etc/init.d/bluetooth) started again if it is gone: Nickel,
+# with Bluetooth on in its settings, asks it for its devices as it starts, and without it aborts ("bt.fatal: Could not
+# retrieve bluez objects", in BluetoothManager::initializeBlueZObjectManager); Kobo's crash handler then restarts the
+# Kobo. bluetoothd had crashed when the chip's Bluetooth was switched off under connected headphones (2026-12-23,
+# reproduced; docs/devices/kobo/README.md).
+bluetooth_alive() {
+  [ -x /etc/init.d/bluetooth ] && ! pidof bluetoothd > /dev/null || return 0
+  /etc/init.d/bluetooth start > /dev/null 2>&1
+  i=0
+  while ! pidof bluetoothd > /dev/null && [ $i -lt 12 ]; do usleep 250000; i=$((i + 1)); done
+  if pidof bluetoothd > /dev/null; then log "bluetoothd was not running: started again"
+  else log "bluetoothd was not running and did not start"; fi
 }
 start_nickel() {
   rm -f /mnt/onboard/.kobo/sickel_frozen
@@ -210,10 +224,14 @@ L2=$!
   sync
 done) &
 L3=$!
-# Nickel started again however the reader ends; the logs stopped
+# Nickel started again however the reader ends, Bluetooth's daemon running again first if it is gone (bluetooth_alive);
+# the logs kept 60 s into Nickel's start, so a crash of it is there (Kobo's crash handler, hindenburg, writes its report
+# to the system log, then restarts the Kobo: 2026-12-23).
 leave() {
-  kill "$L1" "$L2" "$L3" "$L4" 2>/dev/null
+  kill "$L3" "$L4" 2>/dev/null
+  bluetooth_alive
   start_nickel
+  (sleep 60; kill "$L1" "$L2" 2>/dev/null) &
   unlock
 }
 trap leave EXIT

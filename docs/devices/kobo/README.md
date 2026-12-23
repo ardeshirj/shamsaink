@@ -111,8 +111,10 @@ start it drops Wi-Fi for ~3 s and rejoins, and it turns Wi-Fi on only if its `wp
 reader stops whatever it started, or Kobo comes back with Wi-Fi on that it had off.
 
 **Sleep: Wi-Fi and Bluetooth through the chip's own switches** (6.0, 2026-11-12). The reader suspends at once (Nickel,
-in 3½ minutes of its sleep screen, never suspended: it only switched Bluetooth off). Before the suspend: Bluetooth off
-through its driver as Nickel does (`/dev/wmtBluetooth` 0: "power-disable request", `hci0` unregistered), Wi-Fi off
+in 3½ minutes of its sleep screen, never suspended: it only switched Bluetooth off). Before the suspend: Bluetooth off,
+BlueZ's adapter first (`Adapter1.Powered` false, which ends connected headphones in `bluetoothd`'s own hands: switched
+off under them, `bluetoothd` crashed, findings log 2026-12-23), then through its driver as Nickel does
+(`/dev/wmtBluetooth` 0: "power-disable request", `hci0` unregistered), Wi-Fi off
 (`wlan0` down, `/dev/wmtWifi` 0); after: both on again (`hci0` back in 0.7 s, an address in about 2 s), Nickel's
 `wpa_supplicant` and `dhcpcd` left running throughout. What failed first, each leaving Wi-Fi dead in Nickel after the
 reader was closed (only a restart brought it back):
@@ -266,3 +268,9 @@ Newest last, dated, with how sure we are; the settled ones are above. 4.x's: at 
   suspended on the try 5 s later, woken by the alarm 60 s after. The restart after 30 minutes refused is not tried:
   its line in `reader.log` (`suspend refused for 30 min ... restarting the Kobo`, `usage: restart`) will say when it
   happens.
+- **2026-12-23, Nickel aborts without `bluetoothd`, and Kobo restarts** (reproduced, fixed). With Bluetooth on in its
+  settings, Nickel asks BlueZ for its objects as it starts; with `bluetoothd` gone it logs `bt.fatal: Could not retrieve
+  bluez objects` and aborts, and Kobo's crash handler (`hindenburg`) runs `reboot`. `bluetoothd` had crashed when the
+  chip's Bluetooth was switched off under connected headphones (the reader's step before a sleep). Fixed: BlueZ's
+  adapter powered off before the driver; `bluetoothd` started again by the reader before connecting headphones and by
+  `launch.sh` before Nickel starts. Tried plugged in (no true suspend); a sleep on the battery is still to try.
