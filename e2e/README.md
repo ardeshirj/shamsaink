@@ -107,6 +107,13 @@ expect menu drawn
   after a `press power` is an `expect-in` long enough for the sleep. `expect-online SECONDS` then wants the Kobo on its network
   (10 s or more into the step, SECONDS at most) and its Wi-Fi/Bluetooth chip without errors, failing at the first
   (every failure seen on 2026-11-12 logged its first error within seconds of the wake). The Kobo unplugged: on a charger it never suspends.
+- **The Kobo's whole run** (2026-12-23, firmware 6.1): the headphones connected before the reader starts, for
+  `readalong-granularity`, `say-word`, `listening`, `headphone-buttons`, `watchdog-quiet`, `sleep-narration` and
+  `bluetooth`; `watchdog-freeze` first (no Bluetooth yet in that boot); the Kobo plugged in or not until the sleep
+  scenarios and `bluetooth`, then on its battery. Before the reader connected the pair again after a wake (that day,
+  `d01a53e`) the sleep scenarios left the headphones unconnected for the next: if a run finds them so, connect them
+  again in Kobo's settings. `say-word`'s no-headphones step passes on the simulator only (`sim-headphones off`
+  leaves a device's pair as it is).
 - Steps the simulator cannot do (`freeze` with the watchdog, `expect-nickel`, `expect-online`) need `on: kobo` (or `kindle`, whose
   launcher has the watchdog; there `expect-nickel` waits for Amazon's framework resumed); `make check` says so. The
   Kindle has no page buttons: a scenario with `press forward|back` is not `on: kindle`.
