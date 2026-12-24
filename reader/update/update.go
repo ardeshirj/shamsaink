@@ -17,6 +17,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -128,7 +129,38 @@ func get(ctx context.Context, url string, max int64) ([]byte, error) {
 // every version.
 func Newer(a, b string) bool { return compare(a, b) > 0 }
 
+// describe is a build between releases as git describe names it: the tag, then -N-gHASH, N commits after it, and what
+// follows (-dirty, a test's .e2e).
+var describe = regexp.MustCompile(`^(.*)-(\d+)-g[0-9a-f]{4,}(.*)$`)
+
+// compare orders versions; a build between releases comes after its tag and before the next, by its count of commits
+// (2026-12-23: compared as a suffix, v0.23.1-9-g… came before v0.23.1, and after v0.23.1-10-g…), what follows the
+// hash (a test's .e2e) after none.
 func compare(a, b string) int {
+	at, an, ar := after(a)
+	bt, bn, br := after(b)
+	if c := compareTags(at, bt); c != 0 {
+		return c
+	}
+	if c := cmpInt(an, bn); c != 0 {
+		return c
+	}
+	return strings.Compare(ar, br)
+}
+
+// after splits a build between releases into its tag, its count of commits after it and what follows its hash; a
+// release is its tag, 0 and "".
+func after(v string) (tag string, n int, rest string) {
+	m := describe.FindStringSubmatch(v)
+	if m == nil {
+		return v, 0, ""
+	}
+	n, _ = strconv.Atoi(m[2])
+	return m[1], n, m[3]
+}
+
+// compareTags orders release versions (semantic versioning's order).
+func compareTags(a, b string) int {
 	ac, ap, aok := parse(a)
 	bc, bp, bok := parse(b)
 	switch {

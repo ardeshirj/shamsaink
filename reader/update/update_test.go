@@ -35,6 +35,12 @@ func TestNewer(t *testing.T) {
 		// a build between releases (git describe): newer than its tag, older than the next one
 		{"v0.3.6-beta", "v0.3.5-beta-12-g1234567", true},
 		{"v0.3.5-beta-12-g1234567", "v0.3.5-beta", true},
+		{"v0.23.1-9-g6eb4f07", "v0.23.1", true}, // after its tag (2026-12-23: offered v0.23.1 as newer)
+		{"v0.23.1", "v0.23.1-9-g6eb4f07", false},
+		{"v0.23.1-10-ga97eb64-dirty.e2e", "v0.23.1-9-g6eb4f07", true}, // by its count, not as text
+		{"v0.23.1-9-g6eb4f07", "v0.23.1-10-ga97eb64", false},
+		{"v0.23.1-9-g6eb4f07-dirty.e2e", "v0.23.1-9-g6eb4f07-dirty", true}, // the update test's: announced as newer
+		{"v0.24.0", "v0.23.1-10-ga97eb64-dirty", true},
 	} {
 		if got := Newer(c.a, c.b); got != c.newer {
 			t.Errorf("Newer(%s, %s) = %v", c.a, c.b, got)
