@@ -122,5 +122,3 @@ e2c4d4311bb945905982ef65da9797a6e01980456f8c0ea5566b90d1eeb9830d  sim/rtl-mixed/
 56502602c4246680c1e22610893ccaba83ed999cb31ff09c264b7093e538fdf6  sim/rtl-ur/highlight
 82367dda3987514e7827bd61028ff8c8e3022c7d1890f2489738bbdd28bab784  sim/rtl-ur/next
 d0c09f47e3e88954cbfcc8743d2e03cf4985cc63ca4214b7feb1c74dca900439  sim/say-word/say-connect
-fca76bd0b3d1fac6b01c5d5a1f71bc4a6d4c8590c9e4abca27fbd6f2a358ccdd  sim/say-word/say-sentence-menu
-67c1bbf0691f37857c227960f2f79dc3ac75ff8df8b86cc55e38e28501dd92e9  sim/say-word/say-word-menu

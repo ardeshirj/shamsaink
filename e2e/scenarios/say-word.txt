@@ -4,8 +4,7 @@
 # (562, 255) at the fixture's settings on the Kobo's screen (its box, at the heading's size, about 100 px: wider than a
 # finger needs; a smaller one is taken within 45 px of its middle, TestReach). With no headphones connected, the tap
 # opens the dock's Listen tab with Connect, as Listen does. The simulator's pretend pair (sim-headphones); on the Kobo
-# its own, connected before the run. A word held whose narration cue is that word alone has a speaker in its menu
-# (hl-say): a tap plays the cue once, the word underlined; a word of a sentence narrated whole has none.
+# its own, connected before the run.
 #     make e2e SCENARIO=e2e/scenarios/say-word.txt
 on: sim kobo                       # the Kindle has no sound of ours yet: its notice is the dock's Listen's
 refs: images fa                    # our own book: its pages committed as pictures (e2e/refs/)
@@ -27,18 +26,6 @@ expect read aloud: stopped         # by itself, once said
 tap 602 255                        # again, by its edge: as often as wanted
 expect say .*/?say\.mp3
 expect read aloud: stopped
-hold 1160 480                      # the chapter's first word, narrated a word at a time (w1): its menu has a speaker
-expect word sound: w1
-expect highlight menu: words chosen
-snap say-word-menu                 # the speaker at the top of the menu
-tap-menu hl-say
-expect read aloud the word
-expect mark w1: document 3 page 5, 1 boxes
-expect read aloud: stopped
-hold 1160 920                      # a word of the second paragraph, narrated a sentence at a time: no speaker
-expect highlight menu: words chosen
-snap say-sentence-menu             # no speaker: its cue is the sentence
-tap 632 1500                       # off the menu: closed
 sim-headphones off
 tap 562 255                        # no headphones: Listen's tab, Connect
 expect dock: listen

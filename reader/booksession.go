@@ -68,7 +68,6 @@ type session struct {
 	meaning *ui.Meaning // one word chosen: what the dictionaries have for it (nil: none), while its menu or meaning is open
 	mp      *ui.List    // its whole meaning on a page of its own (the Card's More), while open
 	from    blitz.Word  // the first word chosen on the page, or the word a highlight was tapped on: where Listen from here starts
-	sayCue  int         // one word chosen with a narration cue of its own: its index in narration, which the menu's speaker plays (-1: none)
 
 	left bool // the book left
 

@@ -16,7 +16,6 @@ type WordSense struct {
 	Word, WordDir, WordLang string
 	Sense, Dir, Lang        string
 	None                    string
-	Say                     bool // the word has its own sound (a SMIL cue for it alone): a speaker by it, a tap plays it (hl-say)
 }
 
 // WordSense.None's reasons.

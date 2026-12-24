@@ -5,6 +5,8 @@ packages and puts them on GitHub's Releases page. A version's section here is it
 is at the end, under "Versions and releases".
 
 ## Unreleased
+- **No speaker in a held word's menu, for now:** the one that said just that word is gone. A book's own speakers still
+  play their sounds, and Listen from here still starts the narration at the word.
 - **An installer for Windows:** in PowerShell, with the Kobo or the Kindle plugged in,
   `irm https://raw.githubusercontent.com/farsiepub/shamsaink/main/install.ps1 | iex` does what `install.sh` does on a
   Mac or Linux: finds the device's drive by its name, whatever its letter, downloads and checks the newest release,

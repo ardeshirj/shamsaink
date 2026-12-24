@@ -820,15 +820,7 @@ var designRenders = map[string][]renderCase{
 		// one word chosen that the language's dictionary hasn't: the word, a grey line saying so (2026-12-07)
 		{"word-none", enFa, func(f *blitz.Fonts, w, h int) rendered { return pageNoMeaning(f, w, h, false) }},
 		// one word chosen in a language with no dictionary on the device (2026-12-07)
-		{"word-no-dictionary", enFa, func(f *blitz.Fonts, w, h int) rendered { return pageNoMeaning(f, w, h, true) }},
-		// a word with its own sound in the book (a SMIL cue for it alone), a speaker by it, one tap plays it
-		{"word-say", enFa, func(f *blitz.Fonts, w, h int) rendered {
-			return pageMeaningWith(meaningSample, f, w, h, false, "", true)
-		}},
-		// the same, the word not in the dictionary: the speaker by the grey line
-		{"word-none-say", enFa, func(f *blitz.Fonts, w, h int) rendered {
-			return pageMeaningWith(meaningSample, f, w, h, false, NoneMissing, true)
-		}}},
+		{"word-no-dictionary", enFa, func(f *blitz.Fonts, w, h int) rendered { return pageNoMeaning(f, w, h, true) }}},
 	// Meaning tapped: the whole of it in the menu's place, by the word (2026-12-07)
 	"meaning": {{"card", enFa, func(f *blitz.Fonts, w, h int) rendered { return pageMeaning(f, w, h, true) }},
 		// a word with many meanings: the Card cut after the last that fits, More under it saying how many are left
@@ -1301,17 +1293,16 @@ func pageNoMeaning(f *blitz.Fonts, w, h int, noDict bool) rendered {
 	if noDict {
 		none = NoneNoDictionary
 	}
-	return pageMeaningWith(meaningSample, f, w, h, false, none, false)
+	return pageMeaningWith(meaningSample, f, w, h, false, none)
 }
 
 // pageMeaningOf is pageMeaning with the word and its dictionaries of samples.
 func pageMeaningOf(samples map[string]meaningCase, f *blitz.Fonts, w, h int, card bool) rendered {
-	return pageMeaningWith(samples, f, w, h, card, "", false)
+	return pageMeaningWith(samples, f, w, h, card, "")
 }
 
-// pageMeaningWith is pageMeaningOf; with none (WordSense.None), the menu says why there is no meaning; with say, the
-// word has its own sound, a speaker by it (WordSense.Say).
-func pageMeaningWith(samples map[string]meaningCase, f *blitz.Fonts, w, h int, card bool, none string, say bool) rendered {
+// pageMeaningWith is pageMeaningOf; with none (WordSense.None), the menu says why there is no meaning.
+func pageMeaningWith(samples map[string]meaningCase, f *blitz.Fonts, w, h int, card bool, none string) rendered {
 	lang := Language()
 	b := blitz.New([]string{"page.html"}, readFor(pageText[lang]), blitz.Options{Width: w, Height: h, Margin: 60, FontSize: 50}, f)
 	defer b.Close()
@@ -1342,7 +1333,6 @@ func pageMeaningWith(samples map[string]meaningCase, f *blitz.Fonts, w, h int, c
 		if none != "" {
 			ws = &WordSense{Word: s.word, WordDir: dir, WordLang: lang, None: none}
 		}
-		ws.Say = say
 		p = DrawHighlightMenu(false, true, ws, f, w)
 	}
 	box := word.Box.Union(start).Union(end)

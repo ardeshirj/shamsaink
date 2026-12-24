@@ -15,6 +15,6 @@ begins on the chapter's second page, so the narration turns a page. The other ch
 
 Tests: `rtl-fa.txt` (Farsi pages in the reader's own fonts, the bar and dock in Farsi, contents, pages turned right to
 left, a highlight made and removed), `walk-fa.txt` and `follow-language.txt` (from its fixture, `e2e/fixtures/fa-basics`), the
-read-aloud scenarios, and `say-word.txt` (the speaker, and a word's own sound from the highlight menu).
+read-aloud scenarios, and `say-word.txt` (the speaker).
 
 The text is ours, written for these tests (Apache-2.0, as the repository).
