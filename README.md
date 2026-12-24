@@ -32,11 +32,17 @@
 The covers are Standard Ebooks' (public domain, CC0); a book without one shows its title and author.</sub>
 
 ## Install
-On a **Kobo** with firmware 5 or newer (Connect tapped), or a jailbroken **Kindle**, plugged into a Mac or Linux computer
-over USB:
+On a **Kobo** with firmware 5 or newer (Connect tapped), or a jailbroken **Kindle**, plugged into a computer over
+USB. On a Mac or Linux, in a terminal:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/farsiepub/shamsaink/main/install.sh | sh
+```
+
+On Windows, in PowerShell (not yet tried on a Windows PC: a report of how it goes is welcome):
+
+```powershell
+irm https://raw.githubusercontent.com/farsiepub/shamsaink/main/install.ps1 | iex
 ```
 
 It downloads the newest [release](https://github.com/farsiepub/shamsaink/releases), checks it and copies it onto the

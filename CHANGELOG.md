@@ -4,6 +4,12 @@ ShamsaInk's versions, newest first. A version is a git tag `vX.Y.Z`; pushing one
 packages and puts them on GitHub's Releases page. A version's section here is its release's notes. How versions are numbered and released
 is at the end, under "Versions and releases".
 
+## Unreleased
+- **An installer for Windows:** in PowerShell, with the Kobo or the Kindle plugged in,
+  `irm https://raw.githubusercontent.com/farsiepub/shamsaink/main/install.ps1 | iex` does what `install.sh` does on a
+  Mac or Linux: finds the device's drive by its name, whatever its letter, downloads and checks the newest release,
+  puts it on the device and ejects it. Not yet tried on a Windows PC.
+
 ## 0.23.1 (2026-12-20)
 Left-to-right pieces in right-to-left books, in the right order.
 - **A piece of text marked left-to-right keeps its signs in place:** in a Farsi book, "© FarsiEPUB" no longer shows

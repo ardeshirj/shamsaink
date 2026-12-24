@@ -142,7 +142,8 @@ Stages 0–4 are done (proof of concept, refresh, a reader inside KOReader, the 
     first); the image trimmed; Go in place of Bumble only if read-along there proves popular. Licences (Bumble
     Apache-2.0, Python PSF, `libsbc` LGPL-2.1) to `reader/scripts/licenses.sh` when shipped
   - Fallback under the Kindle's own software: reconnect on purpose at a paragraph break before 20 minutes
-- `install.ps1` for Windows, once it can be tried there
+- `install.ps1` for Windows: written and checked in PowerShell 7 against made-up drives (2026-12-23); to try on a
+  Windows PC with the Kobo and the Kindle plugged in (`devices/install.md`, "Not yet tried on a Windows PC")
 
 **Alongside**
 - End-to-end tests (`TESTING.md`, `e2e/README.md`): controls' effects in the spec, scenarios moved to it; scenarios

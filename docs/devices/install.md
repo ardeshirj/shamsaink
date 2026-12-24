@@ -2,7 +2,7 @@
 
 Every device, one page: the one command does it all (install, upgrade, remove); the rest is what it needs first, what
 it puts where, and the same by hand. Tried on the Kobo Libra Colour (firmware 6.0) and the Kindle Paperwhite 11th
-gen (firmware 5.19.2) only. The readers' guide on FarsiEPUB's ShamsaInk page follows this page.
+gen (firmware 5.19.2) only, from a Mac; Windows' installer not yet on a Windows PC (below). The readers' guide on FarsiEPUB's ShamsaInk page follows this page.
 
 ## One command
 On a Mac or Linux, the device plugged in over USB (on a Kobo, Connect tapped):
@@ -18,8 +18,30 @@ device found it stops before downloading anything. `PKG=file` installs a package
 beside it). `uninstall` lists what it removes and asks for a typed yes (`YES=1` where there is no terminal).
 
 **While the repository is private** the download goes through `gh` (logged in), and the script is run from a clone
-(`sh install.sh`): curl reaches neither until it is public. Windows: not yet (a PowerShell `install.ps1`, once it can be
-tried there).
+(`sh install.sh`): curl reaches neither until it is public.
+
+On Windows, in PowerShell (Windows PowerShell 5.1, which comes with Windows 10 and 11, or PowerShell 7), the device
+plugged in the same way:
+```powershell
+irm https://raw.githubusercontent.com/farsiepub/shamsaink/main/install.ps1 | iex     # the newest release
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/farsiepub/shamsaink/main/install.ps1))) v0.0.1     # a given one
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/farsiepub/shamsaink/main/install.ps1))) uninstall  # remove it
+```
+`install.ps1`, beside `install.sh`, does the same in the same order and with the same messages. It finds the drive by
+its volume label (`KOBOeReader`, `Kindle`), whatever letter Windows gave it (`$env:KOBO = 'E:\'` or `$env:KINDLE` if
+labelled otherwise), unpacks with Windows' own `tar.exe` (Windows 10 1803 and later), keeps Kobo's settings file in
+its own line endings and UTF-8, and ejects the drive as File Explorer's Eject does. `$env:PKG` and `$env:YES = 1` as
+above; no `gh`: it downloads from the public repository only. From a clone: `powershell -ExecutionPolicy Bypass -File
+install.ps1 [version | uninstall]`. A failure prints its reason and leaves the PowerShell window open.
+
+**Not yet tried on a Windows PC** (2026-12-23). Checked: PowerShell 7.7 on Linux, in Docker, against folders made up
+as a Kobo's and a Kindle's drives, with v0.23.0 and v0.23.1 (downloaded and as `PKG`): the folders after `install.ps1`
+are the same as after `install.sh`, file for file, Kobo's settings included; the device's checks (firmware, an update
+waiting, the jailbreak), a bad checksum or version, uninstall (yes, no) and a failure through `iex` all as in
+`install.sh`. PSScriptAnalyzer finds nothing in it that Windows PowerShell 5.1 lacks. Left for a Windows PC with the
+device plugged in: the drive found by its label, `tar.exe` unpacking there, the copy onto the device's drive, the
+eject (and the Kobo then installing and restarting), Windows PowerShell 5.1 itself, and whether the Kindle shows as a
+drive at all (a Kindle that Windows shows only as a media device, with no drive letter, cannot be written to this way).
 
 ## What each device needs first
 - **Kobo: firmware 5 or newer** (Settings → Device information; 6.0 tried). Nothing else: ShamsaInk brings its own row
@@ -52,7 +74,8 @@ the logs, the books, the sleep screens), so a newer release installed over an ol
 
 ## By hand
 For when the script cannot run. First check the download: `shasum -a 256 -c shamsaink-vX.Y.Z-BRAND.tgz.sha256`
-(macOS; Linux: `sha256sum -c`).
+(macOS; Linux: `sha256sum -c`; Windows: `Get-FileHash shamsaink-vX.Y.Z-BRAND.tgz` in PowerShell, against the
+`.sha256` file's first word).
 - **Kobo:** plug it in and tap Connect; unpack the package somewhere on the computer; delete an older install's
   `.adds/shamsaink/fonts/` and `licenses/` on the Kobo; copy the package's `mnt/onboard/.adds/shamsaink/` into the
   Kobo's hidden `.adds` folder; copy its `launcher/Kobo.tgz` into the hidden `.kobo` folder as **`Kobo.tgz`**; add
