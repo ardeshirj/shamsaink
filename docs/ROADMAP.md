@@ -176,6 +176,12 @@ Stages 0–4 are done (proof of concept, refresh, a reader inside KOReader, the 
 - Smarter flashes: only when the ink changed enough for ghosting to show.
 - You were here: on reopening or after a reflow, the word you were at underlined for a moment; the place kept by word,
   so it survives a change of text size.
+- Reading synced between devices and FarsiEPUB's web reader, no account (2026-12-23, the maintainer): devices linked by
+  a random code in a QR; places as [OPDS Progression 1.0](https://drafts.opds.io/opds-progression-1.0.html) (a draft),
+  the reader asked before jumping. First measured: the same word found in Blitz and a browser; then a one-way QR to
+  continue on the phone; then the linking. **Watching Thorium**
+  ([#3920](https://github.com/edrlab/thorium-reader/issues/3920): built, not yet publicly tested on 2026-12-14): how it
+  does across devices, and whether the draft settles.
 - Time left at your pace; reading statistics (time and pages a day, per book), from the same page turns.
 - A reading ruler: an underline moved line by line by the buttons (dense classical text, dyslexia).
 - The light by a swipe along one edge; warmth that follows the time of day.
