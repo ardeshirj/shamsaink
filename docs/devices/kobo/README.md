@@ -1,8 +1,8 @@
 # Kobo Libra Colour
 
 The primary target. MediaTek MT8110 (MT8512 family; two Cortex-A53 cores, the second switched on by Kobo's interface
-when it wants it), 965 MB, 1264 × 1680, kernel 4.9.77, **firmware 6.0.279225** since 2026-11-11 (it updated itself;
-4.46 before). ShamsaInk needs firmware 5 or newer (5.x untried: taken as 6.x, both install `Kobo.tgz` and run Qt 6).
+when it wants it), 965 MB, 1264 × 1680, kernel 4.9.77, **firmware 6.1.286258** since 2026-12-23 (a beta, installed by the
+maintainer; 6.0.279225 from 2026-11-11, which it installed itself; 4.46 before). ShamsaInk needs firmware 5 or newer (5.x untried: taken as 6.x, both install `Kobo.tgz` and run Qt 6).
 Set up as in `setup.md`; found in experiment 13 (`experiments/13-kobo/`). Reached with `ssh kobo`: our development SSH
 server on port 2222, switched on in ShamsaInk's Developer panel (dev mode; `reader/kobo/dev/`, `make kobo-dev-ssh`;
 `setup.md`, 3). This file: what is on the Kobo, what it does that we work around, a dated log.
@@ -273,4 +273,33 @@ Newest last, dated, with how sure we are; the settled ones are above. 4.x's: at 
   bluez objects` and aborts, and Kobo's crash handler (`hindenburg`) runs `reboot`. `bluetoothd` had crashed when the
   chip's Bluetooth was switched off under connected headphones (the reader's step before a sleep). Fixed: BlueZ's
   adapter powered off before the driver; `bluetoothd` started again by the reader before connecting headphones and by
-  `launch.sh` before Nickel starts. Tried plugged in (no true suspend); a sleep on the battery is still to try.
+  `launch.sh` before Nickel starts. Tried plugged in and on the battery (`e2e/scenarios/bluetooth.txt`). Powering the
+  adapter off ends the headphones' connection from the Kobo's side, and headphones so dismissed do not come back by
+  themselves as they did after a lost link: the pair connected at a sleep is connected again after the wake, as
+  Nickel does (`requestBluetoothOnAndReconnectDevices`; found by `sleep-narration.txt`, fixed the same day).
+- **2026-12-23, firmware 6.1.286258** (the beta of 10 December; its notes: fixes, vertical text, RTL and supplemental
+  fonts). The update removed ShamsaInk's row, as every one; the installer run again, the launcher's start-up guard
+  passed. Every Kobo scenario passes on it (`highlight-adjust`'s references kept anew: they predated the test book's
+  speaker; `say-word`'s no-headphones step is the simulator's only). What changed for us:
+  - **Two Nickels for a moment as it starts:** `pidof nickel` can give two pids. `launch.sh` read `/proc/"A B"/environ`,
+    wrote an empty `nickel.env`, and the next Nickel, without `LD_LIBRARY_PATH`, failed to load `libnickel.so.1`; the
+    launch after, refused for want of Nickel, had cancelled the last one's reboot, so the Kobo stayed with neither
+    (sure: the full e2e run). Fixed: the environment read from one Nickel and kept only when whole; a launch writes
+    itself as the newest only once Nickel is found.
+  - **Kobo's reader reads books aloud:** Read Aloud in its reading menu (a speech rate, Bluetooth connected first, a
+    per-book "text-to-speech allowed" in its database), through speech-dispatcher and espeak-ng 1.51, which has Persian
+    (`fa`, `persian-mb-ir1`, `fa-latn`). The maintainer heard Asir with it: robotic, as experiment 21 judged espeak-ng.
+    No words underlined. speech-dispatcher, started at boot, logs a memory-protection warning in the kernel's log
+    (`EMI MPU violation`), harmless so far.
+  - **Kobo's reader draws EPUBs with Chromium:** `TolinoEngineRenderer` over a `QWebEnginePage`. A Farsi book's page
+    (Asir) comes out as ShamsaInk's, joined letters and half-spaces right, the book's own CSS and fonts; but its page
+    count above and below a right-to-left page is reordered ("OF 41" for 1 of 4: the English words and numbers not
+    isolated), and the narrated *Buried Alive* turns its pages slowly (not measured: a word element for each word of
+    its read-along is the suspect). The engine logs so much that Kobo's log keeps only minutes.
+- **2026-12-23, Wi-Fi left on all day after a restart** (sure). After Kobo's restart, Nickel's Wi-Fi was on as the
+  reader started (25 s after boot); the reader keeps Wi-Fi as it finds it, and its sleep brought Wi-Fi back after
+  every wake, so it stayed on all day: 5.3 %/h awake against 2.1 off (`make kobo-usage`); Nickel's own two-minute
+  switch-off never ran, Nickel stopped. Now a wake brings it back only for Force Wi-Fi On, the development SSH on, or
+  an action of ours holding it (DESIGN.md, "Wi-Fi on demand"). **The development SSH keeps Wi-Fi on while awake**, as
+  Force Wi-Fi On does (asleep the chip is off either way): switch it off after a test session. Its server is the one in
+  `/tmp/shamsaink-dropbear.pid`; a session left open outlives it, as a process of the same name.
