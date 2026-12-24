@@ -266,6 +266,14 @@ func (d *Device) doze(pic image.Image) {
 			fmt.Println("  Wi-Fi not back in 30 s: the interface is up, without an address")
 		}()
 	}()
+	// the pair connected as it sleeps, connected again after the wake, as Nickel does (its log's
+	// requestBluetoothOnAndReconnectDevices): BlueZ's adapter powered off ends their connection from the Kobo's side,
+	// and headphones so dismissed do not come back by themselves as they did after a lost link (2026-12-23, the
+	// sleep-narration scenario on firmware 6.1: Listen without Play after the wake)
+	pair := ""
+	if running("bluetoothd") {
+		pair = d.askPhones(time.Second).Addr
+	}
 	bt := bluetoothAsleep()
 	defer func() {
 		if bt {
@@ -273,6 +281,10 @@ func (d *Device) doze(pic image.Image) {
 				s := time.Now()
 				bluetoothAwake()
 				fmt.Printf("  Bluetooth back on in %.1f s\n", time.Since(s).Seconds())
+				if pair != "" {
+					fmt.Println("  headphones connected again after the sleep: asked")
+					d.ConnectHeadphones(pair)
+				}
 			}()
 		}
 	}()
