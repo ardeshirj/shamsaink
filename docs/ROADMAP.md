@@ -26,7 +26,7 @@ and Hebrew set right to left properly, and narrated books read along word by wor
   (experimental).
 
 ## 3. Now
-**Decided 2026-11-19 (the maintainer): the reader over Wi-Fi**, so beta testers get every later feature and fix
+**Decided 2026-11-19 (the maintainer): the reader over Wi-Fi**, so testers get every later feature and fix
 without a computer. Done: Wi-Fi on demand, updates over Wi-Fi, OPDS. Left, in order:
 1. The keyboard designed once, its digit layout built first for Get a book (stage 7)
 2. Its English and Farsi layouts (stage 7)
@@ -125,7 +125,7 @@ Stages 0–4 are done (proof of concept, refresh, a reader inside KOReader, the 
 - Headphones tried, a short list in the release notes; also there, what isn't supported yet: Opus, clips without
   `clipEnd`, text-to-speech
 
-**9. The Kindle** (in the betas since 2026-11-07)
+**9. The Kindle** (in the releases since 2026-11-07)
 - A week of daily reading, as on the Kobo: sleep and wake, a night on battery, back to the Kindle's home screen on a
   crash (the launcher's watchdog), checked by killing it with a book open and asleep
 - `devices/kindle/` checked: the jailbreak it needs (not ours to give), firmware tried, its limits
@@ -150,7 +150,7 @@ Stages 0–4 are done (proof of concept, refresh, a reader inside KOReader, the 
   for read-aloud and sleep; page buttons in the harness; the Kindle
 - Upstream, any time, the maintainer posting ("Upstream", below)
 
-### Left from the first beta
+### Left from the first public release (0.1.0-beta)
 - A history audit (the repository went public without one): no book, book text, drawn page, key, IP or hostname in
   git history
 - What stays public of `CLAUDE.md`, the experiments' notes and `docs/`, the rest trimmed or moved out

@@ -6,7 +6,7 @@ switched on in the reader's Developer panel (`reader/kindle/dev/ssh.sh`, `make k
 `setup.md`, installed as in `../install.md`; experiments 09 to 12. It sleeps after a few minutes untouched, taking Wi-Fi
 and SSH with it (the reader open keeps it awake while it is touched, as any reading does): `make kindle-status`,
 `kindle-wait` once woken by hand.
-In the beta beside the Kobo since 2026-11-07, read-along on it after (plan, stage 9).
+In the releases beside the Kobo since 2026-11-07, read-along on it after (plan, stage 9).
 
 ## The launcher (2026-11-06)
 The jailbreak (WinterBreak with the Kindle Modding Community's tools, `/var/local/kmc`) lists a `.sh` file in

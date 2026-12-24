@@ -51,10 +51,11 @@ On a Kindle (jailbroken with the [Kindle Modding Community](https://kindlemoddin
 library, as a book. Installing by hand and removing it: [`docs/devices/install.md`](docs/devices/install.md); building
 it yourself: [`docs/devices/kobo/setup.md`](docs/devices/kobo/setup.md), [`docs/devices/kindle/setup.md`](docs/devices/kindle/setup.md).
 
-**A beta:** tried on a **Kobo Libra Colour** (firmware 6.0) and a **Kindle Paperwhite** (11th generation, firmware
-5.19.2). ShamsaInk takes over the screen while it is open (Kobo's interface stopped, the Kindle's paused) and gives it
-back when you leave. What works where, and the known limits: [`docs/devices/README.md`](docs/devices/README.md); the
-languages, their fonts and directions: [`docs/LANGUAGES.md`](docs/LANGUAGES.md); what comes next: [`docs/ROADMAP.md`](docs/ROADMAP.md).
+**Still being tested** (every 0.x version a pre-release): tried on a **Kobo Libra Colour** (firmware 6.0) and a **Kindle
+Paperwhite** (11th generation, firmware 5.19.2). ShamsaInk takes over the screen while it is open (Kobo's interface
+stopped, the Kindle's paused) and gives it back when you leave. What works where, and the known limits:
+[`docs/devices/README.md`](docs/devices/README.md); the languages, their fonts and directions:
+[`docs/LANGUAGES.md`](docs/LANGUAGES.md); what comes next: [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 ## Why it exists
 An e-ink device is made for reading: easy on the eyes, free of distraction, with a charge that lasts. Farsi, though, is
