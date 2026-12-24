@@ -447,16 +447,18 @@ left as the device has it.
   Off: the dialog in the place of the panel that asked (`wifi-ask`: "Wi-Fi is off. Turn it on to ...?", Turn on,
   Cancel; Cancel changes nothing). A check that runs by itself (later) runs only when Wi-Fi is already on. **Asked
   once:** Turn on, once Wi-Fi has connected after it, is kept until the reader is left (2026-12-17, the maintainer:
-  asked again at each catalogue after Kobo's interface had let Wi-Fi go off); the next action turns Wi-Fi on with no
-  question, and off again after as ever, so Wi-Fi is on only while something uses it, and not after a wake. A Turn on
-  whose connection failed is not kept: asked again, a network maybe joined since.
+  asked again at each catalogue after Kobo's interface had let Wi-Fi go off). **And Wi-Fi with it** (2026-12-23, the
+  maintainer: off after each use, it had to come on again for the next): once connected after a Turn on, Wi-Fi stays
+  on (`KeepWiFi`) until the device sleeps (the Kobo's `doze`, the Kindle's `sleepWiFi`) or the reader is left
+  (`LeaveWiFi`); after a wake the next action turns it on with no question, and keeps it. A Turn on whose connection
+  failed is not kept: asked again, a network maybe joined since.
 - **On** (`ConnectWiFi`, in the background, its end an `Event{WiFi}`, so the loop and its heartbeat go on: an address
   may take the watchdog's 20 s). Kobo, as its interface does: the chip on (`/dev/wmtWifi`), `wlan0` up,
   `wpa_supplicant` with Kobo's saved networks (`.kobo/wpa_supplicant.conf`), `dhcpcd`, each only if not running;
   2.7–2.8 s to an address. Kindle: Amazon's Wi-Fi service (`cmd`, `wifid`) keeps running while the framework is
   paused; `wirelessEnable` to 1 (`lipc`, `com.lab126.cmd`) joins a saved network itself (2.2 s); its saved networks are
   Amazon's own, counted from `wifid`'s property `711` ("3- Networks"; another shape counts as one).
-- **Off** (`ReleaseWiFi`): only what the reader turned on (Kobo: dhcpcd, wpa_supplicant, `wlan0`, the chip; Kindle:
+- **Off** (`ReleaseWiFi`, after an action; nothing while kept on): only what the reader turned on (Kobo: dhcpcd, wpa_supplicant, `wlan0`, the chip; Kindle:
   `wirelessEnable` back to 0), so the device's interface finds Wi-Fi as it left it.
 - **Failures,** each with a crossed-out Wi-Fi: no network saved, a notice to join one in the device's settings; no
   address in 20 s, "Couldn't connect, try again later", what was turned on off again.

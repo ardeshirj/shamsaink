@@ -169,6 +169,7 @@ func main() {
 	if rd.letGo != nil {
 		rd.letGo()
 	}
+	rd.dev.LeaveWiFi() // what the reader turned on, kept or not, off: the device's interface finds Wi-Fi as it left it
 	rd.dev.Usage("stop", "")
 	if errors.Is(err, errRestart) { // "Restarting with the new version…" stays until it opens (launch.sh)
 		os.Exit(update.RestartCode)

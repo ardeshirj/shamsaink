@@ -219,7 +219,8 @@ func (d *Device) wifiKept() string {
 	}
 	d.wifi.Lock()
 	defer d.wifi.Unlock()
-	if d.wifi.chip || d.wifi.busy {
+	// held by an action not yet done; Wi-Fi only kept on (KeepWiFi) is the person's yes, and ends with the sleep
+	if d.wifi.busy || d.wifi.chip && !d.wifi.kept {
 		return "in use"
 	}
 	return ""
@@ -287,11 +288,13 @@ func (d *Device) doze(pic image.Image) {
 	// nothing brought it back; 4.x's way (Nickel's processes ended, the chip reset through wmt_dbg on waking, our own
 	// wpa_supplicant) failed after the wake ("wake up failed"), the chip was reset and Nickel found no network after.
 	wifi := online()
-	if wifi && !Sim() {
+	if Sim() { // its pretend Wi-Fi (sim/wifi), so its sleep keeps or leaves it as the Kobo's does (wifi-off.txt)
+		wifi = d.WiFiState() == WiFiOn
+	} else if wifi {
 		wifiChipOff()
 	}
 	defer func() {
-		if !wifi || Sim() {
+		if !wifi {
 			return
 		}
 		// Back on only if something keeps it so: else left off, as Kobo's switch leaves it, and an action asks again
@@ -305,6 +308,9 @@ func (d *Device) doze(pic image.Image) {
 			return
 		}
 		fmt.Printf("  Wi-Fi back on after the sleep: %s\n", why)
+		if Sim() {
+			return
+		}
 		go func() {
 			s := time.Now()
 			err := wifiChipOn()

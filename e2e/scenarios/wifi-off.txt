@@ -3,8 +3,9 @@
 # other scenario reaches (a device's Wi-Fi is on, for SSH). Settings' Check: asked, Cancel (Settings again); asked
 # again, Turn on, no network saved: its notice, closed. The Catalogues side: asked, Cancel (the books here stay); asked,
 # Turn on, no address: the catalogue unreached; Try again: asked, Turn on, connected: the catalogue read. A Turn on
-# that connected is kept until the reader is left (2026-12-17): the Catalogues side left (Wi-Fi off again) and
-# entered again, Wi-Fi turned on with no question.
+# that connected is kept until the reader is left (2026-12-17), and Wi-Fi with it until a sleep (2026-12-23): the
+# Catalogues side left, Wi-Fi still on, and entered again, no question; a sleep, and Wi-Fi off after it (nothing
+# keeps it on: no Force Wi-Fi On, no development SSH), the next catalogue turning it on again with no question.
 on: sim
 catalogue-serve en-basics
 sim-wifi off no-network
@@ -45,9 +46,21 @@ expect wi-fi check: turn on
 expect-in 30 catalogue: http://.*/catalog.xml read in \d+ ms
 expect-in 30 catalogue: http://.*/books.xml read in \d+ ms  # its landing section, read before leaving
 tap catalogue shelf-library
-expect catalogue: left: Wi-Fi off again
+expect library: the books here
+expect-none catalogue: left: Wi-Fi off again 2  # kept on: the person said Turn on
+tap library shelf-catalogues
+expect-in 30 catalogue: http://.*/catalog.xml read in \d+ ms
+expect-none library: dialog update wifi-ask 2
+expect-none wi-fi check: on, as answered before 1  # on still: nothing to turn on
+press power                        # to sleep
+expect asleep: sleep screen shown
+expect suspended \(simulated\)
+press power                        # awake
+expect-in 15 awake: page back
+expect Wi-Fi left off after the sleep: nothing kept it on
+tap catalogue shelf-library
 expect library: the books here
 tap library shelf-catalogues
-expect wi-fi check: on, as answered before
+expect wi-fi check: on, as answered before  # turned on again, the yes still kept
 expect-in 30 catalogue: http://.*/catalog.xml read in \d+ ms
 expect-none library: dialog update wifi-ask 2

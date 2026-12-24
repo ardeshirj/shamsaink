@@ -102,6 +102,7 @@ func (d *Device) kindleDoze(pic image.Image) {
 	t := time.Now()
 	slept := t.Round(0) // the wall clock: Go's own stops while the Kindle is suspended
 	d.Usage("sleep", "")
+	d.sleepWiFi()
 	back := d.Screen.Save()
 	for len(d.wake) > 0 {
 		<-d.wake

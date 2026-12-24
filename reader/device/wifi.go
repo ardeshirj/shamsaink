@@ -53,6 +53,7 @@ type wifiOurs struct {
 	busy             bool
 	chip, wpa, dhcpd bool
 	addr             string
+	kept             bool // KeepWiFi: what ConnectWiFi turns on stays on until a sleep or LeaveWiFi
 }
 
 // WiFiState is Wi-Fi's state now: on when wpa_supplicant runs and wlan0 is there (Kobo's switch on). The simulated
@@ -233,8 +234,41 @@ func (d *Device) connectWiFi() int {
 func (d *Device) ReleaseWiFi() bool {
 	d.wifi.Lock()
 	defer d.wifi.Unlock()
+	return d.releaseWiFi(false)
+}
+
+// KeepWiFi keeps what ConnectWiFi turns on, on: ReleaseWiFi then leaves it, until the device sleeps (the Kobo's doze
+// turns it off, and back only for what wifiKept names) or LeaveWiFi. For the person's Turn on, once connected
+// (2026-12-23, the maintainer: Wi-Fi off after each use meant turning it on again for the next; once on, on).
+func (d *Device) KeepWiFi() {
+	d.wifi.Lock()
+	defer d.wifi.Unlock()
+	d.wifi.kept = true
+}
+
+// LeaveWiFi turns off what ConnectWiFi turned on, kept or not, as the reader ends: the device's interface finds Wi-Fi
+// as it left it.
+func (d *Device) LeaveWiFi() {
+	d.wifi.Lock()
+	defer d.wifi.Unlock()
+	d.wifi.kept = false
+	d.releaseWiFi(true)
+}
+
+// sleepWiFi turns off Wi-Fi kept on (KeepWiFi) as the Kindle goes to sleep, as the Kobo's doze does: kept until a
+// sleep; still kept, so the next action turns it on again with no question. Not while a connection is under way.
+func (d *Device) sleepWiFi() {
+	d.wifi.Lock()
+	defer d.wifi.Unlock()
+	if d.wifi.kept && !d.wifi.busy && d.releaseWiFi(true) {
+		fmt.Println("  Wi-Fi kept on: off for the sleep")
+	}
+}
+
+// releaseWiFi is ReleaseWiFi's work, d.wifi locked; kept Wi-Fi only when anyway.
+func (d *Device) releaseWiFi(anyway bool) bool {
 	o := &d.wifi
-	if !o.chip {
+	if !o.chip || o.kept && !anyway {
 		return false
 	}
 	if Sim() {

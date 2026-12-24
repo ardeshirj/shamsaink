@@ -197,7 +197,7 @@ func (s *libraryScreen) wifiAsk() bool {
 
 // needNet waits for Wi-Fi for w: when it is off, Wi-Fi's question first (askKey: what it is for, in the middle of the
 // screen), unless it was answered Turn on and connected since the reader started (reader.wifiYes: then turned on with
-// no question, and off again after as ever); when it is on or joining, the connection's end waited for. One connection
+// no question; kept on, device.KeepWiFi, until a sleep or the reader is left); when it is on or joining, the connection's end waited for. One connection
 // serves every wait at once (wifiEnded). False when the device has no Wi-Fi of ours.
 func (s *libraryScreen) needNet(w *netWait, askKey string) bool {
 	switch {
@@ -231,6 +231,7 @@ func (s *libraryScreen) wifiAsked(on bool) {
 	then := w.then
 	w.then = func() {
 		s.rd.wifiYes = true
+		s.rd.dev.KeepWiFi() // on from now until a sleep or the reader is left (2026-12-23)
 		then()
 	}
 	s.netWaits = append(s.netWaits, w)
