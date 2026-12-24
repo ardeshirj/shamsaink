@@ -4,13 +4,32 @@ ShamsaInk's versions, newest first. A version is a git tag `vX.Y.Z`; pushing one
 packages and puts them on GitHub's Releases page. A version's section here is its release's notes. How versions are numbered and released
 is at the end, under "Versions and releases".
 
-## Unreleased
+## 0.24.0 (2026-12-23)
+The headphones' own button, Wi-Fi that stays on once you turn it on, and a Kobo that no longer restarts after a
+sleep with headphones.
+- **The headphones' play/pause button** pauses and resumes the narration, on the page or on the Listening screen;
+  the first press starts it from the page shown. Pressed twice quickly, it skips 15 s on; three times, 15 s back.
+  On the Kobo.
+- **Woken from the Listening screen, back to the book:** the Kobo woke to the Listening screen with its light off,
+  as if still asleep; it now shows the book's page with the light on. On the Kobo.
+- **No more restarts after a sleep with headphones connected:** Bluetooth's service on the Kobo could crash as the
+  Kobo went to sleep, and Kobo's home screen, started without it later, restarted the Kobo. ShamsaInk now keeps it
+  running through a sleep, starts it again if it is gone, and connects the headphones again after the wake.
+- **Wi-Fi stays on once you turn it on:** after you say Turn on, it stays on for the next catalogue, dictionary or
+  update check, with no wait to connect again, until the device sleeps or you leave ShamsaInk. After a sleep it is
+  off, and the next action turns it on again without asking. On both the Kobo and the Kindle.
+- **Wi-Fi no longer comes back after every sleep on the Kobo:** Wi-Fi that Kobo's own software had left on stayed on
+  all day, ShamsaInk bringing it back after each wake, more than twice the battery while awake. Now it comes back only
+  for Force Wi-Fi On in Kobo's developer settings.
+- **Kobo firmware 6.1:** tried in full. Leaving ShamsaInk could, rarely, leave neither Kobo's home screen nor
+  ShamsaInk on the screen until a restart; fixed.
 - **No speaker in a held word's menu, for now:** the one that said just that word is gone. A book's own speakers still
   play their sounds, and Listen from here still starts the narration at the word.
 - **An installer for Windows:** in PowerShell, with the Kobo or the Kindle plugged in,
   `irm https://raw.githubusercontent.com/farsiepub/shamsaink/main/install.ps1 | iex` does what `install.sh` does on a
   Mac or Linux: finds the device's drive by its name, whatever its letter, downloads and checks the newest release,
   puts it on the device and ejects it. Not yet tried on a Windows PC.
+- **ShamsaInk's home on GitHub is now `farsiepub/shamsaink`;** the old address leads there.
 
 ## 0.23.1 (2026-12-20)
 Left-to-right pieces in right-to-left books, in the right order.
