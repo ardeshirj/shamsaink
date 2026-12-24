@@ -8,7 +8,7 @@ purpose: "Dev mode only (dev/ beside the reader, never in a release; 2026-11-11)
 enter: [{gesture: tap, control: developer, from: menu}]
 # reached only through the menu's Developer, which requires development: no requires of its own
 controls:
-  - {id: dev-wifi, component: toggle, action: act, does: "Wi-Fi on or off for development: on, it connects with no question (the switch is the yes) and stays on until switched off; off, Wi-Fi is turned off as the device's own switch does; its state under it (off, connecting..., on with its address)", walk: "never: switches the device's Wi-Fi"}
+  - {id: dev-wifi, component: toggle, action: act, does: "Wi-Fi on or off for development: on, it connects with no question (the switch is the yes) and stays on until switched off; off, Wi-Fi is turned off as the device's own switch does, and SSH with it if on (2026-12-23: unreachable without Wi-Fi, and on it keeps Wi-Fi coming back after each sleep); its state under it (off, connecting..., on with its address)", walk: "never: switches the device's Wi-Fi"}
   - {id: dev-ssh, component: toggle, action: act, does: "the development SSH server on or off (the device's dev/ssh.sh; its address shown under the rows while on)"}
 dismiss: tap-outside
 words: [wifi-dev, ssh-dev]

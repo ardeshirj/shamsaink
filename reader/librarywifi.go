@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"shamsainkreader/device"
@@ -240,7 +241,9 @@ func (s *libraryScreen) wifiAsked(on bool) {
 }
 
 // wifiSwitch answers the Developer panel's Wi-Fi switch (dev-wifi): on connects, with no question (the switch is the
-// yes), and Wi-Fi stays on; off turns it off. Not there yet on a device without Wi-Fi of ours (the Kindle): a notice.
+// yes), and Wi-Fi stays on; off turns it off, and the development SSH with it (2026-12-23, the maintainer: unreachable
+// without Wi-Fi, and left on it keeps Wi-Fi coming back after each sleep, device.wifiKept). Not there yet on a device
+// without Wi-Fi of ours (the Kindle): a notice.
 func (s *libraryScreen) wifiSwitch() {
 	rd := s.rd
 	switch st := rd.dev.WiFiState(); {
@@ -249,9 +252,13 @@ func (s *libraryScreen) wifiSwitch() {
 		return
 	case st == device.WiFiOn || rd.dev.WiFiBusy():
 		fmt.Println("wi-fi switch: off")
+		if sh := devSSHScript(rd.dir); sh != "" && strings.HasPrefix(devSSH(sh, "status"), "SSH on") {
+			fmt.Println("development ssh:", devSSH(sh))
+		}
 		rd.dev.TurnOffWiFi()
 	default:
 		fmt.Println("wi-fi switch: on")
+		rd.dev.KeepWiFi() // stays on: an action that uses it after does not turn it off (2026-12-23)
 		rd.dev.ConnectWiFi()
 	}
 	s.openDev()
