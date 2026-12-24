@@ -207,9 +207,57 @@ func chargeLight() {
 	}
 }
 
+// wifiKept says what keeps Wi-Fi on through a sleep, "" for nothing: Force Wi-Fi On ticked in Kobo's developer
+// settings, our development SSH running (reader/kobo/dev/ssh.sh; never in a release), or one of our own actions holding
+// it (ConnectWiFi's, not yet released: a catalogue, a dictionary, an update).
+func (d *Device) wifiKept() string {
+	if conf, err := os.ReadFile(hw(koboConf)); err == nil && forceWiFiOn(string(conf)) {
+		return "Force Wi-Fi On"
+	}
+	if devSSH() {
+		return "the development SSH"
+	}
+	d.wifi.Lock()
+	defer d.wifi.Unlock()
+	if d.wifi.chip || d.wifi.busy {
+		return "in use"
+	}
+	return ""
+}
+
+// devSSH says whether our development SSH server is on, as reader/kobo/dev/ssh.sh's status says it: the server in its pid
+// file alive. Not any process of its name: a session still open outlives the server switched off (2026-12-23: one left
+// from a test kept Wi-Fi on after SSH off).
+func devSSH() bool {
+	b, err := os.ReadFile(hw("/tmp/shamsaink-dropbear.pid"))
+	if err != nil {
+		return false
+	}
+	comm, err := os.ReadFile(hw("/proc/" + strings.TrimSpace(string(b)) + "/comm"))
+	return err == nil && strings.TrimSpace(string(comm)) == "shamsaink-dropb" // comm: the name's first 15 characters
+}
+
+// koboConf is Kobo's own settings file.
+const koboConf = "/mnt/onboard/.kobo/Kobo/Kobo eReader.conf"
+
+// forceWiFiOn says whether Kobo's settings (the file's text) have Force Wi-Fi On ticked: ForceWifiOn=true under
+// [DeveloperSettings].
+func forceWiFiOn(conf string) bool {
+	in := false
+	for _, l := range strings.Split(conf, "\n") {
+		l = strings.TrimSpace(l)
+		if strings.HasPrefix(l, "[") {
+			in = l == "[DeveloperSettings]"
+		} else if in && l == "ForceWifiOn=true" {
+			return true
+		}
+	}
+	return false
+}
+
 // doze shows pic (grey, or a picture in colour: sleepScreen), takes Wi-Fi down and the light off, and suspends the Kobo
 // until the power button is pressed again, then puts the light and the screen back as they were, and Wi-Fi if it was up
-// (in the background: a few seconds to connect).
+// and something keeps it on (wifiKept; in the background: a few seconds to connect).
 func (d *Device) doze(pic image.Image) {
 	power := d.wake
 	d.dozing.Store(true)
@@ -246,6 +294,17 @@ func (d *Device) doze(pic image.Image) {
 		if !wifi || Sim() {
 			return
 		}
+		// Back on only if something keeps it so: else left off, as Kobo's switch leaves it, and an action asks again
+		// (2026-12-23: Nickel's Wi-Fi, on when the Kobo restarted after a crash, was found on by the reader, kept,
+		// and brought back after every wake: on all day, 5.3 %/h awake against 2.1 off; Nickel's own two-minute
+		// switch-off never ran with Nickel stopped)
+		why := d.wifiKept()
+		if why == "" {
+			d.TurnOffWiFi()
+			fmt.Println("  Wi-Fi left off after the sleep: nothing kept it on")
+			return
+		}
+		fmt.Printf("  Wi-Fi back on after the sleep: %s\n", why)
 		go func() {
 			s := time.Now()
 			err := wifiChipOn()

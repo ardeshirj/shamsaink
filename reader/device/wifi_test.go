@@ -22,3 +22,21 @@ func TestKindleNetworks(t *testing.T) {
 		t.Errorf("%d networks, want 0", n)
 	}
 }
+
+// Force Wi-Fi On is read from Kobo's settings only under [DeveloperSettings] (wifiKept: Wi-Fi back after a sleep).
+func TestForceWiFiOn(t *testing.T) {
+	for _, c := range []struct {
+		conf string
+		want bool
+	}{
+		{"[DeveloperSettings]\nEnableDebugServices=false\nForceWifiOn=true\n", true},
+		{"[DeveloperSettings]\r\nForceWifiOn=true\r\n", true},
+		{"[DeveloperSettings]\nForceWifiOn=false\n", false},
+		{"[DeveloperSettings]\n[Other]\nForceWifiOn=true\n", false},
+		{"", false},
+	} {
+		if got := forceWiFiOn(c.conf); got != c.want {
+			t.Errorf("forceWiFiOn(%q) = %v, want %v", c.conf, got, c.want)
+		}
+	}
+}

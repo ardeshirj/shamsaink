@@ -460,7 +460,11 @@ left as the device has it.
   `wirelessEnable` back to 0), so the device's interface finds Wi-Fi as it left it.
 - **Failures,** each with a crossed-out Wi-Fi: no network saved, a notice to join one in the device's settings; no
   address in 20 s, "Couldn't connect, try again later", what was turned on off again.
-- **Sleep:** the Kobo's turns Wi-Fi off for the suspend and back only if it was up (`doze`); the Kindle's needs nothing.
+- **Sleep:** the Kobo's turns Wi-Fi off for the suspend, and back after it only if it was up and something keeps it
+  on (`doze`, `wifiKept`): Force Wi-Fi On ticked in Kobo's developer settings, the development SSH on, or an action of
+  ours holding it; else it stays off, Kobo's programs stopped as its own switch does, and the next action asks
+  (2026-12-23: Wi-Fi Kobo's interface left on, after a restart, came back after every wake, on all day: 5.3 %/h awake
+  against 2.1 off). The Kindle's needs nothing.
 - **Development** (dev mode only): the Developer panel's Wi-Fi switch, its state under it; on connects with no
   question and stays on, off turns it off as Kobo's switch does (`TurnOffWiFi`).
 
