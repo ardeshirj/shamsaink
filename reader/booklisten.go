@@ -154,6 +154,33 @@ func (s *session) resume() bool {
 	return true
 }
 
+// mediaKey answers the headphones' buttons on a book's page (2026-12-23): play/pause pauses the narration playing,
+// plays on from where it was stopped, or, nothing played yet in the book, starts it from the page shown, as the Listen
+// tab's Play (anything open over the page closed first); next and previous move it 15 s, as on the Listening screen.
+// Nothing in a book without narration.
+func (s *session) mediaKey(m int) {
+	if !s.narrated {
+		return
+	}
+	switch {
+	case m == device.MediaToggle && s.nar != nil:
+		fmt.Println("headphones' button: pause")
+		s.silence()
+	case m == device.MediaToggle && s.resumeAt >= 0 && s.resumeAt < len(s.narration):
+		fmt.Println("headphones' button: play on")
+		s.resume()
+	case m == device.MediaToggle:
+		fmt.Println("headphones' button: play from the page")
+		if s.mn != nil || s.sheet != nil || s.tabs != nil {
+			s.closeMenu()
+		}
+		s.readAloud(nil)
+	case m == device.MediaNext || m == device.MediaPrevious:
+		fmt.Println("headphones' button:", map[bool]string{true: "15 s on", false: "15 s back"}[m == device.MediaNext])
+		s.skip(map[bool]float64{true: 15, false: -15}[m == device.MediaNext])
+	}
+}
+
 // skip moves the narration d seconds (d < 0: back) from the word being said, or from where it was stopped: playing,
 // it plays on from there; stopped, it will resume from there.
 func (s *session) skip(d float64) {

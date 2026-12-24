@@ -280,6 +280,12 @@ func (s *script) check(d *dev) error {
 			if args != 1 || a[1] != "on" && a[1] != "off" {
 				fail(l, "sim-headphones on|off")
 			}
+		case "media-key":
+			if args != 1 || a[1] != "play" && a[1] != "next" && a[1] != "previous" {
+				fail(l, "media-key play|next|previous")
+			} else if s.runsOn("kindle") {
+				fail(l, "media-key: the Kindle has no sound of ours yet")
+			}
 		case "update-serve":
 			if args != 1 || a[1] != "latest" && a[1] != "broken" {
 				fail(l, "update-serve latest|broken")

@@ -103,6 +103,7 @@ type Event struct {
 	Clock  bool // a new minute started (clock.go): the time to read again
 	Button int  // a page button pressed: 1 forward (the lower button), -1 back (the upper), as the reader's setting has them
 	Held   bool // with Button: the button was held (about 0.4 s), not pressed; sent once, while it is still down, and no press follows
+	Media  int  // a button of the headphones (mediakeys.go): MediaToggle, MediaNext or MediaPrevious
 	Sound  bool // the headphones changed (connected, gone, Bluetooth on or off: Phones), or a connection asked for ended
 	// Connect, with Sound: the connection asked for (ConnectHeadphones) ended, 1 connected, -1 not
 	Connect int
@@ -151,6 +152,7 @@ func (d *Device) Inputs() (events <-chan Event, stop func(), err error) {
 		power := d.presses(out)
 		idle := d.idles(out, done)
 		keys := d.buttons(out)
+		d.mediaKeys(out, done)
 		stopSleeps = func() { power.Close(); idle(); keys.Close() }
 	}
 	var changed func()

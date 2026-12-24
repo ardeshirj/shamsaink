@@ -467,6 +467,27 @@ func (d *dev) press(forward bool) error {
 	return err
 }
 
+// mediaKey writes a key of the headphones' (play, next or previous) into their input device, which BlueZ makes for a
+// connected pair, named "... (AVRCP)" (device/mediakeys.go); the simulated Kobo's is there while sim-headphones is on.
+func (d *dev) mediaKey(key string) error {
+	code := map[string]uint16{"play": 200, "next": 163, "previous": 165}[key]
+	d.record("headphones " + key)
+	const evKey = 1
+	b := append(event(evKey, code, 1), event(evSyn, 0, 0)...)
+	b = append(b, event(evKey, code, 0)...)
+	b = append(b, event(evSyn, 0, 0)...)
+	list := "/proc/bus/input/devices"
+	if d.a.Local != "" {
+		list = d.a.Local + list
+	}
+	_, err := d.sh(`n=$(awk '/ \(AVRCP\)"/{f=1} f && /Handlers=/{match($0, /event[0-9]+/); print substr($0, RSTART, RLENGTH); exit}' `+
+		list+`) && [ -n "$n" ] && cat > `+filepath.Dir(d.a.Touch.Node)+`/$n`, b)
+	if err != nil {
+		return fmt.Errorf("no input device of the headphones' (are they connected?): %v", err)
+	}
+	return nil
+}
+
 // power writes the power button's press and release into its input (bd71828-pwrkey: event3 on the Kobo and the
 // simulated Kobo, event0 on the Kindle, where powerd hears it): the reader sleeps, or wakes.
 func (d *dev) power() error {

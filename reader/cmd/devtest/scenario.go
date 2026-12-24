@@ -75,6 +75,8 @@ import (
 //	                          "off no-address" (a connection asked for fails so), or on
 //	sim-headphones on|off     the simulated pair connected or not (device/headphones.go, askPhones): Listen's Play is
 //	                          there only when connected; on a device nothing (its own headphones, as they are)
+//	media-key play|next|previous  a press of the headphones' own button (device/mediakeys.go), into the input device
+//	                          BlueZ makes for a connected pair (the simulated one's while sim-headphones is on)
 //	update-serve latest|broken, tap-dialog SCREEN CONTROL: updates over Wi-Fi (update.go); tap-dialog also taps a
 //	                          book's dialog in the library, where the reader placed it: tap-dialog library-book-details book-finish
 //	expect-nickel SECONDS     waits (SSH may drop and come back) for Kobo's interface, the reader gone: the reader closed
@@ -677,6 +679,11 @@ func (p *player) step(a []string) (string, error) {
 		st := strings.Join(a[1:], " ")
 		_, err := d.sh("mkdir -p "+d.a.Local+"/sim && echo '"+st+"' > "+d.a.Local+"/sim/wifi", nil)
 		return st, err
+	case "media-key":
+		if err := need(1); err != nil {
+			return "", err
+		}
+		return "", d.mediaKey(a[1])
 	case "sim-headphones": // on or off: the simulated pair connected or not (device.askPhones); on a device its own
 		if err := need(1); err != nil {
 			return "", err
@@ -684,9 +691,13 @@ func (p *player) step(a []string) (string, error) {
 		if d.a.Local == "" {
 			return "on a device: its own headphones, as they are", nil
 		}
-		cmd := "rm -f " + d.a.Local + "/sim/headphones"
+		// connected, its buttons' input device there too, as BlueZ makes it (device/mediakeys.go): a named pipe, event4
+		list := d.a.Local + "/proc/bus/input/devices"
+		cmd := "rm -f " + d.a.Local + "/sim/headphones && sed -i.bak '/AVRCP/,/^$/d' " + list + " && rm -f " + list + ".bak"
 		if a[1] == "on" {
-			cmd = "mkdir -p " + d.a.Local + "/sim && touch " + d.a.Local + "/sim/headphones"
+			cmd = "mkdir -p " + d.a.Local + "/sim && touch " + d.a.Local + "/sim/headphones && " +
+				"{ [ -p " + d.a.Local + "/dev/input/event4 ] || mkfifo " + d.a.Local + "/dev/input/event4; } && " +
+				"{ grep -q AVRCP " + list + " || printf 'N: Name=\"Sim (AVRCP)\"\\nH: Handlers=event4\\n\\n' >> " + list + "; }"
 		}
 		_, err := d.sh(cmd, nil)
 		return "headphones " + a[1], err

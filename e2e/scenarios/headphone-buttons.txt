@@ -1,0 +1,39 @@
+# The headphones' own buttons (2026-12-23, device/mediakeys.go): BlueZ makes an input device for a connected pair and
+# turns what it sends into keys; a single press of play/pause comes as Play every time (nothing tells the pair that we
+# play), so play, pause and play/pause each pause the narration or play it on (nothing played yet in the book: from the
+# page shown); next and previous (pressed twice or three times quickly) move it 15 s. On a book's page and on the
+# Listening screen alike.
+# Our own fa-basics, opened at its narrated bridge (e2e/fixtures/fa-basics); on the Kobo, its own headphones connected
+# before the run.
+#     make e2e SCENARIO=e2e/scenarios/headphone-buttons.txt
+on: sim kobo                       # the Kindle has no sound of ours yet
+book fa-basics
+sim-headphones on                  # the simulator's, its buttons' device with it; on the Kobo, its own
+open
+media-key play                     # nothing played yet: the narration from the page shown, as Listen's Play
+expect headphones' button: play from the page
+expect read aloud from word
+wait 2
+media-key play                     # a single press: pauses
+expect headphones' button: pause
+expect read aloud: stopped
+media-key play                     # again: plays on from where it stopped
+expect headphones' button: play on
+expect read aloud on from word
+wait 2
+media-key previous                 # pressed three times quickly: 15 s back
+expect headphones' button: 15 s back
+expect read aloud on from word
+press power                        # the Listening screen, the voice going on
+expect listening: shown
+media-key play                     # its Pause
+expect read aloud: stopped
+expect listening: paused
+media-key play                     # its Play
+expect read aloud on from word
+expect listening: playing
+press power                        # back to the page, read-along going on
+expect listening: back to the book
+tap page-top                       # a tap on the page stops read-along
+expect read aloud: stopped
+close

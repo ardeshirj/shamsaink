@@ -172,6 +172,9 @@ func (rd *reader) choose(t time.Time, splash *ui.Opening) (string, error) {
 			s.wifiEnded(e.WiFi)
 			continue
 		}
+		if e.Media != 0 { // the headphones' buttons: nothing in the library
+			continue
+		}
 		if e.Power || e.Clock || e.Sound { // a charger plugged or unplugged, a new minute, the headphones changed
 			s.headChanged()
 			if e.Sound {

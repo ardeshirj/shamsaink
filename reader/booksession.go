@@ -295,7 +295,7 @@ func (s *session) idle() bool {
 // input handles an event from the device: sleep, else a touch, by what is shown.
 func (s *session) input(e device.Event) {
 	defer s.grabs() // the brackets shown, if any, for the touch screen
-	if e.Hold == device.NotHeld && e.Button == 0 && !e.Sleep && !e.Leave && !e.Swipe && !e.Power && !e.Clock && !e.Sound {
+	if e.Hold == device.NotHeld && e.Button == 0 && !e.Sleep && !e.Leave && !e.Swipe && !e.Power && !e.Clock && !e.Sound && e.Media == 0 {
 		if s.liftPress() { // lifted once its word was underlined: the word chosen, not a tap
 			return
 		}
@@ -315,6 +315,11 @@ func (s *session) input(e device.Event) {
 		if e.Sound && s.sp.soundEvent(e, s.listening()) { // the Listen tab, if shown, as the headphones are now
 			s.drawListen(device.WfREAGL)
 		}
+	case e.Media != 0 && s.ls != nil: // the headphones' buttons on the Listening screen: as its own
+		s.listenAct(map[int]string{device.MediaToggle: "listening-play", device.MediaNext: "listening-on",
+			device.MediaPrevious: "listening-back"}[e.Media], false, 0)
+	case e.Media != 0:
+		s.mediaKey(e.Media)
 	case s.ls != nil && e.Button != 0:
 		s.listenButton(e.Button, e.Held)
 	case s.ls != nil:
@@ -425,9 +430,11 @@ func (s *session) sleep() {
 	// the opening screen is the Kobo's sleep screen when sleep/ has no picture
 	s.dev.Doze(s.rd.dir, s.rd.opening().Gray, s.rd.sleepText(s.sleepBook()))
 	s.drain()
-	s.barChanged()   // the screen put back as it was: the bar's time, if it shows, from before the sleep
-	if s.ls != nil { // asleep paused on the Listening screen: it, as it is now
-		s.drawListening(true)
+	s.barChanged() // the screen put back as it was: the bar's time, if it shows, from before the sleep
+	// asleep paused on the Listening screen: woken to the book, its light back on (2026-12-23, the maintainer: woken to
+	// the Listening screen, its light off, the Kobo looked still asleep)
+	if s.ls != nil {
+		s.backToBook()
 	}
 }
 
@@ -525,7 +532,7 @@ func (s *session) turn(g device.Gesture) {
 		switch {
 		case e.Button != 0 && !e.Held: // a page button pressed again while the page was drawn: its tap, not one at (0, 0)
 			g = s.buttonTap(e.Button)
-		case e.Button != 0 || e.Sound || e.WiFi != 0: // not a touch (a hold, the headphones, Wi-Fi): handled after
+		case e.Button != 0 || e.Sound || e.Media != 0 || e.WiFi != 0: // not a touch (a hold, the headphones, Wi-Fi): handled after
 			s.pending = &e
 		}
 		if s.pending == &e {
