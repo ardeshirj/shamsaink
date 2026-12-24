@@ -167,14 +167,15 @@ fi
 echo $$ > "$LOCK"/pid
 unlock() { rm -rf "$LOCK"; }
 trap unlock EXIT
-# this launch, the newest (nickel_back)
-ME="$$-$(cut -d' ' -f1 /proc/uptime)"
-echo "$ME" > /tmp/shamsaink-launch
 # on storage at once, so a crash in the first seconds still shows the launcher started
 log "started, firmware $FW, uptime $(cut -d' ' -f1 /proc/uptime) s"
 sync
 N=$(pidof nickel)
 [ -n "$N" ] || { log "Nickel is not running (another reader in front?): not started"; exit 1; }
+# this launch, the newest (nickel_back); written only once Nickel was found: a launch refused for want of Nickel must
+# not cancel the last one's nickel_back (2026-12-23: it did, and the Kobo stayed with neither Nickel nor a reboot)
+ME="$$-$(cut -d' ' -f1 /proc/uptime)"
+echo "$ME" > /tmp/shamsaink-launch
 # A Nickel still starting is left to reach its home screen first (20 s at most): stopped half-started, the next one
 # failed to start, and nickel_back rebooted the Kobo (2026-11-12, a test reopening the reader 7 s after closing it, two
 # Nickel processes still starting). Its home screen is the launcher's "Home reached" after its last "loaded in Nickel".
@@ -187,7 +188,15 @@ BOOK=$1
 [ -z "$BOOK" ] || [ -f "$BOOK" ] || { log "no book $BOOK"; exit 1; }
 # all of Nickel's environment, to start it again with (rc.local's, from nickel-env.sh); the reader is given what it
 # needs of it: the session bus, the Wi-Fi interface and module, the platform
-tr '\0' '\n' < /proc/"$N"/environ | grep -v -E "^(_|SHLVL|PWD|SHAMSAINK_[A-Za-z0-9_]*|$(echo $OURS | tr ' ' '|'))=" > nickel.env
+# Read from one Nickel: pidof can give two (firmware 6.1, a second process for a moment as it starts), and "/proc/A B"
+# is no file: nickel.env came out empty and the next Nickel, with no LD_LIBRARY_PATH, could not load libnickel and
+# never started (2026-12-23). Kept only when whole (nickel-env.sh always sets LD_LIBRARY_PATH); else the last good one.
+for p in $N; do
+  tr '\0' '\n' < /proc/"$p"/environ 2>/dev/null | grep -v -E "^(_|SHLVL|PWD|SHAMSAINK_[A-Za-z0-9_]*|$(echo $OURS | tr ' ' '|'))=" > nickel.env.new
+  grep -q '^LD_LIBRARY_PATH=' nickel.env.new && break
+done
+if grep -q '^LD_LIBRARY_PATH=' nickel.env.new; then mv nickel.env.new nickel.env
+else rm -f nickel.env.new; log "Nickel's environment not read (Nickel $N): the last one kept"; fi
 for v in DBUS_SESSION_BUS_ADDRESS INTERFACE WIFI_MODULE PLATFORM PRODUCT; do
   line=$(grep "^$v=" nickel.env) && export "$line"
 done
