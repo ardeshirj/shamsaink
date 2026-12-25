@@ -303,3 +303,11 @@ Newest last, dated, with how sure we are; the settled ones are above. 4.x's: at 
   an action of ours holding it (DESIGN.md, "Wi-Fi on demand"). **The development SSH keeps Wi-Fi on while awake**, as
   Force Wi-Fi On does (asleep the chip is off either way): switch it off after a test session. Its server is the one in
   `/tmp/shamsaink-dropbear.pid`; a session left open outlives it, as a process of the same name.
+- **2026-12-24, Wi-Fi dead after a very short sleep** (seen once, firmware 6.1.286258; the cause not found). Wi-Fi and
+  the development SSH on, the Kobo put to sleep at 18:42:52 and woken 7 s later (suspended for 1 s; Wi-Fi switched off
+  for the sleep as always). Wi-Fi was brought back for the SSH, but "not back in 30 s: the interface is up, without an
+  address". After the next sleep (12 minutes, Wi-Fi off) it was turned on by hand: 10.3 s instead of 0.4,
+  `wpa_supplicant` and `dhcpcd` not running, no address in 20 s. The reader left and opened again, Wi-Fi off and on:
+  both ran again, but the reader was left before an address could come. A restart of the Kobo brought it back. To try:
+  sleeps of a few seconds with Wi-Fi on; when it happens again, `system.log` and `wlan0`'s state read over USB before
+  the restart.
