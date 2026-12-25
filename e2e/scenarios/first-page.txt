@@ -1,0 +1,15 @@
+# A book opened from the library: its first page is one hard refresh of the whole screen (GC16, a flash), so the covers
+# and panels do not stay behind the text (the maintainer, 2026-12-24). The tile is tapped at its kept place, as in
+# finished-again.txt: devtest's tap library eN reads the book's first line itself, before the refresh expected here.
+on: sim                            # only the simulator logs its refreshes (sim refresh: ...)
+book fa-basics
+open                               # the last book read
+tap page-top                       # the bar
+expect menu drawn in
+tap topbar topbar-close            # back to the library
+expect library: .* shown in
+tap 225 620                        # the book, the first tile
+expect library: books/test/fa-basics.epub chosen
+expect sim refresh: 0,0 \d+x\d+ GC16 flash=true
+expect document \d+ page \d+ shown in
+close

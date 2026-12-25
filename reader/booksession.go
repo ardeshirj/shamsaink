@@ -126,12 +126,13 @@ func (rd *reader) open(path string, t time.Time) (*session, error) {
 	}()
 	select {
 	case err = <-done:
-	case <-time.After(ui.SplashAfter - time.Since(t)): // from when the book was asked for, so its flash ends sooner
+	case <-time.After(ui.SplashAfter - time.Since(t)): // from when the book was asked for
 		screen := rd.opening()
 		if rd.lib { // from the library: its own screen, the opening one is for starting
 			screen = ui.Loading(rd.dir, rd.fonts, s.scr.W, s.scr.H, s.dev.Colour())
 		}
-		showOpening(s.scr, screen, device.WfGC16, true)
+		// no flash of its own: the page's, when it comes, cleans what is left of this screen and the one before it
+		showOpening(s.scr, screen, device.WfGL16, false)
 		fmt.Printf("  opening screen shown after %.0f ms\n", ms(t))
 		err = <-done
 	}
@@ -141,11 +142,10 @@ func (rd *reader) open(path string, t time.Time) (*session, error) {
 	s.word = time.NewTimer(time.Hour)
 	s.word.Stop()
 	s.langCode = bookLanguage(s.r.pub.Manifest.Metadata.Languages, s.r.pub.Manifest.Metadata.Title())
-	if rd.lib {
-		s.showPage(device.WfREAGL, false) // over our own library, as a page turn is: no flash
-	} else {
-		s.showPage(device.WfGC16, true) // a clean page over KOReader's
-	}
+	// The first page replaces a whole other screen (the library's covers and panels, the loading screen, KOReader's): a
+	// flash, or they stay behind the text (tried 2026-11-01 and dropped; back 2026-12-24, the maintainer seeing the
+	// library behind the page, its covers in colour since). The page turns after it stay smooth.
+	s.showPage(device.WfGC16, true)
 	fmt.Printf("%s: document %d page %d shown in %.0f ms (cache %v, right to left %v; text %g px, lines %g, margin %d; interface %s, dock %s)\n",
 		filepath.Base(path), s.r.doc, s.r.at, ms(t), s.r.restored, s.r.rtl, s.o.FontSize, s.o.LineHeight, s.o.Margin, ui.Interface(), s.dockLang())
 	s.ahead, s.rest = true, !s.r.restored
