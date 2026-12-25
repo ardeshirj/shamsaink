@@ -4,6 +4,18 @@ ShamsaInk's versions, newest first. A version is a git tag `vX.Y.Z`; pushing one
 packages and puts them on GitHub's Releases page. A version's section here is its release's notes. How versions are numbered and released
 is at the end, under "Versions and releases".
 
+## 0.25.0 (2026-12-24)
+Narrated books marked on their covers, and a book that opens clean, with nothing of the library left behind its text.
+- **Headphones on narrated books:** in the library, a small headphones badge over the corner of a cover says the book
+  can be listened to; in a catalogue, that it can be downloaded with its narration (FarsiEPUB's say so; other
+  catalogues have no standard way to).
+- **A book opens clean:** its first page is a full refresh, so the library's covers no longer show faintly behind the
+  text. The page turns after it are as smooth as before.
+- **One flash, not two, for a slow book:** the "Opening…" screen of a book that takes over 3 seconds comes without a
+  flash of its own.
+- **Clean screen automatically, a page at a time:** in Settings, any number from every page to every 20 pages, or never,
+  for light and dark mode apart (3, 5, 10 or 20 before).
+
 ## 0.24.0 (2026-12-23)
 The headphones' own button, Wi-Fi that stays on once you turn it on, and a Kobo that no longer restarts after a
 sleep with headphones.
