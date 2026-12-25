@@ -3,6 +3,8 @@ package ui
 import (
 	"fmt"
 	"image"
+	"math"
+	"slices"
 
 	blitz "shamsainkengine"
 
@@ -13,8 +15,8 @@ import (
 // The library as tiles (2026-11-23, in place of its rows): a book a tile, four a row, three rows a page (2026-11-24),
 // each the shape of a book (2 by 3): its cover picture shown whole when it has one (kept small when the book was added,
 // library/covers.go), else a cover of its own words (title and author; the year is in its dialog) in its own direction,
-// centred on plain paper, so a mixed shelf has no column to share. No marks on a tile: the share read, narrated, new
-// and finished are in the dialog a finger held on it opens (DrawBookDetails), and the filters; but in the Reading
+// centred on plain paper, so a mixed shelf has no column to share. One mark on a tile, headphones over its cover's top
+// corner, partly outside it, when the book can be listened to (2026-12-24; paintBadge): the share read, new and finished are in the dialog a finger held on it opens (DrawBookDetails), and the filters; but in the Reading
 // filter, the share read as a thin line beside each cover, filled from its foot (2026-12-03).
 
 type tile struct {
@@ -27,6 +29,8 @@ type tile struct {
 	// Bar: the share read (Pct, per cent) as a line in the gap after the cover, filled from its foot (Book.Bar)
 	Bar bool
 	Pct int
+	// Narrated: the headphones over the cover's top corner (Book.Narrated; a catalogue's, a narrated copy to download)
+	Narrated bool
 }
 
 // A picture is a cover as painted on a tile: its grey, and its colours when they are kept (nil: grey alone).
@@ -92,6 +96,33 @@ func paintPicture(img *image.Gray, r image.Rectangle, pic picture, inverted, col
 	return patch
 }
 
+// tilePad is the part of the page's margin (tileMargin) given to the grid as its padding: the engine draws nothing
+// above a page's first line, so the badge over the first row's corners, 18 px out of the covers, would be cut there.
+const tilePad = 20
+
+// badgeSize is the narration's badge, a disc, across, its outline (3 px) with it, as library-tiles.html draws it.
+const badgeSize = 52
+
+// paintBadge puts the narration's badge back over a cover picture painted on it: from is the page as it was laid out,
+// r the badge's box, pic the picture's, only the part over it touched (the rest of the badge, outside the cover, is as
+// laid out); the disc alone, the picture kept outside it, its edge (the outline's ink) blended into the picture.
+// What it covers no longer has the picture's grey, so on a colour screen it shows as drawn (device.Patch).
+func paintBadge(img, from *image.Gray, r, pic image.Rectangle) {
+	cx, cy, rad := float64(r.Min.X+r.Max.X)/2, float64(r.Min.Y+r.Max.Y)/2, float64(r.Dx())/2
+	b := r.Intersect(pic).Intersect(img.Rect)
+	for y := b.Min.Y; y < b.Max.Y; y++ {
+		for x := b.Min.X; x < b.Max.X; x++ {
+			i := img.PixOffset(x, y)
+			switch in := rad - math.Hypot(float64(x)+0.5-cx, float64(y)+0.5-cy); {
+			case in >= 1.5:
+				img.Pix[i] = from.Pix[from.PixOffset(x, y)]
+			case in > -0.5: // the outline's outer edge
+				img.Pix[i] = uint8(float64(img.Pix[i]) * (1 - min(in+0.5, 1)))
+			}
+		}
+	}
+}
+
 // The library's grid, and the longest a title and an author may be on a cover, in letters: the engine cuts no text.
 const (
 	tileCols, tileRows  = 4, 3 // the library's grid (2026-11-24: twelve a page, half the page turns of 3 by 2)
@@ -116,7 +147,7 @@ func NewLibraryTiles(books []Book, folder string, head *Panel, fonts *blitz.Font
 	ts := make([]tile, len(books))
 	for i, b := range books {
 		t := tile{ID: fmt.Sprint("e", i), Title: cut(b.Title, tileTitle), Author: cut(b.Author, tileWho),
-			Dir: dirOf(b.RTL)}
+			Dir: dirOf(b.RTL), Narrated: b.Narrated}
 		t.Pic = b.Cover != nil || b.CoverFile != ""
 		t.Size = titleSize(t.Title)
 		if b.Bar {
@@ -172,7 +203,7 @@ func newTiles(ts []tile, pic func(i int) picture, cols, rows, bar int, head *Pan
 	v := &List{head: head, rtl: RTL(), fonts: fonts, w: w, h: h, docs: map[int]*blitz.Book{}} // the pager in the frame's direction
 	pager := v.drawPager(0, 2)                                                                // its height does not depend on the count
 	lh := h - head.img.Rect.Dy() - pager.img.Rect.Dy()
-	v.opts = blitz.Options{Width: w, Height: lh, Margin: tileMargin, FontSize: 44}
+	v.opts = blitz.Options{Width: w, Height: lh, Margin: tileMargin - tilePad, FontSize: 44}
 	v.img = image.NewGray(image.Rect(0, 0, w, lh))
 	cover := (lh - 2*tileMargin - tileSlack - (rows-1)*tileGap) / rows
 	col := (w-2*tileMargin-tileInset-(cols-1)*tileGap)/cols - bar
@@ -195,19 +226,26 @@ func newTiles(ts []tile, pic func(i int) picture, cols, rows, bar int, head *Pan
 			BarAt, Inset              int
 			Room                      int
 			Align                     string
-			CoverFont, WhoFont        int
+			CoverFont, WhoFont, Badge int
+			Pad                       int
 		}{ts, cols, cover, coverW, coverW + bar, tileGap, coverW + tileBarGap, tileInset, room, align,
-			coverFont(coverW), whoFont(coverW)})
+			coverFont(coverW), whoFont(coverW), badgeSize, tilePad})
 		return html
 	}
 	v.pageHTML = func(p int) string { return grid(page(p)) }
 	v.paint = func(d *blitz.Book, img *image.Gray) {
+		laid := &image.Gray{Pix: slices.Clone(img.Pix), Stride: img.Stride, Rect: img.Rect} // the badges, before the pictures cover them
 		for i, t := range ts {
 			if t.Pic {
 				if _, rs := d.Find(0, "cov-"+t.ID); len(rs) > 0 {
 					r := union(rs).Inset(2) // inside its border
 					if p := paintPicture(img, r, pic(i), v.dark != nil && v.dark(), v.colour); p != nil {
 						v.patches = append(v.patches, *p)
+					}
+					if t.Narrated {
+						if _, rs := d.Find(0, "nar-"+t.ID); len(rs) > 0 {
+							paintBadge(img, laid, union(rs), r)
+						}
 					}
 				}
 			}

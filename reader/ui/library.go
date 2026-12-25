@@ -16,7 +16,7 @@ type Book struct {
 	Title, Author string
 	Read          int         // percent read; -1 when not known
 	New           bool        // never opened: "new" shown (not in the New filter, where every book is)
-	Narrated      bool        // it has narration (media overlays): a headphones mark after its title
+	Narrated      bool        // it has narration (media overlays): headphones after its title, on a tile its cover's badge
 	Finished      bool        // read to the end: no bar
 	Bar           bool        // the share read as a line beside its tile's cover (the Reading filter's books, NewLibraryTiles)
 	RTL           bool        // its title reads right to left
@@ -369,7 +369,7 @@ func DrawBookDetails(d BookDetails, fonts *blitz.Fonts, w int) *Panel {
 	if d.AI { // said first, on an AI-translated book alone (2026-12-06)
 		rows = append(rows, [2]string{word("translation"), word("by-ai")})
 	}
-	rows = append(rows, [][2]string{ // then what a tile no longer marks (2026-11-23): the share read, narrated
+	rows = append(rows, [][2]string{ // then what a tile does not say in words: the share read, narrated
 		{word("read-share"), read},
 		{word("narrated"), yes[d.Narrated]},
 		{word("last-read"), date(d.LastRead)},

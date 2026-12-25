@@ -17,6 +17,7 @@ type CatalogueBook struct {
 	Title, Author string
 	RTL           bool   // its title reads right to left
 	CoverFile     string // its cover picture, made small (library.PictureCoverFile), once kept; "" its words
+	Narrated      bool   // the feed gives a narrated copy: the headphones on its cover, as the library's
 }
 
 // A catalogue's page as the list shows it: its sections, then its books, a row each, and in their place when there
@@ -128,6 +129,7 @@ func NewCatalogueTiles(c CatalogueView, head *Panel, fonts *blitz.Fonts, w, h in
 	for i := range ts {
 		ts[i].Size = titleSize(ts[i].Title) // the library's type for its covers of words
 		ts[i].Pic = c.Books[i].CoverFile != ""
+		ts[i].Narrated = c.Books[i].Narrated
 	}
 	// the kept covers read, the page shown's only, as the library's (NewLibraryTiles)
 	pics, picsOf := map[int]picture{}, -1

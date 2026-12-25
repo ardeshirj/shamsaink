@@ -12,6 +12,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/readium/go-toolkit/pkg/manifest"
 )
 
 // epub is the smallest file the download takes for a book: a ZIP with META-INF/container.xml; text tells editions
@@ -162,6 +164,9 @@ func TestNarrated(t *testing.T) {
 	}
 	if l := EPUB(three); l == nil || Narrated(three) != nil {
 		t.Errorf("a narrated copy alone is the book's EPUB, no second choice: %+v", l)
+	}
+	if plain := (&manifest.Manifest{Links: manifest.LinkList{*p}}); !HasNarration(two) || !HasNarration(three) || HasNarration(plain) {
+		t.Error("HasNarration: a book with a narrated copy, beside a plain one or alone, and not one with a plain copy only")
 	}
 
 	dir := t.TempDir()

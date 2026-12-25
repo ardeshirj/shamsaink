@@ -627,11 +627,11 @@ var designRenders = map[string][]renderCase{
 	}}, {"covers", en, func(f *blitz.Fonts, w, h int) rendered { // the feed's cover pictures, kept, beside covers of words (none, failed or over the cap)
 		bs := coverBooks(f)
 		v := CatalogueView{Name: "FarsiEPUB", More: true, Books: []CatalogueBook{
-			{Title: "A Long Voyage", Author: "An Author", CoverFile: catalogueCover(bs[0].Cover, w)},
+			{Title: "A Long Voyage", Author: "An Author", Narrated: true, CoverFile: catalogueCover(bs[0].Cover, w)},
 			{Title: "رود کم‌آب", Author: "مارا الیس", RTL: true},
 			{Title: "سفر به ماه", Author: "نویسنده‌ای شکیبا", RTL: true, CoverFile: catalogueCover(bs[3].Cover, w)},
-			{Title: "The Lighthouse Keeper", Author: "A Patient Author", CoverFile: catalogueCover(bs[5].Cover, w)},
-			{Title: "Tales of a Small Town", Author: "Another Author"},
+			{Title: "The Lighthouse Keeper", Author: "A Patient Author", Narrated: true, CoverFile: catalogueCover(bs[5].Cover, w)},
+			{Title: "Tales of a Small Town", Author: "Another Author", Narrated: true},
 		}}
 		c := NewCatalogueTiles(v, catalogueHead(f, w, false), f, w, h)
 		defer c.Close()

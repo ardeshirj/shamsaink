@@ -108,6 +108,9 @@ func Narrated(m *manifest.Manifest) *manifest.Link {
 	return epubLink(m, true)
 }
 
+// HasNarration says whether a copy ShamsaInk can take is narrated: beside a plain one (Narrated), or the only one.
+func HasNarration(m *manifest.Manifest) bool { return epubLink(m, true) != nil }
+
 // FarsiEPUB's own terms (2026-12-06), an Atom category's scheme: TermAITranslated marks a book translated by AI.
 const (
 	TermsScheme      = "https://farsiepub.org/opds/terms"

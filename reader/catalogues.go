@@ -429,6 +429,7 @@ func (rd *reader) catalogueView(c *catalogues) ui.CatalogueView {
 		if len(m.Metadata.Authors) > 0 {
 			b.Author = m.Metadata.Authors[0].Name()
 		}
+		b.Narrated = opds.HasNarration(m)
 		b.CoverFile = rd.catCoverOf(c, i) // its picture once kept (librarycatcovers.go)
 		v.Books = append(v.Books, b)
 	}
