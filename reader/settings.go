@@ -40,7 +40,7 @@ type settings struct {
 	// The page buttons swapped (the lower goes back): off by default, the lower button forward.
 	ReverseButtons bool `json:"reverse_buttons,omitempty"`
 	// Clean the screen (a full refresh with its flash) every this many page turns, one count for light mode (none at first)
-	// and one for dark, where ghosting shows most (0: never). A choice of cleanSteps, set in Settings.
+	// and one for dark, where ghosting shows most (0: never). 0 to cleanMost, set in Settings.
 	CleanLight int `json:"clean_light"`
 	CleanDark  int `json:"clean_dark"`
 	// The front light (panellight.go), as last set in the reader's Light panel: its level (0 to 100) and warmth (0 to 10);
@@ -157,8 +157,8 @@ func nextSleep(cur int, longer bool) int {
 	return device.SleepMinutes[max(0, min(i, len(device.SleepMinutes)-1))]
 }
 
-// cleanSteps are the page counts "Clean every" steps through (0: off).
-var cleanSteps = []int{0, 3, 5, 10, 20}
+// cleanMost is the most page turns between cleanings the Settings steppers go to, a page at a time from 0 (never).
+const cleanMost = 20
 
 // cleanEvery is how many page turns come between cleanings in the screen's mode, dark or light (0: never). Dark mode
 // now is the screen's own (device.Screen.Inverted), never a copy here: each part of the reader loads its own settings.
@@ -170,7 +170,7 @@ func (s *settings) cleanEvery(dark bool) int {
 }
 
 // stepClean applies a Settings cleaning stepper's button (clean-light-dec, clean-light-inc, clean-dark-dec, clean-dark-inc):
-// that mode's count to the next or the previous of cleanSteps; false for any other id.
+// that mode's count a page more or less, from 0 (never) to cleanMost; false for any other id.
 func (s *settings) stepClean(id string) bool {
 	var p *int
 	switch {
@@ -184,16 +184,11 @@ func (s *settings) stepClean(id string) bool {
 	if !strings.HasSuffix(id, "-dec") && !strings.HasSuffix(id, "-inc") {
 		return false
 	}
-	i := slices.Index(cleanSteps, *p)
-	if i < 0 {
-		i = 0
-	}
+	n := *p - 1
 	if strings.HasSuffix(id, "-inc") {
-		i++
-	} else {
-		i--
+		n = *p + 1
 	}
-	*p = cleanSteps[max(0, min(i, len(cleanSteps)-1))]
+	*p = max(0, min(n, cleanMost))
 	return true
 }
 

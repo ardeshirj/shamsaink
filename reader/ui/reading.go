@@ -220,5 +220,8 @@ func cleanEvery(n int) string {
 	if n <= 0 {
 		return word("never")
 	}
+	if n == 1 {
+		return word("every-page")
+	}
 	return word("every-pages", num(n))
 }

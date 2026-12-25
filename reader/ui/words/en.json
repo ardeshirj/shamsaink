@@ -147,6 +147,7 @@
   "times": "%s×",
   "light": "Light",
   "warmth": "Warmth",
+  "every-page": "Every page",
   "every-pages": "Every %s pages",
   "clean-auto": "Clean screen automatically",
   "clean-auto-about": "A full refresh clears faint traces of earlier pages",

@@ -16,7 +16,7 @@ func TestOldSettingsLoad(t *testing.T) {
 	}
 }
 
-// The cleaning count: a Reading settings stepper for each mode, stepping through cleanSteps; light starts at off, dark at 5 pages.
+// The cleaning count: a Reading settings stepper for each mode, a page at a time from never to cleanMost; light starts at off, dark at 5 pages.
 func TestCleanEvery(t *testing.T) {
 	s, dark := defaults(), false
 	if s.cleanEvery(dark) != 0 {
@@ -28,18 +28,20 @@ func TestCleanEvery(t *testing.T) {
 	}
 	s.stepClean("clean-dark-inc")
 	s.stepClean("clean-dark-inc")
-	if s.cleanEvery(dark) != 20 || s.CleanLight != 0 {
-		t.Errorf("two steps up in dark: dark %d (want 20), light %d (want 0, untouched)", s.cleanEvery(dark), s.CleanLight)
+	if s.cleanEvery(dark) != 7 || s.CleanLight != 0 {
+		t.Errorf("two steps up in dark: dark %d (want 7), light %d (want 0, untouched)", s.cleanEvery(dark), s.CleanLight)
 	}
-	s.stepClean("clean-dark-inc") // the end stays
-	if s.cleanEvery(dark) != 20 {
+	for i := 0; i < 30; i++ { // the end stays
+		s.stepClean("clean-dark-inc")
+	}
+	if s.cleanEvery(dark) != cleanMost {
 		t.Errorf("past the end: %d", s.cleanEvery(dark))
 	}
 	dark = false
 	s.stepClean("clean-light-inc")
 	s.stepClean("clean-light-inc")
-	if s.CleanLight != 5 || s.CleanDark != 20 {
-		t.Errorf("two steps up in light: light %d (want 5), dark %d (want 20, untouched)", s.CleanLight, s.CleanDark)
+	if s.CleanLight != 2 || s.CleanDark != cleanMost {
+		t.Errorf("two steps up in light: light %d (want 2), dark %d (want the most, untouched)", s.CleanLight, s.CleanDark)
 	}
 	for i := 0; i < 9; i++ {
 		s.stepClean("clean-light-dec")
